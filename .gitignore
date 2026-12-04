@@ -9,6 +9,7 @@ _checkpoints/
 # ---- 分析脚本的中间产物 ----
 _analysis/*.txt
 _analysis/*.json
+!_analysis/task_classes.json
 _analysis/*.bak
 _analysis/*.png
 _analysis/*.md5
