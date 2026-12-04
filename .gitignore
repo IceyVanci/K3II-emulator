@@ -1,0 +1,28 @@
+# ---- 固件与逆向产物（大，且不应进版本库）----
+_research/
+_ghidra/
+*.bin
+*.zip
+*.k3s
+_checkpoints/
+
+# ---- 分析脚本的中间产物 ----
+_analysis/*.txt
+_analysis/*.json
+_analysis/*.bak
+_analysis/*.png
+_analysis/*.md5
+
+# ---- 文档备份（doc_append 会生成）----
+docs/*.bak
+
+# ---- Python ----
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# ---- 编辑器/系统 ----
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

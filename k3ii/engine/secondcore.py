@@ -1,0 +1,314 @@
+
+"""第二核（C-Core）的独立实例执行器 —— 可复用的那一份。
+
+为什么是「独立实例」而不是「同一实例切寄存器」
+    实测：同一 Unicorn 实例里切寄存器跑 C-Core，第 1 轮就失控（常驻内存 5 GB、十分钟不返回，
+    见 _analysis/b2_dual.py 与主文档 §76.2）。所以这里退回**独立实例 + 从宿主核拷贝内存**。
+    代价要记住：外设是零页、写回不同步回 A9。这是**探路级**保真度，不是最终架构。
+
+为什么内存在 40 个区里挑
+    照抄宿主核的 mem_regions（去掉 2 GB DRAM 段，只取固件实际用的前 12 MB），
+    再把外设区一律零页预映射。这样 unmapped 只会发生几十页；
+    否则每个外设访问都要 try 一次 mem_map，速度会掉到 400 微秒/条。
+
+为什么 SVC 要「直投」
+    C-Core 有**自己的**向量表（它启动早期自己写到 0x00000000）和**自己的 SVC 号段**：
+        0..5   -> 0x020B4EC4（共享库里的分派器，自己读 [lr-4] 取号）
+        6..0x10 -> ITCM 里 0x37AC 处的跳转表
+    而 A9 的号段 4..0x1B 里 0..3 是「致命错误转储」，拿 A9 的表跑 C-Core 必然死循环。
+    unicorn 的 UC_HOOK_INTR 在本环境改不了 PC 到向量，所以直接跳到分派器（见主文档 §78）。
+
+实测能到什么程度（2026-12-04）
+    22 万条：硬件资源登记表 0x40006944 有 264 项
+    41 万条：CMatrixSwitchService / CSwitchService 构造完成
+    之后：用它自己的对象调 0x0209C720(obj,3)，S1 电平能正确翻转 status[5].bit4
+"""
+
+from unicorn import (UC_HOOK_CODE, UC_HOOK_INSN_INVALID, UC_HOOK_INTR,
+                     UC_HOOK_MEM_UNMAPPED, UcError)
+from unicorn.arm_const import (UC_ARM_REG_CPSR, UC_ARM_REG_LR, UC_ARM_REG_PC,
+                               UC_ARM_REG_R0, UC_ARM_REG_SP, UC_ARM_REG_SPSR)
+
+# ---- 实测常量 ----
+ENTRY = 0x02020100          # A9 写 0xC0001FFC=0xA55A5AA5 之后跳到这里
+SP_INIT = 0xC0008000
+SVC_DISPATCH = 0x020B4EC4   # SVC 0..5 的分派器
+ITCM_SVC_TABLE = 0x037AC    # SVC 6..0x10 的跳转表（运行期由 C-Core 自己写在 ITCM）
+ROM = (0x02000000, 0x0300F000)
+DRAM = (0x40000000, 0x40C00000)
+# 合法执行区：低端 ITCM / 它自己的两块 SRAM / ROM / DRAM 窗口 / 核间共享
+CODE_RANGES = ((0x00000000, 0x00010000), (0x00100000, 0x00200000),
+               (0x01000000, 0x01100000), (0x02000000, 0x0300F000),
+               (0x40000000, 0x40C00000), (0xC0000000, 0xC0010000))
+
+
+class SecondCore:
+    """在一个独立 Unicorn 实例里跑 C-Core。"""
+
+    def __init__(self, host_cpu, entry: int = ENTRY, sp: int = SP_INIT) -> None:
+        import unicorn
+        self.uc = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_ARM)
+        self.entry = entry
+        self.sp = sp
+        self.pc = entry
+        self.ins = 0
+        self.svc = {}
+        self.skips = 0
+        self.unmapped_pages = []
+        self.pc_guard = None
+        self._guard_limit = 20000
+        self._map_from_host(host_cpu)
+        self._install_hooks()
+
+    # ---- 内存 ---------------------------------------------------
+    def _map_from_host(self, host) -> None:
+        uc = self.uc
+        for b, e, _p in host.mu.mem_regions():
+            lo, hi = b, e + 1
+            if lo < ROM[1] and ROM[0] < hi:            # 镜像段
+                lo, hi = max(lo, ROM[0]), min(hi, ROM[1])
+            elif DRAM[0] <= lo < DRAM[1]:              # 宿主 DRAM 只搬前 12 MB
+                hi = min(hi, DRAM[1])
+            # 关键顺序：**先裁剪、后判大小**。
+            # 原先是「size > 32 MB 就整段跳过」写在裁剪之前，于是宿主那条 2 GB 的
+            # DRAM 段被整个跳过，第二核的 DRAM 根本没映射。后果实测有两层：
+            #   1) 一访问 0x40000000 就抛 UcError（E-9 的 A9 跑到 3.5M 条就被打断）；
+            #   2) 更隐蔽的一层：on_unmapped 会按需补零页，于是第二核把 0x00000000
+            #      当成指令 a1 e0 00 00（andeq r0,r0,r0）一路执行下去，
+            #      在观测上表现为「PC 在 DRAM 里线性推进 = 跑飞」，其实是零页。
+            if hi - lo > 0x2000000:                    # 仍然不整块搬超大段
+                continue
+            if hi <= 0x10000:             # 低端留给 C-Core 自己装向量表
+                continue
+            try:
+                uc.mem_map(lo, hi - lo)
+            except Exception:
+                continue
+            try:
+                uc.mem_write(lo, bytes(host.mu.mem_read(lo, hi - lo)))
+            except Exception:
+                pass
+        for base, size in ((0x00000000, 0x00010000),      # C-Core 私有 ITCM
+                           (0x00100000, 0x00100000),      # 它的 SRAM（数据）
+                           (0x01000000, 0x00100000),      # 它的 SRAM（代码，自己 memcpy 进来）
+                           (0x0D000000, 0x00010000),      # 探针返回点
+                           (0x30080000, 0x00001000),      # USIO（开关矩阵串行通道）
+                           (0xD0000000, 0x00010000)):     # GPIO
+            try:
+                uc.mem_map(base, size)
+            except Exception:
+                pass
+
+    # ---- 钩子 ---------------------------------------------------
+    def _install_hooks(self) -> None:
+        uc = self.uc
+
+        def on_invalid(u, user):
+            self.skips += 1
+            u.reg_write(UC_ARM_REG_PC, u.reg_read(UC_ARM_REG_PC) + 4)
+            return True
+
+        def on_unmapped(u, access, address, size, value, user):
+            page = address & ~0xFFF
+            if len(self.unmapped_pages) > self._guard_limit:
+                return False
+            if page in self.unmapped_pages:
+                return False
+            try:
+                u.mem_map(page, 0x1000)
+            except Exception:
+                self.unmapped_pages.append(page)
+                return False
+            self.unmapped_pages.append(page)
+            return True
+
+        def on_intr(u, intno, user):
+            self.svc[intno] = self.svc.get(intno, 0) + 1
+            pc = u.reg_read(UC_ARM_REG_PC)
+            target = None
+            if 0 <= intno <= 5:
+                target = SVC_DISPATCH
+            elif 6 <= intno <= 0x10:
+                try:
+                    target = int.from_bytes(bytes(u.mem_read(
+                        ITCM_SVC_TABLE + (intno - 6) * 4, 4)), "little")
+                except Exception:
+                    target = None
+            if target:
+                old = u.reg_read(UC_ARM_REG_CPSR)
+                u.reg_write(UC_ARM_REG_CPSR, (old & ~0x1F) | 0x13 | 0xC0)
+                try:
+                    u.reg_write(UC_ARM_REG_SPSR, old)
+                except Exception:
+                    pass
+                u.reg_write(UC_ARM_REG_LR, pc + 4)
+                u.reg_write(UC_ARM_REG_PC, target)
+                return True
+            # 号段外：当作已由另一个核代做，返回 0 继续（探路语义）
+            u.reg_write(UC_ARM_REG_R0, 0)
+            u.reg_write(UC_ARM_REG_PC, pc + 4)
+            return True
+
+        def on_code(u, address, size, user):
+            for lo, hi in CODE_RANGES:
+                if lo <= address < hi:
+                    return
+            self.pc_guard = address
+            u.emu_stop()
+
+        uc.hook_add(UC_HOOK_INSN_INVALID, on_invalid)
+        uc.hook_add(UC_HOOK_MEM_UNMAPPED, on_unmapped)
+        uc.hook_add(UC_HOOK_INTR, on_intr)
+        uc.hook_add(UC_HOOK_CODE, on_code)
+
+    # ---- 运行 ---------------------------------------------------
+    def reset(self) -> None:
+        self.uc.reg_write(UC_ARM_REG_CPSR, 0x13 | 0xC0)
+        self.uc.reg_write(UC_ARM_REG_SP, self.sp)
+        self.pc = self.entry
+
+    def run(self, max_ins: int = 10_000, timeout_s: float = 20.0) -> dict:
+        self.pc_guard = None
+        reason = "count"
+        try:
+            self.uc.emu_start(self.pc, 0, timeout=int(timeout_s * 1e6), count=max_ins)
+            self.ins += max_ins
+        except UcError as exc:
+            reason = str(exc)[:48]
+        self.pc = self.uc.reg_read(UC_ARM_REG_PC)
+        if self.pc_guard is not None and reason == "count":
+            reason = "pc-guard"
+        return {"pc": self.pc, "reason": reason, "guard": self.pc_guard,
+                "svc": dict(self.svc), "skips": self.skips}
+
+    SPIN = 0x0D000FF0
+
+    def call(self, fn: int, args=(), limit: int = 400_000, timeout_s: float = 20.0) -> bool:
+        """在 C-Core 里调一个函数，返回是否走到返回点。"""
+        uc = self.uc
+        uc.mem_write(self.SPIN, (0xEAFFFFFE).to_bytes(4, "little"))
+        done = {"ok": False}
+
+        def h(u, address, size, user):
+            if address == self.SPIN:
+                done["ok"] = True
+                u.emu_stop()
+
+        hh = uc.hook_add(UC_HOOK_CODE, h)
+        lr0, sp0, cpsr0 = (uc.reg_read(UC_ARM_REG_LR), uc.reg_read(UC_ARM_REG_SP),
+                           uc.reg_read(UC_ARM_REG_CPSR))
+        uc.reg_write(UC_ARM_REG_LR, self.SPIN)
+        uc.reg_write(UC_ARM_REG_SP, self.sp)
+        uc.reg_write(UC_ARM_REG_CPSR, 0x13 | 0xC0)
+        for i, a in enumerate(args[:4]):
+            uc.reg_write(UC_ARM_REG_R0 + i, a)
+        try:
+            uc.emu_start(fn, 0, timeout=int(timeout_s * 1e6), count=limit)
+        except UcError:
+            pass
+        uc.hook_del(hh)
+        uc.reg_write(UC_ARM_REG_CPSR, cpsr0)
+        uc.reg_write(UC_ARM_REG_SP, sp0)
+        uc.reg_write(UC_ARM_REG_LR, lr0)
+        return done["ok"]
+
+    # ---- 开关矩阵应答器（缺失硬件） -------------------------------
+    # 【实测】矩阵不是 GPIO 直读，而是挂在 USIO 通道 1 上的一串串行读写：
+    #   控制 P+0x1C = 0x30080011 / 状态 P+0x24 = 0x30080013 / 数据 P+0x2C = 0x30080014
+    # 固件流程：写命令到 0x30080014 -> 等 0x30080013 变成**非 0** -> 读 0x30080014。
+    # 外部那颗矩阵芯片镜像里没有，所以在这里补一个应答器（属于「补缺失硬件」）。
+    USIO_CTRL = 0x30080011
+    USIO_STATUS = 0x30080013
+    USIO_DATA = 0x30080014
+    MATRIX_SELECT = 0xD0002004   # bit3/4/5 = 三组选通，低有效
+
+    def attach_switch_matrix(self, groups=(0x00, 0x00, 0x00)) -> None:
+        """挂上矩阵应答器：读出的是「当前选中组」的位图。"""
+        uc = self.uc
+        self.matrix_groups = list(groups)
+        self.matrix_fixes = 0
+        self._matrix_pending = False
+        self._matrix_events = []
+
+        def on_write(u, access, address, size, value, user):
+            if address == self.USIO_DATA:
+                self._matrix_pending = True
+
+        def on_code(u, address, size, user):
+            if not self._matrix_pending:
+                return
+            self._matrix_pending = False
+            v = int.from_bytes(bytes(u.mem_read(self.MATRIX_SELECT, 4)), "little")
+            if not (v & 0x08):
+                sel = 0
+            elif not (v & 0x10):
+                sel = 1
+            elif not (v & 0x20):
+                sel = 2
+            else:
+                sel = 0
+            u.mem_write(self.USIO_STATUS, bytes([0x04]))     # 非 0 = 就绪
+            u.mem_write(self.USIO_DATA,
+                        (self.matrix_groups[sel] & 0xFFFF).to_bytes(2, "little"))
+            self.matrix_fixes += 1
+            self._matrix_events.append(sel)
+
+        from unicorn import UC_HOOK_MEM_WRITE
+        self._matrix_hooks = [
+            uc.hook_add(UC_HOOK_MEM_WRITE, on_write, 1, 0,
+                        self.USIO_DATA, self.USIO_DATA + 2),
+            uc.hook_add(UC_HOOK_CODE, on_code),
+        ]
+
+    def set_matrix_group(self, group: int, bitmap: int) -> None:
+        self.matrix_groups[group] = bitmap & 0xFF
+
+    # ---- 抓函数入参 ---------------------------------------------
+    def watch_call(self, address: int) -> None:
+        """记录某个函数入口第一次被调用时的 r0（用来抓固件自己建的对象）。"""
+        if not hasattr(self, "_watched"):
+            self._watched = {}
+
+            def on_code(u, addr, size, user):
+                if addr in self._watched and self._watched[addr] is None:
+                    self._watched[addr] = u.reg_read(UC_ARM_REG_R0)
+
+            self.uc.hook_add(UC_HOOK_CODE, on_code)
+        self._watched.setdefault(address, None)
+
+    def captured(self, address: int):
+        return getattr(self, "_watched", {}).get(address)
+
+    # ---- 待办：高层「读一次按键」接口 ------------------------------
+    # 试过一版 prepare_keys() / set_key() / read_keys()，但抓到的构造器入口
+    # 与「对象字段填好」之间有先后顺序问题（[this+0x80] 有时还是 0），
+    # 夜间时间不够把它测扎实，先撤掉，避免留下半成品 API。
+    # 现在请按 tests/test_secondcore.py 里的 _setup_full() 写法直接抓对象：
+    #   core.watch_call(0x0209C210) -> core.captured(0x0209C210) 得到 this
+    # 然后 core.call(0x0209C720, [this, 0]) / core.call(0x0209BFE8, [mtx, g])。
+    # 已知地址（实测）：S1=0xD000200C.0x10  AF=0xD0002054.0x01  S2=0xD0002054.0x02
+
+    # ---- 资源登记表 ---------------------------------------------
+    REGISTRY = 0x40006944
+    REGISTRY_SLOTS = 0x13D
+
+    def u32(self, addr: int):
+        try:
+            return int.from_bytes(bytes(self.uc.mem_read(addr, 4)), "little")
+        except Exception:
+            return None
+
+    def u8(self, addr: int):
+        try:
+            return int.from_bytes(bytes(self.uc.mem_read(addr, 1)), "little")
+        except Exception:
+            return None
+
+    def registry(self) -> dict:
+        """资源 id -> (对象地址, 数据寄存器地址, 掩码)。"""
+        out = {}
+        for i in range(self.REGISTRY_SLOTS):
+            obj = self.u32(self.REGISTRY + i * 12 + 8)
+            if obj:
+                out[i] = (obj, self.u32(obj + 0x10), self.u32(obj + 0x24))
+        return out

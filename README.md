@@ -1,0 +1,229 @@
+# PENTAX 相机固件模拟器 · 工作区
+
+> 本目录 = 本项目今后唯一的工作区。
+>
+> **下一轮从这里开始（2026-12-04 03:15 更新）**
+>
+> 0. **要给别人审计/交接，先读 [docs/PENTAX-K3II-项目审计报告-2026-12-04.md](docs/PENTAX-K3II-项目审计报告-2026-12-04.md)**
+>    —— 全景 + 实测事实库 + 已证伪前提 + 20 条审计核对清单。
+> 1. **[docs/PENTAX-K3II-当前入口-2026-12-04.md](docs/PENTAX-K3II-当前入口-2026-12-04.md)** ——
+>    5 分钟看懂现状、怎么跑、下一步。
+> 2. **系统 Python 3.13 已损坏**（py -c 'pass' 都崩 0xC0000005）。一律用内置 Python：
+>    $PY = 'C:\Users\16454\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+> 3. 三件套（改任何东西之后都要跑，退出码都应为 0）：
+>    & $PY -m pytest tests -q ; & $PY -u _analysis/verify_all.py ; & $PY -u _analysis/verify_lv.py
+>
+> **当前状态（2026-12-04 凌晨）**
+>
+> * **A9**：严格基线稳定 —— 3,539,094 条 / idle-wfi / 控制台 6 字符 / 设备写 1,247 / 未映射 0 / 37 设备。
+> * **C-Core（第二个核）**：能跑到 200 万条，完成 266 项硬件资源登记，把开关服务构造出来；
+>   模块化在 k3ii/engine/secondcore.py，带 9 项测试。
+> * **按键映射：完成。** 三条快门/AF + 24 位矩阵，全部用固件自己的代码读回，零固件补丁。
+>   一条命令看效果：& $PY -m k3ii.cli.keys
+> * **屏幕显示：未完成。** 链路能跑、帧缓冲是 16bpp 测试条纹、显示控制器 0 次写；
+>   根因是「86 个任务各等各的事件，没人唤醒」（见主文档 §84）。
+>
+> 详细实测记录见 [docs/PENTAX-K3II-进度与技术细节-2026-11-29.md](docs/PENTAX-K3II-进度与技术细节-2026-11-29.md)（§74 起为 2026-12-04 新增）。
+
+---
+
+## 1. 这个工作区是什么
+
+把"在 PC 上跑宾得原厂固件"这条路线的**一手取证产物**集中到一个目录里，作为后续设计与实作的起点。
+
+- **不是**"宾得风格 UI 模拟器"
+- **不是**改固件 / 刷机 / CFW 工具
+- **是**：零固件补丁，用软件重建固件周围的 SoC 外设与机身
+
+入口文档（根目录 + `docs/`）：
+
+| 文件 | 作用 |
+|---|---|
+| `PENTAX-模拟器-项目认知基线.md` | 事实基线（本目录所有结论的出处）。**未改动原文**；新发现的勘误见 §5 |
+| `PENTAX-模拟器-新对话启动Prompt.md` | 新对话的启动指令（证据分级、硬性约束、推进顺序） |
+| `README.md` | 本文件：目录约定 + 运行方式 + 已复核结论速查 |
+| `docs/PENTAX-机身选型评估-2026-11-27.md` | 机身选型评估存档（四机型横向取证；含未验证事项清单） |
+| `docs/PENTAX-四机型工程量评估-2026-11-27.md` | 工程量与困难评估（目标＝载入→运行→菜单→按键；含人月区间与风险判据） |
+| `docs/PENTAX-四机型对比-2026-11-27.md` | 四机型逐维度对比记录（身份/容器/平台/规模/外设面/复用度/工程量） |
+| `docs/PENTAX-K3II-实现计划-v0.1.md` | K-3 II 实现计划（P0–P8 阶段、验收判据、里程碑与 kill criteria）+ GFX 经验借鉴 |
+| `docs/PENTAX-K3II-步骤细化-v0.2.md` | K-3 II 步骤细化 v0.2（复位路径逐条实测、工程骨架、8 周计划） |
+| `docs/PENTAX-K3II-计划-v0.3.md` | 计划 v0.3（技术栈拍板、向量表实测、W1 代码级设计、取证冲刺） |
+| `docs/PENTAX-K3II-推进报告-v0.4.md` | Step 1–8 执行结果、5 条错误认知修正、7 条具名假设、4 处死胡同 |
+| `docs/PENTAX-K3II-Step4-5-进展-v0.5.md` | Step 5 达成（中断链路验收四条）、Step 4 卡点收敛到一次 svc #6 |
+| `docs/PENTAX-K3II-计划-v0.6.md` | **当前计划**：P4 拆成 4a/4b/4c、每阶段补进入条件与退路、重排推进顺序 |
+| `docs/PENTAX-K3II-WFI与空闲-v0.7.md` | 固件进入 WFI 空闲、WFI 三条语义、串口输出从 6 涨到 57 字符 |
+| `docs/PENTAX-K3II-空闲态分析-2026-11-28.md` | 空闲循环结构、零就绪任务实测、中断返回帧分析 |
+| `docs/PENTAX-K3II-中断与定时器-2026-11-28.md` | 两次读表的更正、定时器配置块 0x02153550、中断号 27/29/30 |
+| `docs/PENTAX-K3II-M3可行性评估-2026-11-28.md` | M3 首帧可行性、显示/存储取证汇总、三处地址归属更正 |
+| `docs/PENTAX-K3II-本轮小结-2026-11-28.md` | **最新**：本窗口全部硬结论与下一步 |
+
+---
+
+## 2. 目录约定（重要：为什么保留 `_research/`）
+
+```
+pentax/
+├─ PENTAX-模拟器-项目认知基线.md
+├─ PENTAX-模拟器-新对话启动Prompt.md
+├─ README.md
+├─ docs/
+│  └─ （评估与计划文档）
+├─ k3ii/                ← 实现（Python + Unicorn）
+│  ├─ firmware/          容器解码与校验
+│  ├─ bus/               地址空间 / 访问日记 / 惰性 RAM / 设备路由
+│  ├─ board/             板级地址映射（JSON，带 evidence）+ 设备装配
+│  ├─ devices/           时钟、DDR、USIO 串口、通用影子块
+│  ├─ engine/            ARM 执行器（Cortex-A9）+ 异常进入 + 停机诊断
+│  └─ cli/               probe / run / journal / audit / intmap
+├─ tests/               ← 回归基线（24 个，pytest）
+├─ _analysis/           ← 本轮取证工具与报告
+└─ _research/            ← 取证归档（结构、文件名与原件一致）
+   ├─ k3ii_fw/fwdc230b.bin     K-3 II v1.12 官方原件（Gen-1 容器）
+   ├─ px_fw/fwdc224b.bin       645Z   v1.30 官方原件（Gen-1 容器）
+   ├─ k1ii_fw/  k3iii_fw/      K-1 II / K-3 III 官方包（Gen-2 容器）
+   ├─ k1II_ext/ k3III_ext/     上者的解包产物（fwdc240b.bin / fwdc233b.bin）
+   ├─ k3ii_decoded.bin         K-3 II 解码后 16 MiB 镜像
+   ├─ p645z_decoded.bin        645Z   解码后 32 MiB 镜像
+   ├─ k3dec/inventory.json     解码清单（含 sha256、首 8 字、头部字段）
+   ├─ gen2_probe.mjs           四机型容器横向探针（评估存档的复现脚本）
+   ├─ k3*.cjs  px*.cjs  *.py   取证脚本
+   ├─ ep_*.md  ep_*.py  ep_*.txt  社区资料（evilpunisher78/pentax-k3ii-mod）
+   └─ *.md  *.html             阶段报告与抓取到的规格页
+```
+
+**`_research/` 这个名字和内部结构是刻意保留的**，不是没整理：
+
+1. 所有脚本内部用**相对路径**（`_research/k3ii_decoded.bin`、`_research/px_fw/fwdc224b.bin`…）。保持结构 → 在本目录下可直接运行，无需改一行代码。
+2. 基线文档 §8「现成资源」表里写的路径（`_research/k3ii_fw/fwdc230b.bin` 等）**在本目录下依然成立**，文档不用改。
+
+### 运行方式
+
+```powershell
+cd F:\gfx100s-emulator\pentax
+node _research/k3boot.cjs        # cwd 必须是本目录，脚本才找得到 _research/
+```
+
+> 原件在 `F:\gfx100s-emulator\_research\`，**本次复制后未改动原件**。
+> 校验：101 个文件逐一 sha256 比对一致。
+
+---
+
+## 3. 证据分级（全文强制）
+
+| 标签 | 含义 |
+|---|---|
+| **【实测】** | 有代码/日志/字节支撑，可复现 |
+| **【实测·本次复核】** | 在本工作区里重新跑过，独立于原始记录再确认过一次 |
+| **【社区】** | 来自公开仓库/文档，**我们未独立复核** |
+| **【推断】** | 由事实推出，未经证实 |
+| **【未知】** | 目前没有任何可靠信息 |
+
+规则：任何寄存器地址、位域、时序、协议字段，**没有依据一律写【未知】**，并说明怎么才能查出来。
+
+---
+
+## 4. 已复核结论速查
+
+### 4.1 工件身份（sha256，便于核对是否被改动）
+
+| 文件 | 大小 | SHA-256 |
+|---|---|---|
+| `_research/k3ii_fw/fwdc230b.bin` | 16,838,656 B | `a33485f351019960192891ef69ddc5d4904ef9e298671d9d9955679e4c901a9a` |
+| `_research/px_fw/fwdc224b.bin` | 33,615,872 B | `3ae2a833d543e54295532cb617c6884a3257d94049722d1972260b370ad41d64` |
+| `_research/k3ii_decoded.bin` | 16,838,656 B | `1b87bf35b290e4b4e8910beb4055c34f97504b65e249ad65e5ccc0402bd14cfc` |
+| `_research/p645z_decoded.bin` | 33,615,872 B | `19ce7bf2a138581e0afe6eed7889e329cfe493a123919e0315fa1440077083dd` |
+
+### 4.2 独立复核通过的事实
+
+| 事实 | 强度 |
+|---|---|
+| 三段 XOR（0x80 字节块 / 32 位小端）可**逐字节复现**两个机型解码后的镜像 | 【实测·本次复核】 |
+| 校验律：主镜像区 32 位**小端**字和 = 0；副镜像区 32 位**大端**字和 = 0（K-3 II 与 645Z 都成立） | 【实测·本次复核】 |
+| CPU = Cortex-A9 级：`0x20C = ee100f10`（读 MIDR）→ `0x448 = 0x0000FFF0` / `0x44C = 0x0000C090`（part 0xC09） | 【实测·本次复核】 |
+| 装载基址 `0x02000000`，复位入口 `0x02000200`（向量表第 8 字 = `0x02000200`） | 【实测·本次复核】 |
+| **645Z 同基址、同入口**，且与 K-3 II 前 `0x24` 字节逐字节相同 | 【实测·本次复核】← 基线未记载 |
+| 主镜像未压缩：熵 7.93 → 5.76（K-3 II 主镜像） | 【实测·本次复核】 |
+
+### 4.3 一个直接可用的自检 oracle
+
+**校验律可以当解码器/重打包工具的正确性判据**：任何实现只要两个和不为 0，就是错的。
+
+案例（本次实测）：副镜像的块偏移若误用**绝对文件偏移**而非**相对副头基址**的偏移，副镜像大端字和 = `0xfffebb36` ≠ 0 → 一条命令即可判定，无需人工看代码。
+
+---
+
+## 5. 对基线文档的勘误（原文未改，此处记录）
+
+| # | 基线原文 | 实测 | 影响 |
+|---|---|---|---|
+| 1 | §2.2 "每块 `word[k] ^= (key[k] - block_offset)`"，未定义 `block_offset` 的坐标系 | 第三段（副镜像）必须用**相对副头基址**的偏移；用绝对偏移会解错。IV 就是副头前 16 字节 ASCII `"OIOSMUON"` | 照抄会写错解码器（校验律能立刻抓到） |
+| 2 | §2.1 版本串在 `0x15A` | 实际在 **`0x15C`**（`0x14E` 起是 13 字节型号串 + 1 字节 NUL） | 取字段会少 2 字节 |
+| 3 | §2.6 `0xD0002000`(GPIO) 命中 21 次 | 对齐扫描 `[0, 0x1000000)` 得 **22** 次 | 仅计数口径差异，结论不变 |
+| 4 | §2.6 `0xC3000000`(USB,【社区】) | 在 K-3 II 主镜像中对齐命中 **0** 次 | 该条在 K-3 II 上**无支撑**，需复核来源 |
+| 5 | §5 未记 645Z 的装载基址 | 与 K-3 II 相同：`0x02000000` / `0x02000200` | 645Z 与 K-3 II 是同一启动约定 |
+
+> 附：`0xFFF50000`（IPCU）在 K-3 II 主镜像里对齐命中 **17** 次 → 可把"字面量确实存在"从【社区】升为【实测】，但"它是 IPCU"仍为【社区】。
+> 注意：**字面量出现 ≠ 它是地址**（`0xC0000000` 这类整值易误命中）。
+
+---
+
+## 6. 未复制进来的文件（及其原因）
+
+| 原路径 | 原因 |
+|---|---|
+| `_research/flash.bin`、`fflz.cjs`、`dat1-4.cjs`、`kern.cjs`、`os*.cjs`、`chk.cjs`、`loc.cjs`、`merge.cjs`、`api*.cjs`、`pwr.cjs`、`cmp.json`、`commits.json`、`gh_*.json`、`fwversions.json`、`emureadme.md`、`fformat.md`、`fftools.md`、`README.md`、`cameras.md`、`cat.md`、`pi.md`、`xp4board.md` | 全部属于 **GFX100S（富士）** 路线：平台完全不同（SPX4 / ThreadX / XOR-0xFF + FFLZ / LENSCOM），代码**不可复用**。方法论已由基线文档 §3 提炼，无需带原件 |
+| `_research/fwdc230b.bin`（根目录那份） | 与 `k3ii_fw/fwdc230b.bin` **sha256 相同**，重复件 |
+| `_research/k3dec/decoded.bin` | 与 `k3ii_decoded.bin` **sha256 相同**，重复件（`inventory.json` 已复制） |
+| `gfx100s-emulator-main/`、`gfxrun/`、`latest/`、`_bundle/`、`gfx100s-emulator-windows-x86_64/` | GFX100S 源码/发行包，与本项目无关 |
+
+> `ep_flash_readme.txt`（真机刷写日志）与 `ep_apply_patch_head.py`（改机固件补丁工具）**已复制但仅供取证参照**：
+> 它们是基线 §2.3「真机验证闭环」这一条【社区】结论的出处。
+> **本项目不产出、不维护、也不再分发这两类材料**；不提供刷机工具、不做 CFW、不做真机操作指南。
+
+---
+
+## 7. 下一步（待拍板，不在本文件里预设）
+
+1. 目标机身选型（K-3 II / 645Z / K-1 II / K-3 III）
+2. 三个低成本判据实验：K-1 II 是否同平台、K-3 III 是否自带 device tree、DSP 是否 boot gate
+3. 基线 §6 的 8 个待决问题逐项拍板
+
+
+---
+
+## 9. 快速开始（P0 已可用）
+
+环境：Python 3.13 + unicorn 2.1.4（本机已装）。工作目录必须是本目录。
+
+    cd F:\gfx100s-emulator\pentax
+    py -m k3ii.cli.probe decode _research/k3ii_fw/fwdc230b.bin --out _analysis/p0_image.bin
+    py -m k3ii.cli.probe verify _analysis/p0_image.bin
+    py -m k3ii.cli.run --image _research/k3ii_decoded.bin --mode discovery --max-ins 200000 --journal _analysis/p0.jsonl
+    py -m k3ii.cli.journal summary _analysis/p0.jsonl
+
+预期：decode 的 sha256 应为 1b87bf35b290e4b4e8910beb4055c34f97504b65e249ad65e5ccc0402bd14cfc；
+strict 模式当前可跑到 10,000,000 条指令且零未建模访问（看 stats.cpsr_fixes 应 > 0）。
+
+### 执行器（Unicorn）已知缺陷与工作区
+
+| # | 缺陷 | 后果 | 工作区 |
+|---|---|---|---|
+| 1 | 默认 CPU 是 A15（MIDR 0x412FC0F1），固件门禁要 0xC090 | 静默走进第二核等待路径并自旋 | 显式 ctl_set_cpu_model(A9) |
+| 2 | **Cortex-A9/A8 的 msr cpsr_c 不清 F 位**（A15/A7 正常） | T-Kernel 内存分配恒返回 E_CTX → NULL 解引用 → 降级循环 | k3ii/engine/cpsr.py（198 个站点静态扫描 + 延迟回写，自校验） |
+| 3 | 异常钩子里把 PC 指向 0x00000000 页会取指失败 | 误报 prefetch abort | 向量表在 Python 里按指令语义解析 |
+| 4 | UC_HOOK_MEM_READ 的 value 参数对读恒为 0 | 诊断工具会把一切判成「值恒定」 | 钩子里自己回读内存 |
+| 5 | 在 UC_HOOK_CODE 里改 PC 无效 | 模式切了但没真跳，机器被搅乱 | run() 分块执行，异常进入放在钩子外 |
+
+缺陷 2 是影响最大的一条：它一度让整个 P4a 卡了整整一轮。tests/test_cpsr.py 里有一条哨兵测试，
+Unicorn 哪天修好了它会失败，提醒我们删掉这个工作区。
+
+### 自己造成的缺陷（同样要记）
+
+| # | 缺陷 | 后果 | 修正 |
+|---|---|---|---|
+| S1 | cpsr.py 的 MSR 识别掩码用的是 0x0FB0FFF0，**不检查 bit22**（CPSR/SPSR 选择位） | msr spsr_* 被当成 msr cpsr_*，修正逻辑把 SPSR 的值写进 CPSR，**直接改掉处理器模式** → 中断返回跳飞、boot 变短、冒出假的 DSP 异常消息 | 掩码改 0x0FF0FFF0，区分 0x0120F000 / 0x0160F000，对 spsr 形态不做 CPSR 修正 |
+| S2 | 中断按「边沿」建模：只在周期整数点那一条指令上试探 CPSR.I | 固件空闲循环留给 I=0 的窗口只有 1 条指令（0x02151A30 清、0x02151A34 立刻置），于是每个 tick 都在 I=1 那一刻被试探、被静默丢掉：20,000,000 条指令 193 次 tick 只进过 20 次 | 加挂起位 _pending_irq：线一旦拉高就保持，任何一条指令之前只要 I=0 立刻取走 |
+
+修正后：定时器 tick 从「只成功 1 次就跳飞」变成「**22 次全部正确投递与返回**」。
+这条教训写在 docs/PENTAX-K3II-中断与定时器-2026-11-28.md 第 9 节：
+**自己写的语义修正，每次都要问一句「会不会打到不该打的地方」。**
