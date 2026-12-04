@@ -14,14 +14,24 @@ def check(name, ok, detail=""):
     print(("  [OK  ] " if ok else "  [FAIL] ") + name + (("  " + detail) if detail else ""))
     if not ok: fails.append(name)
 
-entry = (ROOT / "docs" / "PENTAX-K3II-当前入口-2026-12-04.md").read_text(encoding="utf-8")
+# 入口文档自动取「文件名里日期最新」的那一份：这样以后每加一份入口文档，都不用改这个脚本，
+# 也就不会再出现「脚本还在核对旧入口文档」这种假绿（2026-12-05 改）。
+_entries = sorted((ROOT / "docs").glob("PENTAX-K3II-当前入口-*.md"))
+if not _entries:
+    raise SystemExit("找不到入口文档 docs/PENTAX-K3II-当前入口-*.md")
+ENTRY = _entries[-1]
+entry = ENTRY.read_text(encoding="utf-8")
 maindoc = (ROOT / "docs" / "PENTAX-K3II-进度与技术细节-2026-11-29.md").read_text(encoding="utf-8")
 readme = (ROOT / "README.md").read_text(encoding="utf-8")
 
 print("== 1. 文件是否都在 ==")
 for rel in ("k3ii/engine/secondcore.py", "k3ii/cli/keys.py", "k3ii/host/keypad.py",
             "tests/test_secondcore.py", "tests/test_key_reach.py",
+            ENTRY.relative_to(ROOT).as_posix(),
             "docs/PENTAX-K3II-当前入口-2026-12-04.md",
+            "docs/PENTAX-K3II-下一阶段方案-v5.1-2026-12-05.md",
+            "docs/PENTAX-K3II-自主推进记录-2026-12-05.md",
+            "_analysis/profiles.py",
             "docs/PENTAX-K3II-计划-v3.0-EXIU与C-Core-2026-12-03.md",
             "_analysis/night_log.md", "_analysis/p0_image.bin", "_checkpoints/boot.k3s"):
     check(rel, (ROOT / rel).exists())
