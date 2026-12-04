@@ -51,8 +51,10 @@ def main(argv=None) -> int:
         ok = res.returncode == 0
         results.append((name, ok, dt))
         print("  [%s] %-30s %6.1fs" % ("OK  " if ok else "FAIL", name, dt), flush=True)
-        if not ok or not args.quiet:
-            tail = out.splitlines()[-3:] if out else []
+        # 只在失败时打印尾部：全绿时 pytest 的 faulthandler 噪声会把结论淹掉
+        # （实测：全绿但日志里有 80+ 条 access violation 报告，见自主推进记录 §2.13）。
+        if not ok:
+            tail = out.splitlines()[-6:] if out else []
             for line in tail:
                 print("         " + line, flush=True)
 
