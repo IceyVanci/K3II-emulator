@@ -179,7 +179,13 @@ class SecondCore:
                     u.reg_write(UC_ARM_REG_PC, tgt)
                     return True
             target = None
-            if 0 <= intno <= 5:
+            # 【2026-12-05 校准结果】在本环境的 unicorn 里，`UC_HOOK_INTR` 只会为
+            # **SVC** 报 intno=2（实测：svc #0 / #5 都是 2；udf 与「跳到未映射」
+            # 都不走 intno，而是抛 UC_ERR_INSN_INVALID / UC_ERR_FETCH_UNMAPPED）。
+            # 因此这里**只把 intno==2 当 SVC**；其它值不再投到 SVC 分派器
+            # （之前 `0<=intno<=5` 的做法会把别的内部事件当 SVC，实测导致
+            #  “分派器 -> 0x3C -> intno=3 -> 分派器” 的自维持死循环）。
+            if intno == 2:
                 target = SVC_DISPATCH
             elif 6 <= intno <= 0x10:
                 try:
