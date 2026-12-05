@@ -73,6 +73,17 @@ WINDOWS = (0x11000, 0x12000, 0x13000, 0x14000, 0x18000,
 # 实测的字节展开窗口：0x20820000（描述块 +0x28 是源指针，M*128 个字），不在捕获区间内
 EXPAND_LO, EXPAND_HI = 0x20000, 0x30000
 
+# 实测（2026-12-06）：显示驱动模块的 init 0x024F3100 先往 0x2080060C 写 1，
+# 紧接着读 0x20800514，**要求等于 0x20**；不等就直接返回 -6，且**不创建**它自己的
+# 两个内核对象（句柄存在模块状态块 0x4041E878 的 +0x00/+0x04，实测整场都是 -1）。
+# 之后 setmode / upload 全部在门禁上前置失败。
+#
+# 真机上这个偏移是 DPU 报出来的 ID/能力值。仿真内核没有真机，所以在**模型侧**给出
+# 固件期望的形态 —— 这是建模假设 H-DPU-3，不是固件行为。
+# 依据：init 里 `cmp r0,#0x20` / `mvnne r0,#5` 这条判据本身（没有猜值空间）。
+# 影响面：P-cold 全程对 0x20800000-0x2082FFFF 零访问（实测），因此基线不动。
+IDENT_REGISTERS = {0x514: 0x20}   # 模块级：测试里可以清空做对照
+
 # 每个窗口在渲染图里对应一行；行高与行距是为了「看得见」，不是硬件参数。
 _ROW_H = 8
 _ROW_GAP = 4
@@ -144,13 +155,41 @@ class DpuDevice(Device):
         self.frames_dropped = 0     # 超 max_frames 而丢弃的旧帧数
         self.expand_writes = 0      # 0x20820000 展开窗口的写次数（不在捕获区间）
         self.other_writes = 0       # 其它寄存器写
+        self.ident_reads = 0        # ID/能力寄存器的读次数（模型假设 H-DPU-3）
+        self.ident_writes_ignored = 0   # 对只读 ID 寄存器的写被忽略次数
         super().__init__()
+        self.refresh()              # 把 ID/能力常数落进影子内存
 
     # ---- 影子兼容 ---------------------------------------------------
     def write(self, off: int, value: int, size: int = 4):
-        # 与 Device.write 完全一致：只按 4 字节对齐写影子，返回 None（无延迟修正）
+        o = off & ~3
+        if o in IDENT_REGISTERS:
+            # 只读状态寄存器：写入被忽略（真机是硬件报出来的值）
+            self.accesses += 1
+            self.ident_writes_ignored += 1
+            return None
+        # 其余与 Device.write 完全一致：只按 4 字节对齐写影子，返回 None（无延迟修正）
         super().write(off, value, size)
         return None
+
+    # ---- ID / 能力寄存器（模型假设 H-DPU-3）-------------------------
+    def read(self, off: int):
+        o = off & ~3
+        hit = IDENT_REGISTERS.get(o)
+        if hit is not None:
+            self.accesses += 1
+            self.ident_reads += 1
+            return hit
+        return super().read(off)
+
+    def refresh(self):
+        """把 ID/能力常数写回影子内存。
+
+        客户机的读直接取 unicorn 映射页（Router 直读影子、不走本类 read），
+        所以常数必须真的落在 mem 里；快照恢复会覆盖 mem，故恢复后要再落一遍。
+        """
+        for off, val in IDENT_REGISTERS.items():
+            self.mem[off:off + 4] = (val & 0xFFFFFFFF).to_bytes(4, "little")
 
     # ---- 记录（由 Router 在写钩子里带上下文调用） ---------------------
     def trace_write(self, off: int, value: int, size: int,

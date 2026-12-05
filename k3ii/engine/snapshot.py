@@ -384,6 +384,10 @@ def apply(cpu, snap: Snapshot) -> None:
         # 正确语义是「覆盖快照里有的键，新键保留构造器默认值」。
         for k, v in raw.items():
             setattr(dev, k, decode_state(v))
+        # 设备的「硬件常数」不来自快照，要重新落一遍（见 Device.refresh）
+        refresh = getattr(dev, "refresh", None)
+        if callable(refresh):
+            refresh()
     # 3) 路由器
     r = cpu.router
     r.writes = snap.router["writes"]

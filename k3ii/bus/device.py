@@ -38,6 +38,15 @@ class Device:
         self.set_word(off & ~3, value)
         return None
 
+    def refresh(self):
+        """把「硬件常数」重新落回影子内存；默认什么都不做。
+
+        为什么需要这个钩子：快照恢复用 setattr 覆盖 self.mem，会把构造时写进去的
+        常数冲掉；而客户机的读走的是 unicorn 映射页（直读影子），不是本类的 read()，
+        所以常数必须真的落在 mem 里，且每次恢复后重新落一遍。
+        """
+        return None
+
     def on_read(self, off: int):
         """读之后的副作用（对应 GFX 的 sideEffects.readClear）。
 

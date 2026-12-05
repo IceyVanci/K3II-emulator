@@ -17,8 +17,8 @@ import json
 import pathlib
 
 from k3ii.board import build_devices, load
-from k3ii.devices.dpu import (COMMIT_OFF, UPLOAD_HI, UPLOAD_LO, DpuDevice,
-                              find_dpu)
+from k3ii.devices.dpu import (COMMIT_OFF, IDENT_REGISTERS, UPLOAD_HI,
+                              UPLOAD_LO, DpuDevice, find_dpu)
 from k3ii.devices.shadow import ShadowDevice
 from k3ii.engine import snapshot as S
 from k3ii.engine.cpu import Cpu
@@ -49,7 +49,13 @@ def test_dpu_is_declared_in_the_board():
 
 
 def test_readback_is_identical_to_shadow():
-    """读写行为与 shadow 逐字节一致——这是「基线数字不动」的根据。"""
+    """读写行为与 shadow 逐字节一致——这是「基线数字不动」的根据。
+
+    唯一例外：IDENT_REGISTERS 里列出的「硬件常数」（模型假设 H-DPU-3）。
+    这些偏移的读值来自模型而不是影子，因此比较时把它们按常数区排除并单独断言。
+    允许例外的理由：P-cold 全程对 0x20800000–0x2082FFFF 零访问（实测），
+    所以这个例外不可能改变冻结基线；`tests/test_run_profiles.py` 仍在钉基线。
+    """
     sh = ShadowDevice("sh", BASE, SIZE)
     dp = DpuDevice("dpu", BASE, SIZE)
     ops = [(0x000000, 0x12345678, 4), (0x0001C, 0x00000202, 4),
@@ -59,9 +65,29 @@ def test_readback_is_identical_to_shadow():
     for off, val, size in ops:
         sh.write(off, val, size)
         dp.write(off, val, size)
-    assert bytes(dp.mem) == bytes(sh.mem)
+    got = bytearray(bytes(dp.mem))
+    ref = bytearray(bytes(sh.mem))
+    for off, val in IDENT_REGISTERS.items():
+        assert got[off:off + 4] == (val & 0xFFFFFFFF).to_bytes(4, "little")
+        got[off:off + 4] = ref[off:off + 4]      # 常数区不参与逐字节比较
+    assert bytes(got) == bytes(ref)
     for off in (0x000000, 0x000004, 0x00001C, 0x000400, 0x011000, 0x018000, 0x02FFFC):
         assert dp.read(off) == sh.read(off)
+
+
+def test_ident_register_is_a_documented_model_assumption():
+    """0x20800514 读作 0x20：模型假设 H-DPU-3，不是固件行为。
+
+    依据：固件 init `0x024F3100` 把它与 0x20 比较，不等就 `mvn r0,#5`（返回 -6）
+    并跳过两个内核对象的创建。真机这里报的是 DPU 的 ID/能力值，本项目没有真机，
+    只能在**模型侧**给出固件期望的形态；因此这条要当假设看，不是取证结论。
+    """
+    d = DpuDevice()
+    assert d.read(0x514) == 0x20
+    d.write(0x514, 0x12345678)          # 只读：写应被忽略
+    assert d.read(0x514) == 0x20
+    assert d.ident_writes_ignored == 1
+    assert bytes(d.mem[0x514:0x518]) == (0x20).to_bytes(4, "little")
 
 
 def test_upload_window_writes_are_captured():
