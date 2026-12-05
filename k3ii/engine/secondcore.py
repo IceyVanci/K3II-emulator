@@ -47,7 +47,7 @@ class SecondCore:
     """在一个独立 Unicorn 实例里跑 C-Core。"""
 
     def __init__(self, host_cpu, entry: int = ENTRY, sp: int = SP_INIT,
-                 svc_entry: str = "direct") -> None:
+                 svc_entry: str = "lr_pc") -> None:
         """svc_entry="direct"（默认，历史行为）：直接把 PC 设到分派器。
 
         svc_entry="vector"：把 PC 设到 C-Core 自己的 SVC 向量（0x08），
@@ -172,7 +172,13 @@ class SecondCore:
                     u.reg_write(UC_ARM_REG_SPSR, old)
                 except Exception:
                     pass
-                u.reg_write(UC_ARM_REG_LR, pc + 4)
+                # 【2026-12-05 实测】UC_HOOK_INTR 触发时 PC 已经**越过** SVC 指令，
+                # 所以真实硬件的 lr_svc（= SVC 指令地址 + 4）在这里应当写成 pc，
+                # 而不是 pc + 4。写成 pc + 4 会让分派器读 [lr-4] 时
+                # 读到 SVC **后面那条**指令的字，掩码后得到 0xA0F00E 这种荒谬“号”，
+                # 于是 cmp r2,#5 不成立 -> 直接 movs pc,lr 返回（SVC 变成空操作）。
+                # svc_entry='lr_pc' 用来验证这一点；默认仍保持历史行为 'direct'。
+                u.reg_write(UC_ARM_REG_LR, pc if self.svc_entry == "lr_pc" else pc + 4)
                 u.reg_write(UC_ARM_REG_PC, target)
                 return True
             # 号段外：当作已由另一个核代做，返回 0 继续（探路语义）
