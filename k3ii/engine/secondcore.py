@@ -33,6 +33,7 @@ from unicorn.arm_const import (UC_ARM_REG_CPSR, UC_ARM_REG_LR, UC_ARM_REG_PC,
 ENTRY = 0x02020100          # A9 写 0xC0001FFC=0xA55A5AA5 之后跳到这里
 SP_INIT = 0xC0008000
 SVC_DISPATCH = 0x020B4EC4   # SVC 0..5 的分派器
+SVC_VECTOR = 0x00000008     # C-Core 自己的 SVC 向量（它启动早期写入 0xE59FF018 = ldr pc,[pc,#0x18]）
 ITCM_SVC_TABLE = 0x037AC    # SVC 6..0x10 的跳转表（运行期由 C-Core 自己写在 ITCM）
 ROM = (0x02000000, 0x0300F000)
 DRAM = (0x40000000, 0x40C00000)
@@ -45,11 +46,24 @@ CODE_RANGES = ((0x00000000, 0x00010000), (0x00100000, 0x00200000),
 class SecondCore:
     """在一个独立 Unicorn 实例里跑 C-Core。"""
 
-    def __init__(self, host_cpu, entry: int = ENTRY, sp: int = SP_INIT) -> None:
+    def __init__(self, host_cpu, entry: int = ENTRY, sp: int = SP_INIT,
+                 svc_entry: str = "direct") -> None:
+        """svc_entry="direct"（默认，历史行为）：直接把 PC 设到分派器。
+
+        svc_entry="vector"：把 PC 设到 C-Core 自己的 SVC 向量（0x08），
+        让**固件自己的入口代码**去建异常帧。
+
+        为什么加这个开关（2026-12-05 实测）：跑飞点 0x020B5158 的 `subs pc,lr,#4`
+        所 pop 的 lr 来自 0x020B5134 的 `pop {...}`，而它读的栈是一份「从未被建立过」的帧。
+        直投模式跳过了向量入口，向量入口正是负责建帧的代码；
+        于是返回路径读到普通局部数据（含上下文指针 0x40008120），跳进 DRAM。
+        用 "vector" 可验证这个判断。默认值保持 "direct"，基线不变。
+        """
         import unicorn
         self.uc = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_ARM)
         self.entry = entry
         self.sp = sp
+        self.svc_entry = svc_entry
         self.pc = entry
         self.ins = 0
         self.svc = {}
@@ -135,6 +149,8 @@ class SecondCore:
                 except Exception:
                     target = None
             if target:
+                if self.svc_entry == "vector":
+                    target = SVC_VECTOR
                 old = u.reg_read(UC_ARM_REG_CPSR)
                 u.reg_write(UC_ARM_REG_CPSR, (old & ~0x1F) | 0x13 | 0xC0)
                 try:
