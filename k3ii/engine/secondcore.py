@@ -36,6 +36,16 @@ SVC_DISPATCH = 0x020B4EC4   # SVC 0..5 的分派器
 SVC_VECTOR = 0x00000008     # C-Core 自己的 SVC 向量（它启动早期写入 0xE59FF018 = ldr pc,[pc,#0x18]）
 # A9 分派器 0x020B4EC4 使用的分发表（实测自镜像 0x020B4EDC）：SVC 0..5 的处理器
 SVC_TABLE = (0x020B4FC0, 0x020B4F78, 0x020B516C, 0x020B4EF4, 0x020B4F04, 0x020B4F14)
+# 按异常类型投递的目标（C-Core 自己写的向量表，实测：0x24->0x3758, 0x2C->0x3764, 0x30->0x3770, 0x34->0x3640）
+# 结构：intno -> (名字, 目标模式, 目标地址, LR 增量)
+#   LR 增量按实测：SVC 触发时 PC 已越过指令（增量 0）；其余按 ARM 惯例 +4 / +8。
+EXC_TABLE = {
+    1: ("undef", 0x1B, 0x00003758, 4),
+    2: ("svc", 0x13, SVC_DISPATCH, 0),
+    3: ("pabt", 0x17, 0x00003764, 4),
+    4: ("dabt", 0x17, 0x00003770, 8),
+    6: ("irq", 0x12, 0x00003640, 4),
+}
 ITCM_SVC_TABLE = 0x037AC    # SVC 6..0x10 的跳转表（运行期由 C-Core 自己写在 ITCM）
 ROM = (0x02000000, 0x0300F000)
 DRAM = (0x40000000, 0x40C00000)
@@ -141,6 +151,28 @@ class SecondCore:
         def on_intr(u, intno, user):
             self.svc[intno] = self.svc.get(intno, 0) + 1
             pc = u.reg_read(UC_ARM_REG_PC)
+            # 【诊断】记录第一次 PrefetchAbort（intno=3）时的 PC —— 它标出 C-Core
+            # 第一次执行到“不是有效代码”的地方，是查“代码流为何跑偏”的锚点。
+            if intno == 3 and getattr(self, "first_fault", None) is None:
+                self.first_fault = (pc & 0xFFFFFFFF, self.ins, int(getattr(self, "svc", {}).get(3, 0)))
+            # 【2026-12-05 重要更正】unicorn 的 intno 是 **ARM 异常向量号**，不是 SVC 立即数：
+            #   1=Undef  2=SVC  3=PrefetchAbort  4=DataAbort  6=IRQ  7=FIQ
+            # 之前把 0..5 一律当成“SVC 号”投到 SVC 分派器，于是 Prefetch/Undef/DataAbort
+            # 全被当成 SVC 处理 —— 实测 C-Core 有 320 万次 intno=3（PrefetchAbort）被这样吞掉。
+            # svc_entry="exc" 按异常类型分别投到 C-Core 自己的向量目标（表在 0x20..0x38，实测）。
+            if self.svc_entry == "exc":
+                ent = EXC_TABLE.get(intno)
+                if ent:
+                    _name, mode, tgt, lr_delta = ent
+                    old = u.reg_read(UC_ARM_REG_CPSR)
+                    try:
+                        u.reg_write(UC_ARM_REG_CPSR, (old & ~0x1F) | mode | 0xC0)
+                        u.reg_write(UC_ARM_REG_SPSR, old)
+                    except Exception:
+                        pass
+                    u.reg_write(UC_ARM_REG_LR, (pc + lr_delta) & 0xFFFFFFFF)
+                    u.reg_write(UC_ARM_REG_PC, tgt)
+                    return True
             target = None
             if 0 <= intno <= 5:
                 target = SVC_DISPATCH
