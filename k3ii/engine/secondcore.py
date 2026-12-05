@@ -34,6 +34,8 @@ ENTRY = 0x02020100          # A9 写 0xC0001FFC=0xA55A5AA5 之后跳到这里
 SP_INIT = 0xC0008000
 SVC_DISPATCH = 0x020B4EC4   # SVC 0..5 的分派器
 SVC_VECTOR = 0x00000008     # C-Core 自己的 SVC 向量（它启动早期写入 0xE59FF018 = ldr pc,[pc,#0x18]）
+# A9 分派器 0x020B4EC4 使用的分发表（实测自镜像 0x020B4EDC）：SVC 0..5 的处理器
+SVC_TABLE = (0x020B4FC0, 0x020B4F78, 0x020B516C, 0x020B4EF4, 0x020B4F04, 0x020B4F14)
 ITCM_SVC_TABLE = 0x037AC    # SVC 6..0x10 的跳转表（运行期由 C-Core 自己写在 ITCM）
 ROM = (0x02000000, 0x0300F000)
 DRAM = (0x40000000, 0x40C00000)
@@ -148,6 +150,11 @@ class SecondCore:
                         ITCM_SVC_TABLE + (intno - 6) * 4, 4)), "little")
                 except Exception:
                     target = None
+            if target and self.svc_entry == "direct_table" and 0 <= intno <= 5:
+                # 【2026-12-05】最稳的做法：**直接用 Unicorn 给的 SVC 号**查表，
+                # 不让分派器去读 [lr-4]（那里是否真的指向 SVC 指令取决于模型细节）。
+                # 表内容来自镜像 0x020B4EDC（实测：0x020B4FC0/4F78/516C/4EF4/4F04/4F14）。
+                target = SVC_TABLE[intno]
             if target:
                 if self.svc_entry == "vector":
                     target = SVC_VECTOR
@@ -178,7 +185,25 @@ class SecondCore:
                 # 读到 SVC **后面那条**指令的字，掩码后得到 0xA0F00E 这种荒谬“号”，
                 # 于是 cmp r2,#5 不成立 -> 直接 movs pc,lr 返回（SVC 变成空操作）。
                 # svc_entry='lr_pc' 用来验证这一点；默认仍保持历史行为 'direct'。
-                u.reg_write(UC_ARM_REG_LR, pc if self.svc_entry == "lr_pc" else pc + 4)
+                lr_val = pc + 4
+                if self.svc_entry == "lr_pc":
+                    lr_val = pc
+                elif self.svc_entry == "auto":
+                    # 直接在当前 PC 附近**认出 SVC 指令本身**，据此给出 lr_svc。
+                    # 依据：ARM 的 `svc #imm` 编码是 0xEF000000 | imm（ARM）/ 0xDF00|imm（Thumb）。
+                    # 分派器第一条就是 ldr r2,[lr,#-4]，必须让它读到 SVC 指令字。
+                    lr_val = None
+                    for cand, delta in ((pc - 4, 0), (pc, 4)):
+                        try:
+                            w = int.from_bytes(bytes(u.mem_read(cand & 0xFFFFFFFF, 4)), "little")
+                        except Exception:
+                            continue
+                        if (w & 0xFF000000) == 0xEF000000:
+                            lr_val = cand + 4
+                            break
+                    if lr_val is None:
+                        lr_val = pc
+                u.reg_write(UC_ARM_REG_LR, lr_val)
                 u.reg_write(UC_ARM_REG_PC, target)
                 return True
             # 号段外：当作已由另一个核代做，返回 0 继续（探路语义）
