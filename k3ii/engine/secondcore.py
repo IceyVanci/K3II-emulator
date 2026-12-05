@@ -154,7 +154,12 @@ class SecondCore:
             # 【诊断】记录第一次 PrefetchAbort（intno=3）时的 PC —— 它标出 C-Core
             # 第一次执行到“不是有效代码”的地方，是查“代码流为何跑偏”的锚点。
             if intno == 3 and getattr(self, "first_fault", None) is None:
-                self.first_fault = (pc & 0xFFFFFFFF, self.ins, int(getattr(self, "svc", {}).get(3, 0)))
+                try:
+                    _mem = bytes(u.mem_read((pc & 0xFFFFFFFF), 4))
+                except Exception:
+                    _mem = None
+                self.first_fault = (pc & 0xFFFFFFFF, getattr(self, "last_pc", None),
+                                    self.ins, _mem)
             # 【2026-12-05 重要更正】unicorn 的 intno 是 **ARM 异常向量号**，不是 SVC 立即数：
             #   1=Undef  2=SVC  3=PrefetchAbort  4=DataAbort  6=IRQ  7=FIQ
             # 之前把 0..5 一律当成“SVC 号”投到 SVC 分派器，于是 Prefetch/Undef/DataAbort
@@ -244,6 +249,8 @@ class SecondCore:
             return True
 
         def on_code(u, address, size, user):
+            # 记录最后一条已取指地址：诊断异常时用（异常回调里的 PC 未必是故障地址）
+            self.last_pc = address
             for lo, hi in CODE_RANGES:
                 if lo <= address < hi:
                     return
