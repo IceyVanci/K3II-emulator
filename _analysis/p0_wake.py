@@ -173,6 +173,17 @@ def main(argv=None):
                 hits[t] += 1
         mu.hook_add(UC_HOOK_CODE, on_code, begin=min(watch), end=max(watch))
 
+    # 显示 API / 驱动的进入次数（P1 新查出的地址）
+    API = {0x024F4D14: 'upload', 0x024F4050: 'present', 0x024F41A8: 'dpu41A8',
+           0x024B73C0: 'api_upload', 0x024B72C4: 'api_present', 0x024F34A4: 'dpu34A4'}
+    api_hits = collections.Counter()
+
+    def on_api(u, address, size, user):
+        api_hits[API[address]] += 1
+
+    for a in API:
+        mu.hook_add(UC_HOOK_CODE, on_api, begin=a, end=a)
+
     dpu = {'n': 0}
     devs = [(d.base, d.base + d.size) for d in cpu.router.devices]
     devw = {'n': 0}
@@ -219,6 +230,7 @@ def main(argv=None):
         'observe_ins': res.get('instructions'),
         'stop_reason': res.get('stop_reason'),
         'run_hits': dict(hits),
+        'api_hits': dict(api_hits),
         'dpu_writes': dpu['n'],
         'device_writes': devw['n'],
         'console': uart[:40],
