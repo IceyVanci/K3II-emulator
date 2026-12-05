@@ -153,6 +153,20 @@ class SecondCore:
             pc = u.reg_read(UC_ARM_REG_PC)
             # 【诊断】记录第一次 PrefetchAbort（intno=3）时的 PC —— 它标出 C-Core
             # 第一次执行到“不是有效代码”的地方，是查“代码流为何跑偏”的锚点。
+            if intno != 2 and len(getattr(self, "intr_log", [])) < 12:
+                if not hasattr(self, "intr_log"):
+                    self.intr_log = []
+                self.intr_log.append((intno, pc & 0xFFFFFFFF, getattr(self, "last_pc", None)))
+            if intno != 2 and not getattr(self, "_unknown_intr_stop", False):
+                # 【2026-12-05】只有 intno==2 被证实是 SVC（见 _analysis/m3_a1_calib.py
+                # 与 m3_a4_intr.py：bkpt=7、smc=13，udf 与未映射访问都不走 intno）。
+                # 其它 intno 属于 unicorn 内部事件；如果像以前那样不处理它会**原地重试**
+                # （实测 pc 以 +4 递增、但代码钩子一条都不再触发，形成空转）。
+                # 所以这里主动停下来，把现场留给上层诊断，而不是让模拟器空转。
+                self._unknown_intr_stop = intno
+                self.unknown_intr = (intno, pc & 0xFFFFFFFF, getattr(self, "last_pc", None))
+                u.emu_stop()
+                return True
             if intno == 3 and getattr(self, "first_fault", None) is None:
                 try:
                     _mem = bytes(u.mem_read((pc & 0xFFFFFFFF), 4))
