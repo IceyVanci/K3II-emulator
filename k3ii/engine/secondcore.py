@@ -164,7 +164,9 @@ class SecondCore:
                 # （实测 pc 以 +4 递增、但代码钩子一条都不再触发，形成空转）。
                 # 所以这里主动停下来，把现场留给上层诊断，而不是让模拟器空转。
                 self._unknown_intr_stop = intno
-                self.unknown_intr = (intno, pc & 0xFFFFFFFF, getattr(self, "last_pc", None))
+                self.unknown_intr = (intno, pc & 0xFFFFFFFF, getattr(self, "last_pc", None),
+                                     u.reg_read(UC_ARM_REG_CPSR) & 0xFFFFFFFF,
+                                     u.reg_read(UC_ARM_REG_SP) & 0xFFFFFFFF)
                 u.emu_stop()
                 return True
             if intno == 3 and getattr(self, "first_fault", None) is None:
