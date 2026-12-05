@@ -186,7 +186,7 @@ class SecondCore:
                 # 于是 cmp r2,#5 不成立 -> 直接 movs pc,lr 返回（SVC 变成空操作）。
                 # svc_entry='lr_pc' 用来验证这一点；默认仍保持历史行为 'direct'。
                 lr_val = pc + 4
-                if self.svc_entry == "lr_pc":
+                if self.svc_entry in ("lr_pc", "direct_table"):
                     lr_val = pc
                 elif self.svc_entry == "auto":
                     # 直接在当前 PC 附近**认出 SVC 指令本身**，据此给出 lr_svc。

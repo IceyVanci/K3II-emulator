@@ -205,3 +205,32 @@ def test_host_dram_is_a_copy_of_the_host(core):
     core_word = core.u32(probe)
     assert core_word != 0, "第二核这边读到 0，说明窗口没同步"
     assert host_word == core_word, "宿主 0x%08X 第二核 0x%08X" % (host_word, core_word)
+
+def test_default_svc_entry_gets_past_the_old_derail_point():
+    """回归：默认 SVC 入口必须在 50 万条内**不跑进 DRAM**（旧行为约 41.9 万条就跳进 DRAM）。
+
+    2026-12-05 定位到的根因：`UC_HOOK_INTR` 触发时 PC 已经越过 SVC 指令，
+    旧代码把 lr_svc 写成 `pc + 4`，于是分派器 `ldr r2,[lr,#-4]` 读到的是
+    **SVC 后面那条指令**，掩码后得到 0xA0F00E 这种荒谬号（实测），
+    `cmp r2,#5` 不成立 -> `movs pc,lr` 直接返回，等于所有 SVC 都变成空操作；
+    随后某次异常返回从栈上 pop 到上下文指针 0x40008120，`subs pc,lr,#4` 跳进 DRAM。
+
+    修正后 LR = pc（这才是 lr_svc 的语义），分派器能读到真实号。
+    """
+    if not SNAP.exists() or not IMAGE.exists():
+        pytest.skip("缺少启动检查点或解码镜像")
+    cpu, _ = S.restore(IMAGE.read_bytes(), S.read(str(SNAP)),
+                       mode="strict", with_devices=True)
+    core = SecondCore(cpu)
+    core.host = cpu
+    core.reset()
+    total = 0
+    while total < 500_000:
+        r = core.run(max_ins=50_000, timeout_s=30.0)
+        total += 50_000
+        assert r["reason"] == "count", (
+            "第 %d 条处非正常停止：reason=%s pc=0x%08X" % (total, r["reason"], r["pc"]))
+        assert not (0x40000000 <= r["pc"] < 0x40C00000), (
+            "第 %d 条处跑进 DRAM：pc=0x%08X（旧 bug 复发）" % (total, r["pc"]))
+    assert total >= 500_000
+
