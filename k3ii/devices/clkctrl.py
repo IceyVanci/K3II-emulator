@@ -72,6 +72,11 @@ class ClockBlock(Device):
         self.timer_ctrl = 0
         self.timer_ticks = 0
         self.irq_enable_bits = 0
+        # 【纯记录】8 个使能寄存器各自的值。
+        # 真实硬件在 0xF8101100..0xF810111C 有 8 个独立寄存器，而 irq_enable_bits
+        # 把所有写进去的位 OR 成一个字（仅供 line_enabled 用，行为保持原样）。
+        # 这里额外逐寄存器记录，便于判断每个位属于哪一组；不参与任何行为判断。
+        self.en_regs = [0] * 8
 
     # ---- 定时器 ------------------------------------------------------
     def timer_period(self) -> int:
@@ -96,6 +101,11 @@ class ClockBlock(Device):
         if self.EN_WINDOW[0] <= o < self.EN_WINDOW[1]:
             # 逐位置 1 的使能寄存器：写进去的位就是被打开的中断线
             self.irq_enable_bits |= value & 0xFFFFFFFF
+            # 【纯记录】同时逐寄存器保存（不改变上面这行累积语义，基线不受影响）
+            idx = (o - self.EN_WINDOW[0]) // 4
+            regs = getattr(self, "en_regs", None)
+            if regs is not None and 0 <= idx < len(regs):
+                regs[idx] = value & 0xFFFFFFFF
             self.set_word(o, value)
             return None
         if o == self.TIMER_LOAD:
