@@ -151,6 +151,21 @@ class SecondCore:
             if target:
                 if self.svc_entry == "vector":
                     target = SVC_VECTOR
+                if self.svc_entry == "frame":
+                    # 复刻被跳过的向量入口前奏：C-Core 的 0x0000377C 头两条就是
+                    #   push {r0, r1}
+                    # 我们直投分派器时漏了这一步，于是 SVC 栈比真实流程高 8 字节，
+                    # 后续返回路径按帧 pop 时整体错位（实测症状：pop 出 0x40008120）。
+                    try:
+                        sp = (u.reg_read(UC_ARM_REG_SP) - 8) & 0xFFFFFFFF
+                        r0 = u.reg_read(UC_ARM_REG_R0) & 0xFFFFFFFF
+                        r1 = u.reg_read(UC_ARM_REG_R1) & 0xFFFFFFFF
+                        u.mem_write(sp, r0.to_bytes(4, "little"))
+                        u.mem_write(sp + 4, r1.to_bytes(4, "little"))
+                        u.reg_write(UC_ARM_REG_SP, sp)
+                    except Exception:
+                        # 栈页未映射时不强求；保持与 direct 一致
+                        pass
                 old = u.reg_read(UC_ARM_REG_CPSR)
                 u.reg_write(UC_ARM_REG_CPSR, (old & ~0x1F) | 0x13 | 0xC0)
                 try:
