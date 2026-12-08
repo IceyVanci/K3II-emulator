@@ -23,8 +23,23 @@ COLOR_ORANGE = "orange"
 COLOR_GREY = "grey"
 COLOR_CYAN = "cyan"
 
-DEFAULT_TITLE = "MENU"
-DEFAULT_ITEMS = ("REC MODE", "IMAGE QUALITY", "AF MODE", "AE METERING")
+DEFAULT_TITLE = "DISPLAY"
+
+# 条目**取自固件自己的界面文本库**（_analysis/ui_strings_all.txt，6,361 行、12 个语言段），
+# 不是我们自己编的英文；地址是解码时所处的镜像位置，便于复核。
+FIRMWARE_STRING_SOURCES = {
+    "SHARPNESS": "0x02E4C369",
+    "SATURATION": "0x02E4C340",
+    "CONTRAST": "0x02E008F4",
+    "Brightness": "0x02E4C66E",
+    "CANCEL": "0x02E4BAFD",
+    "ENTER": "0x02E0226E",
+    "FORMAT": "0x02E17FAE",
+    "RESET": "0x02E02607",
+    "Date": "0x02DFB6D1",
+    "Time": "0x02E4BE10",
+}
+DEFAULT_ITEMS = ("SHARPNESS", "SATURATION", "CONTRAST", "Brightness")
 
 LABEL_MENU = "固件字库渲染 · 排版与触发由宿主（非自然调度）"
 

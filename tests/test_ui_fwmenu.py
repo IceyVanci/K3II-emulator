@@ -158,3 +158,20 @@ def test_menu_source_without_machine(tmp_path):
     r = src.capture()
     assert r["kind"] == "text"
     assert any("尚未启动" in ln for ln in r["lines"])
+
+# ---- 出处（provenance）------------------------------------------------
+def test_default_items_come_from_firmware_string_table():
+    "菜单条目必须是固件文本库里真实存在的字符串，并给出镜像地址（不许自己编）。"
+    from k3ii.ui.fwmenu import DEFAULT_ITEMS, FIRMWARE_STRING_SOURCES
+
+    for item in DEFAULT_ITEMS:
+        assert item in FIRMWARE_STRING_SOURCES, "条目 %r 没有出处" % item
+        addr = FIRMWARE_STRING_SOURCES[item]
+        assert addr.startswith("0x") and len(addr) == 10, addr
+
+
+def test_default_items_fit_one_line():
+    from k3ii.ui.fwmenu import DEFAULT_ITEMS, truncate_to_width
+
+    for item in DEFAULT_ITEMS:
+        assert truncate_to_width(item) == item, "条目 %r 会被截断" % item
