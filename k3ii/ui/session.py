@@ -1,0 +1,222 @@
+# -*- coding: utf-8 -*-
+"""模拟器会话：**唯一所有权在工作线程**，UI 线程只投递命令。
+
+为什么这样设计：
+  * Unicorn 的 `Uc` 不支持并发访问，两个线程同时跑会崩；
+  * Tk 的主循环必须留在主线程；
+  * 所以把「谁能碰 Cpu」收敛成一个工作线程，其它线程只能 submit 命令、等结果。
+
+对外 API（全部线程安全）：
+  session.start() / session.close()
+  session.boot(kind="checkpoint"|"cold")   -> dict  启动并返回状态
+  session.run(ins)                          -> dict  推进 N 条并返回状态
+  session.state()                           -> dict  只读查询
+  session.call(fn, *args)                   -> 任意在工作线程里执行的任务
+
+测试友好：`machine_factory` 可注入假机器，因此这层不需要镜像/检查点也能单测。
+"""
+
+import os
+import pathlib
+import queue
+import threading
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
+DEFAULT_IMAGE = ROOT / "_analysis" / "p0_image.bin"
+DEFAULT_CKPT = ROOT / "_checkpoints" / "boot.k3s"
+
+
+class SessionError(RuntimeError):
+    """会话层的可预期错误（缺文件、未启动、线程已死）。"""
+
+
+def describe(machine):
+    """把机器状态读成 UI 友好的字典（鸭子类型：假机器也能用）。"""
+    router = getattr(machine, "router", None)
+    devices = list(getattr(router, "devices", []) or [])
+    console = ""
+    for dev in devices:
+        if hasattr(dev, "get_text"):
+            try:
+                console = dev.get_text() or ""
+            except Exception:
+                console = ""
+            break
+    frames = None
+    for dev in devices:
+        if hasattr(dev, "frames"):
+            try:
+                frames = len(dev.frames)
+            except Exception:
+                frames = None
+            break
+    return {
+        "ins": getattr(machine, "ins", None),
+        "ticks": getattr(machine, "timer_ticks", None),
+        "stop": getattr(machine, "_stop_reason", "") or "",
+        "console": console,
+        "devices": len(devices),
+        "frames": frames,
+    }
+
+
+def load_checkpoint_machine(image_path=None, ckpt_path=None, resume_ins=200_000):
+    """从检查点恢复（严格模式 + 设备 + 定时器开），并推进一小段让任务稳定。"""
+    from ..engine import snapshot as S
+    image_path = DEFAULT_IMAGE if image_path is None else image_path
+    ckpt_path = DEFAULT_CKPT if ckpt_path is None else ckpt_path
+    image_path = str(image_path)
+    ckpt_path = str(ckpt_path)
+    if not os.path.exists(image_path):
+        raise SessionError("缺少镜像：%s" % image_path)
+    if not os.path.exists(ckpt_path):
+        raise SessionError("缺少检查点：%s（python _analysis/make_checkpoint.py 生成）" % ckpt_path)
+    with open(image_path, "rb") as f:
+        image = f.read()
+    cpu, _ = S.restore(image, S.read(ckpt_path), mode="strict", with_devices=True)
+    cpu.timer_enable = True
+    cpu._stop_reason = ""
+    cpu.resume(cpu.ins + int(resume_ins))
+    return cpu
+
+
+def load_cold_machine(image_path=None, max_ins=3_600_000):
+    """冷启动到冻结基线（不需要检查点）。"""
+    from ..engine.cpu import Cpu
+    image_path = str(DEFAULT_IMAGE if image_path is None else image_path)
+    if not os.path.exists(image_path):
+        raise SessionError("缺少镜像：%s" % image_path)
+    with open(image_path, "rb") as f:
+        image = f.read()
+    cpu = Cpu(image, mode="strict", with_devices=True)
+    cpu.timer_enable = True
+    cpu._stop_reason = ""
+    cpu.run(entry=0x02000200, max_ins=int(max_ins))
+    return cpu
+
+
+def advance(machine, ins):
+    """把机器推进 ins 条（绝对值语义由 Cpu.resume 负责）。"""
+    target = int(machine.ins) + int(ins)
+    resume = getattr(machine, "resume", None)
+    if callable(resume):
+        return resume(target)
+    return machine.run(max_ins=target)
+
+
+class EmulatorSession:
+    """拥有唯一一个机器实例的工作线程 + 命令队列。"""
+
+    def __init__(self, machine_factory=None):
+        self._machine_factory = machine_factory
+        self._machine = None
+        self._q = queue.Queue()
+        self._thread = None
+        self._closed = False
+        self._boot_kind = None
+
+    # ---- 生命周期 ------------------------------------------------
+    def start(self):
+        """启动工作线程（幂等）。"""
+        if self._closed:
+            raise SessionError("会话已关闭")
+        if self._thread is not None and self._thread.is_alive():
+            return self
+        self._thread = threading.Thread(target=self._loop, name="k3ii-session", daemon=True)
+        self._thread.start()
+        return self
+
+    def close(self, timeout=5.0):
+        """关闭工作线程（幂等）。"""
+        if self._thread is None:
+            self._closed = True
+            return
+        if self._closed and not self._thread.is_alive():
+            return
+        self._closed = True
+        self._q.put(None)
+        self._thread.join(timeout)
+
+    def __enter__(self):
+        return self.start()
+
+    def __exit__(self, *exc):
+        self.close()
+        return False
+
+    @property
+    def booted(self):
+        return self._machine is not None
+
+    @property
+    def boot_kind(self):
+        return self._boot_kind
+
+    # ---- 工作线程 ------------------------------------------------
+    def _loop(self):
+        while True:
+            item = self._q.get()
+            if item is None:
+                break
+            fn, args, kwargs, box = item
+            try:
+                box["result"] = fn(*args, **kwargs)
+            except BaseException as exc:      # 传回主线程再抛
+                box["error"] = exc
+            finally:
+                box["done"].set()
+
+    def _run_in_worker(self, fn, *args, **kwargs):
+        """把 fn 投递到工作线程执行并等待结果（异常原样抛回调用方）。"""
+        if self._closed:
+            raise SessionError("会话已关闭")
+        self.start()
+        box = {"done": threading.Event(), "result": None, "error": None}
+        self._q.put((fn, args, kwargs, box))
+        box["done"].wait()
+        if box["error"] is not None:
+            raise box["error"]
+        return box["result"]
+
+    def call(self, fn, *args, **kwargs):
+        """在模拟器线程里执行任意任务（UI 侧扩展点）。"""
+        return self._run_in_worker(fn, *args, **kwargs)
+
+    # ---- 命令 ----------------------------------------------------
+    def boot(self, kind="checkpoint"):
+        """加载机器：checkpoint（需检查点）或 cold（冷启动到基线）。"""
+        if kind not in ("checkpoint", "cold"):
+            raise SessionError("未知启动方式：%r" % (kind,))
+        self.start()
+        machine = self._run_in_worker(self._boot_worker, kind)
+        self._machine = machine
+        self._boot_kind = kind
+        return describe(machine)
+
+    def _boot_worker(self, kind):
+        if self._machine_factory is not None:
+            return self._machine_factory()
+        if kind == "checkpoint":
+            return load_checkpoint_machine()
+        return load_cold_machine()
+
+    def run(self, ins):
+        """推进 ins 条指令，返回新状态。"""
+        if self._machine is None:
+            raise SessionError("尚未 boot()")
+        return self._run_in_worker(self._run_worker, int(ins))
+
+    def _run_worker(self, ins):
+        self._machine._stop_reason = ""
+        advance(self._machine, ins)
+        return describe(self._machine)
+
+    def state(self):
+        """只读查询（也走工作线程，保证绝不与 run 并发）。"""
+        if self._machine is None:
+            raise SessionError("尚未 boot()")
+        return self._run_in_worker(describe, self._machine)
+
+    def machine(self):
+        """返回机器对象的引用（**只允许在工作线程里用**，见 call()）。"""
+        return self._machine
