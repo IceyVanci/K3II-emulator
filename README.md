@@ -96,6 +96,7 @@ python run_ui.py --body             # 窗口上方加机身外壳（正/背/顶�
 python run_ui.py --body --theme studio   # 机身主题（dark / studio）
 python run_ui.py --camera           # 同上的简写：一条命令看「虚拟相机」（机身 + 背屏固件字库菜单 + 肩屏）
 python run_ui.py --camera --auto    # 再加自动刷新（1.5 s 重画一次；只对固件字库类廉价源生效）
+python run_ui.py --selfcheck        # 不开窗口：三种屏幕源各抓一次并打印耗时，全部成功才退出 0
 python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件字库菜单 + 顶面肩屏状态
 ```
 
@@ -111,6 +112,7 @@ python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件
 | `--theme dark\|studio` | 机身主题（配合 `--body`） | 工具栏还有「主题」按钮可运行时切换 |
 | `--camera` | 等价于 `--body --fwmenu` | 键盘：KEY90/91 上下、S1 进子页、S2 返回（键语义是推测） |
 | `--auto` | 自动刷新（默认 1.5 s 一次，每拍推进 100k 条），工具栏「自动」也可切换 | 只对廉价源生效；TICK 会真的往上走（一页渲染 1.3 s，见推进记录 §37） |
+| `--selfcheck` | 不开窗口的自检（三种屏幕源各抓一次 + 打印标注与耗时） | 全绿退出 0，失败退出 4；适合换机器后先跑它 |
 
 ![虚拟相机示意图](docs/images/k3ii-virtual-camera-preview.png)
 

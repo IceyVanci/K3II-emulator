@@ -18,6 +18,7 @@
 """
 
 import argparse
+import os
 import pathlib
 import sys
 
@@ -25,6 +26,48 @@ ROOT = pathlib.Path(__file__).resolve().parent
 IMAGE = ROOT / "_analysis" / "p0_image.bin"
 CHECKPOINT = ROOT / "_checkpoints" / "boot.k3s"
 PNG = ROOT / "_analysis" / "frame_ui.png"
+
+
+def _selfcheck(session):
+    """不开窗口的自检：三种屏幕源各抓一次，打印耗时/标注/产物，返回是否全部成功。"""
+    import time
+
+    from k3ii.ui.fwmenu import LABEL_MENU, default_stack
+    from k3ii.ui.screen import (LABEL_FW_TEXT, FirmwareFrameSource,
+                                FirmwareMenuSource, FirmwareTextSource,
+                                make_default_source)
+
+    print("自检：会话已 boot（%s）" % session.boot_kind)
+    cases = [
+        ("默认（固件 bring-up 出帧）",
+         make_default_source(session, PNG.with_name("frame_selfcheck_default.png"),
+                             have_checkpoint=session.boot_kind == "checkpoint")),
+        ("固件字库状态页", FirmwareTextSource(session, PNG.with_name("frame_selfcheck_text.png"))),
+        ("固件字库菜单页", FirmwareMenuSource(session, PNG.with_name("frame_selfcheck_menu.png"),
+                                        model=default_stack())),
+    ]
+    ok = True
+    for name, source in cases:
+        t0 = time.time()
+        try:
+            cap = source.capture()
+            dt = time.time() - t0
+        except Exception as exc:
+            print("  [FAIL] %-22s %r" % (name, exc))
+            ok = False
+            continue
+        kind = cap.get("kind")
+        note = cap.get("note") or (cap.get("lines") or [""])[0][:40]
+        size = cap.get("size") or ""
+        path = cap.get("path") or ""
+        exists = bool(path) and os.path.exists(path)
+        good = (kind == "image" and exists) or kind == "text"
+        ok = ok and good
+        print("  [%s] %-22s %5.2fs kind=%-5s size=%-12s %s"
+              % ("OK" if good else "FAIL", name, dt, kind, size, note))
+    print("自检标注：背屏=%r；肩屏=%r" % (LABEL_FW_TEXT, "肩屏：宿主绘制（非固件像素）"))
+    print("自检结果：%s" % ("全部通过" if ok else "有失败项"))
+    return ok
 
 
 def main(argv=None):
@@ -44,6 +87,8 @@ def main(argv=None):
                     help="自动刷新（只对廉价源生效：--fwtext/--fwmenu；默认关）")
     ap.add_argument("--camera", action="store_true",
                     help="一条命令看「虚拟相机」= --body --fwmenu（机身 + 背屏固件字库菜单 + 肩屏状态）")
+    ap.add_argument("--selfcheck", action="store_true",
+                    help="不打开窗口：依次抓三种屏幕源并打印耗时与标注，全部成功才退出 0")
     args = ap.parse_args(argv)
     if args.camera:
         # 只是等价写法，不改变任何语义：便于把它当作单一入口记住
@@ -68,6 +113,11 @@ def main(argv=None):
         print("启动失败：%s" % exc)
         session.close()
         return 3
+
+    if args.selfcheck:
+        ok = _selfcheck(session)
+        session.close()
+        return 0 if ok else 4
 
     bridge = InputBridge(session)
     if args.fwmenu:
