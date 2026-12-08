@@ -52,10 +52,11 @@ LABEL_MENU = "固件字库渲染 · 排版与触发由宿主（非自然调度�
 
 # ---- 页面栈（二级菜单）与面包屑 ---------------------------------------
 # 标题行只有 16 个字符格（MENU_STRIDE // 24），所以二级页的路径必须压进 16 格；
-# 完整路径另存在 path_text() 里，标题行显示折叠形式（见 MenuStack.breadcrumb）。
+# 完整路径另存在 path_text() 里，标题行显示折叠形式 ".. > SHARPNESS"（见 MenuStack.breadcrumb）。
 BREADCRUMB_CELLS = MENU_STRIDE // 24        # 16
 BREADCRUMB_SEP = " > "
 BREADCRUMB_FOLD = ".."                      # 上层被折叠时的标记（当前页永远保留）
+BREADCRUMB_FOLD_PREFIX = BREADCRUMB_FOLD + BREADCRUMB_SEP   # ".. > "：折叠后仍保留分隔符样式
 
 # 子页条目同样**只用固件文本库里的真实字符串**（见 FIRMWARE_STRING_SOURCES 与测试）；
 # 但层级/顺序是演示用的，不代表真机菜单树 —— 真机菜单结构未解，这里不冒充。
@@ -93,7 +94,7 @@ class MenuModel:
         """排成 [(文本, 前景色, 背景色, 是否选中)]，供渲染器逐行画。
 
         选中项用"反显"（白底黑字）—— 就是固件自己画出来的高亮，不是宿主另画的矩形。
-        title 用来覆盖标题行：二级页要显示面包屑（"..> SHARPNESS"），
+        title 用来覆盖标题行：二级页要显示面包屑（".. > SHARPNESS"），
         省略时仍显示本页自己的标题。
         """
         rows = [(self.title if title is None else str(title),
@@ -194,7 +195,8 @@ class MenuStack:
         """压进 max_chars 个字符格的路径。
 
         为什么优先保住当前页：用户最需要知道"我在哪一页"，上层可以用 ".." 一笔带过。
-        例："DISPLAY > SHARPNESS"（20 格）→ "..> SHARPNESS"（13 格）。
+        例："DISPLAY > SHARPNESS"（19 格）→ ".. > SHARPNESS"（14 格）。
+        当前页标题本身长到放不下时，只能再截尾巴（".." + 尾部），这里是最后才牺牲的路径。
         """
         limit = int(max_chars)
         if limit <= 0:
@@ -203,9 +205,9 @@ class MenuStack:
         if len(full) <= limit:
             return full
         deepest = self.path()[-1]
-        room = limit - len(BREADCRUMB_FOLD) - len(BREADCRUMB_SEP)
+        room = limit - len(BREADCRUMB_FOLD_PREFIX)
         if room > 0 and len(deepest) <= room:
-            return BREADCRUMB_FOLD + BREADCRUMB_SEP + deepest
+            return BREADCRUMB_FOLD_PREFIX + deepest
         keep = max(0, limit - len(BREADCRUMB_FOLD))
         tail = deepest[-keep:] if keep else ""
         return (BREADCRUMB_FOLD + tail)[:limit]
