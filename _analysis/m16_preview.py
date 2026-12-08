@@ -15,6 +15,8 @@ from k3ii.host.fwtext import FirmwareText
 from k3ii.ui.fwmenu import default_stack, render_page
 from k3ii.ui.body import compose_parts, theme_tokens
 from k3ii.ui.panel import shoulder_layout, shoulder_lines
+from k3ii.ui.body import body_parts, dial_marks, part_center
+from PIL import ImageFont
 from k3ii.ui.session import describe
 
 OUT=os.path.join(ROOT,"docs","images")
@@ -44,8 +46,29 @@ lcd=[p for p in parts if p["id"]=="back.lcd"][0]
 rx,ry,rw,rh=[int(v) for v in lcd["rect"]]
 img.paste(Image.open(page_png).convert("RGB").resize((rw,rh), Image.NEAREST),(rx,ry))
 top=[p for p in parts if p["id"]=="top.lcd"][0]
+_font = ImageFont.load_default(size=7)
 for text,x,y in shoulder_layout(top["rect"], shoulder_lines({"ticks":st.get("ticks"),"frames":1,"keys":"clean"}, max_lines=2)):
-    d.text((x,y), text, fill="#d8e8d8", anchor="mm")
+    d.text((x,y), text, fill="#d8e8d8", anchor="mm", font=_font)
+
+# 顶部模式拨盘刻度（与 app._draw_dial 同一套几何与反解方式）
+_raw = {p["id"]: p for p in body_parts("top", theme="dark")}
+_dial = _raw["top.mode_dial"]
+_s = _ox = _oy = None
+for _p in parts:
+    if _p.get("face") != "top" or "rect" not in _p: continue
+    _src = _raw.get(_p["id"])
+    if not _src or "rect" not in _src or _src["rect"][2] <= 0: continue
+    _s = _p["rect"][2] / _src["rect"][2]
+    _ox = _p["rect"][0] - _src["rect"][0] * _s
+    _oy = _p["rect"][1] - _src["rect"][1] * _s
+    break
+if _s:
+    _cx, _cy = part_center(_dial)
+    _cx, _cy = _ox + _cx * _s, _oy + _cy * _s
+    for _mx, _my in dial_marks("top.mode_dial", 8):
+        _px, _py = _ox + _mx * _s, _oy + _my * _s
+        d.line([(_px, _py), (_cx + (_px - _cx) * 0.6, _cy + (_py - _cy) * 0.6)],
+               fill="#e6e6e6", width=1)
 cap="PENTAX K-3 II firmware emulator - virtual camera (composed preview, not a screenshot)"
 d.text((W//2, H-12), cap, fill="#8a8a8a", anchor="mm")
 path=os.path.join(OUT,"k3ii-virtual-camera-preview.png")
