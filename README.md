@@ -92,6 +92,9 @@ python run_ui.py --no-capture       # 打开窗口但不自动抓帧（想自己
 python run_ui.py --screen-scale 3   # 抓帧渲染倍率（默认 2；只影响显示缩放，不改固件像素）
 python run_ui.py --fwtext           # 屏幕区改用**固件自己的字库渲染器**画状态（B2 档，2026-12-09 新增）
 python run_ui.py --fwmenu           # 屏幕区显示一页固件字库菜单，KEY90/KEY91 换选中项（B2 档）
+python run_ui.py --body             # 窗口上方加机身外壳（正/背/顶三面矢量示意；背屏会镜像屏幕图）
+python run_ui.py --body --theme studio   # 机身主题（dark / studio）
+python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件字库菜单 + 顶面肩屏状态
 ```
 
 | 参数 | 作用 | 备注 |
@@ -102,6 +105,8 @@ python run_ui.py --fwmenu           # 屏幕区显示一页固件字库菜单，
 | `--screen-scale N` | 抓帧渲染倍率，默认 `2` | 只对默认源生效；`--fwtext`/`--fwmenu` 走固件像素，不受影响 |
 | `--fwtext` | 屏幕源换成 `FirmwareTextSource`：固件字库画状态三行 | B2 档；必须标注「固件字库渲染 · 宿主触发（非自然调度）」 |
 | `--fwmenu` | 屏幕源换成 `FirmwareMenuSource`：一页 6 行菜单 | B2 档；两个 B2 开关同时给时 `--fwmenu` 优先 |
+| `--body` | 窗口上方显示机身外壳（`k3ii/ui/body.py`，49 图元） | 背屏会镜像屏幕图；顶面肩屏是**宿主绘制**的状态文本 |
+| `--theme dark\|studio` | 机身主题（配合 `--body`） | 工具栏还有「主题」按钮可运行时切换 |
 
 窗口 = 屏幕画布 + 6 个虚拟按键（AF / S1 / S2 / KEY8F / KEY90 / KEY91）+ 状态栏。
 
