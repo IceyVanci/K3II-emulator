@@ -12,7 +12,7 @@
 > 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动，`--screen` 走旁路出帧，`--bringup` 走「固件自己的 API 上电 -> 上传 -> 出帧」，需检查点）。
 > 3. 改任何东西之后跑四项检查（应当全部通过）：
 >    & $PY -u _analysis/check_all.py --fast        # 约 30 秒
->    & $PY -m pytest tests -q                     # 323 项
+>    & $PY -m pytest tests -q                     # 325 项
 >
 > **当前状态（2026-12-09 05:40 更新，最新）**
 >
@@ -24,7 +24,7 @@
 >   SVC 处理 47 次全走 `r1<=0` 分支 / 调试 UART 0 写）⇒ **B1「自然调度」关闭**。
 > * **性能修复**：脱离上下文直调固件函数曾慢 8 倍（返桩代码块进了 Unicorn 翻译块缓存），
 >   直调前 `uc.ctl_flush_tb()` 后恢复正常；`bring_up` 全链 **0.41 s**。
-> * **门禁**：`pytest tests -q` **323 项全过**、`check_all --fast` 四项全绿、`run_demo.py` 三模式退出码 0/0/0。
+> * **门禁**：`pytest tests -q` **325 项全过**、`check_all --fast` 四项全绿、`run_demo.py` 三模式退出码 0/0/0。
 > * 全部实测记录：[自主推进-2026-12-09](docs/PENTAX-K3II-自主推进-2026-12-09.md)；
 >   收口文档：[v13.0](docs/PENTAX-K3II-收口-v13.0-2026-12-09.md)。
 >

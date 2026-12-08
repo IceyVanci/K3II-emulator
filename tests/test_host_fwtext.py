@@ -148,3 +148,46 @@ def test_drawn_buffer_survives_firmware_upload(machine):
     got = res["words"][:len(want)]
     same = sum(1 for a, b in zip(want, got) if a == b)
     assert same == len(want), "逐字相同 %d / %d" % (same, len(want))
+
+@needs_machine
+def test_render_cost_stays_small_after_machine_advanced(machine):
+    """钉住 TB 缓存修复（推进记录 §37）。
+
+    修复前：机器 run() 过之后，脱离上下文的固件调用会因为返桩代码块已在翻译块缓存里、
+    钩子不生效而**跑满预算**（3,000,000 条，慢 8 倍）。修复办法是直调前 uc.ctl_flush_tb()。
+    这里把「一次渲染的指令数」钉在 10 万条以内：一旦有人删掉那行刷新、或换个不生效的钩子，
+    这个测试会立刻红。
+    """
+    from k3ii.host.fwtext import FirmwareText
+
+    ft = FirmwareText(machine, stride=384, size=0x80000)
+    ft.draw("A", 0, 0, lines=1)              # 先画一次，让返桩块进 TB 缓存
+    machine._stop_reason = ""
+    machine.resume(machine.ins + 25_000)     # 再让机器跑一段（修复前正是这一步之后变慢）
+    ins0 = machine.ins
+    ft.draw("A", 0, 0, lines=1)
+    used = machine.ins - ins0
+    assert used < 100_000, "一次渲染用了 %d 条指令（修复后应约 8.7 万条）；TB 缓存问题可能复发" % used
+    assert used > 1_000, "渲染几乎没跑，样本不可信：%d" % used
+
+@needs_machine
+def test_menu_page_uses_only_firmware_palette_colors(machine):
+    "菜单页的每个像素都必须来自固件调色板（0x029E399C），不许出现宿主自造的颜色。"
+    from k3ii.host.fwtext import FirmwareText as FT
+    from k3ii.ui.fwmenu import MenuModel, render_page
+
+    drawer = FT(machine, stride=384, size=0x80000)
+    buf, rows = render_page(drawer, MenuModel(items=("CANCEL", "ENTER")))
+    colours = set(FT.stats(buf)["colors"])
+    allowed = {
+        0xFE000000,   # 黑（背景）
+        0xFEFFFFFF,   # 白（选中反显底）
+        0xFECCCCCC,   # 浅灰（未选中文字）
+        0xFE00FFFF,   # 青（标题）
+        0xFEFF794C,   # 橙（底部提示）
+        0xFE00CC00,   # 绿（保留）
+        0xFEFFFF33,   # 黄（保留）
+        0xFE3F3F3F,   # 深灰（保留）
+    }
+    assert colours, "菜单页没有画出任何像素"
+    assert colours <= allowed, "出现了固件调色板之外的颜色：%s" % (colours - allowed)

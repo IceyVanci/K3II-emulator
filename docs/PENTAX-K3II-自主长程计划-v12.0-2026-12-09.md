@@ -151,7 +151,7 @@ F5 说明：页面级合成函数也已经在了（4 个封装），只差入参
 ### 5.2 提交门禁（缺一不可）
 
 ```
-& $PY -m pytest tests -q                     # 当前 323 项，只许增加不许减少
+& $PY -m pytest tests -q                     # 当前 325 项，只许增加不许减少
 & $PY -u _analysis/check_all.py --fast       # 四项全绿（今日 69.0 s）
 & $PY -u run_demo.py --fast                  # 退出码 0
 ```
