@@ -110,6 +110,7 @@ python run_ui.py --body             # 窗口上方加机身外壳（正/背/顶�
 python run_ui.py --body --theme studio   # 机身主题（dark / studio）
 python run_ui.py --camera           # 同上的简写：一条命令看「虚拟相机」（机身 + 背屏固件字库菜单 + 肩屏）
 python run_ui.py --camera --auto    # 再加自动刷新（1.5 s 重画一次；只对固件字库类廉价源生效）
+python run_ui.py --cold --camera    # **没有检查点也能看固件字库菜单**（冷启动 11.3 s；bring-up 帧自动降级）
 python run_ui.py --selfcheck        # 不开窗口：三种屏幕源各抓一次并打印耗时，全部成功才退出 0
 python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件字库菜单 + 顶面肩屏状态
 ```
