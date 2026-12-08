@@ -25,17 +25,26 @@ def _short(v, limit=MAX_CHARS):
     return s[-limit:]
 
 
-def shoulder_lines(state, max_lines=3):
-    """真实状态 -> 肩屏文本（默认三行；机身示意里肩屏很矮时调用方可以只要前两行）。"""
+def shoulder_lines(state, max_lines=3, shot=None):
+    """真实状态 -> 肩屏文本（默认三行；机身示意里肩屏很矮时调用方可以只要前两行）。
+
+    `shot` 是「快门计数」：传了整数就把第三行换成 `S <次数>`，
+    这样按下快门时肩屏能**立刻**看得见反应（不用等状态轮询）。
+    仍然只写模拟器真的知道的数字 —— 快门次数是界面计数，不是相机存储的张数。
+    """
     st = dict(state or {})
-    keys = st.get("keys")
-    frames = st.get("frames")
-    lines = (
-        "T " + _short(st.get("ticks")),
-        "F " + _short(frames if frames is not None else "-"),
-        "K " + _short("DIRTY" if keys == "dirty" else ("CLEAN" if keys else "-")),
-    )
-    return lines[:max(1, min(3, int(max_lines)))]
+    n = max(1, min(3, int(max_lines)))
+    t = "T " + _short(st.get("ticks"))
+    f = "F " + _short(st.get("frames") if st.get("frames") is not None else "-")
+    k = "K " + _short("DIRTY" if st.get("keys") == "dirty"
+                      else ("CLEAN" if st.get("keys") else "-"))
+    if shot is None:
+        return (t, f, k)[:n]
+    # 有快门计数时**保证它一定可见**：肩屏只有两行时用 S 顶掉 F，只剩一行时只显示 S。
+    s = "S " + _short(shot)
+    if n <= 1:
+        return (s,)
+    return (t, s) if n == 2 else (t, f, s)
 
 
 def shoulder_layout(rect, lines, pad=3):

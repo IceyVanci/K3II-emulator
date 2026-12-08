@@ -55,3 +55,21 @@ def test_layout_puts_every_line_inside_rect():
 def test_layout_survives_empty_lines():
     placed = shoulder_layout((0, 0, 10, 10), ())
     assert placed == []
+
+# ---- 快门联动（C2-3）-------------------------------------------------
+def test_shot_replaces_third_line():
+    lines = shoulder_lines({"ticks": 7, "frames": 1, "keys": "clean"}, shot=3)
+    assert lines[0].startswith("T ") and lines[1] == "F 1"
+    assert lines[2] == "S 3"
+
+
+def test_shot_line_respects_max_lines():
+    two = shoulder_lines({"ticks": 1, "frames": 3}, max_lines=2, shot=12)
+    assert len(two) == 2 and two[1] == "S 12", "两行时快门行必须可见（顶掉 F 行）"
+    one = shoulder_lines({"ticks": 1}, max_lines=1, shot=12)
+    assert one == ("S 12",)
+
+
+def test_shot_value_truncated_like_other_numbers():
+    line = shoulder_lines({"ticks": 1}, shot=123456789012)[2]
+    assert len(line.split(" ")[1]) <= MAX_CHARS

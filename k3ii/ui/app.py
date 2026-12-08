@@ -53,6 +53,10 @@ class TkApp:
         self._auto_busy = False
         self._press_job = None          # 机身按压动画的 after 句柄
         self._dial_ticks = 0            # 顶部模式拨盘的刻度偏移（纯装饰，见 _draw_dial）
+        self._shot_count = 0            # 快门次数（界面计数，不是相机存储的张数）
+        self._shot_until = 0.0          # 肩屏上「S n」显示的截止时间（过了就恢复 K 行）
+        self._pending_shutter = False   # 这次按键是不是由机身快门按钮触发
+        self._last_state = {}           # 最近一次状态轮询的快照（快门联动要用）
         self.body_box = None if body_box is None else (int(body_box[0]), int(body_box[1]))
         self.body_theme = body_theme
         self._body_parts = []
@@ -130,7 +134,7 @@ class TkApp:
             self._draw_dial()
         return name
 
-    def _draw_shoulder(self, state):
+    def _draw_shoulder(self, state, shot=None):
         """肩屏：顶面 LCD 里用**宿主绘制的文本**显示真实状态（不是固件像素，见 panel.LABEL）。"""
         if self.body_canvas is None or not self._body_parts:
             return False
@@ -147,7 +151,8 @@ class TkApp:
         n = 3 if rh >= 42 else 2           # 肩屏矮就少放一行，别把字挤成一团
         size = 8 if rh >= 42 else 6
         self.body_canvas.delete("k3ii-shoulder")
-        for text, x, y in shoulder_layout(panel["rect"], shoulder_lines(state, max_lines=n)):
+        for text, x, y in shoulder_layout(panel["rect"],
+                                          shoulder_lines(state, max_lines=n, shot=shot)):
             self.body_canvas.create_text(x, y, text=text, fill="#d8e8d8",
                                          font=("Consolas", size), anchor="center",
                                          tags=("k3ii-shoulder",))
@@ -313,6 +318,9 @@ class TkApp:
             self._set_status("机身点击：空白处（机壳层是界面示意，不是硬件事实）")
             return
         self._flash_pressed(part)          # 先给按下反馈，再说它映射到哪个键
+        if part in ("front.release", "top.shutter"):
+            # 这根键同时是「快门」：真正按下后要走三处联动（见 _fire_shutter）
+            self._pending_shutter = True
         key = key_for_body_part(part)
         if key is None:
             self._set_status("机身点击：%s（%s）" % (part, describe(part)), sticky=1.5)
@@ -414,15 +422,41 @@ class TkApp:
                 c.create_image(0, 0, anchor="nw", image=img)
                 self._mirror_into_body(img)
                 note = cap.get("note") or ""
-                self._set_status("固件帧 %dx%d，整数抽样 1/%d%s"
-                                 % (size[0], size[1], k, ("　｜　" + note) if note else ""))
+                if time.time() >= self._sticky_until:
+                    self._set_status("固件帧 %dx%d，整数抽样 1/%d%s"
+                                     % (size[0], size[1], k,
+                                        ("　｜　" + note) if note else ""))
             except Exception as exc:
                 self._set_status("显示图片失败：%s" % exc)
             return
         for i, line in enumerate(cap.get("lines") or []):
             c.create_text(10, 10 + i * 16, anchor="nw", text=line, fill="#e0e0e0")
         first = (cap.get("lines") or [""])[0]
-        self._set_status("降级为状态面板：%s" % first[:60])
+        if time.time() >= self._sticky_until:
+            self._set_status("降级为状态面板：%s" % first[:60])
+
+    def _fire_shutter(self):
+        """快门联动：**肩屏 / 状态栏 / 屏幕区**三处同步更新（C2-3 的最后一块）。
+
+        * 肩屏：立刻显示 `S <次数>`（不等状态轮询，否则要等最多 400 ms 才看见）；
+        * 状态栏：立刻显示这次按快门的结果；
+        * 屏幕区：廉价源立刻重画一次（昂贵源不重画，避免按一下快门就等 bring-up 数秒）。
+
+        诚实边界：这里**没有**真的「拍一张」——成像链路（LV/取景）在本模拟器不可达（M13），
+        所以 `_shot_count` 只是界面计数，不是相机存储的张数。
+        """
+        self._shot_count += 1
+        st = dict(self._last_state or {})
+        st["keys"] = "dirty" if getattr(self.bridge, "dirty", False) else "clean"
+        # 肩屏上的 S 行保持 2 s：状态轮询每 400 ms 会重画肩屏，不记住截止时间就会被抹掉（踩过）
+        self._shot_until = time.time() + 2.0
+        self._draw_shoulder(st, shot=self._shot_count)
+        # 先投递重画，再写状态栏：否则抓取回来的 on_capture 会把这条消息覆盖掉（踩过）
+        if getattr(self.screen, "cheap", False):
+            self.capture(clean=False)
+        self._set_status("快门：第 %d 次按下（肩屏 S%d / 状态栏 / 屏幕区 三处已同步；"
+                         "成像链路未打通，不计张数）"
+                         % (self._shot_count, self._shot_count), sticky=2.0)
 
     def toggle_auto(self):
         "工具栏「自动」：开启/关闭自动刷新；只有廉价源会真的自动抓。"
@@ -481,6 +515,9 @@ class TkApp:
             return
         self._set_status("按键 %s：按下位=%s 松开位=%s（已脏，抓帧前会自动恢复）"
                          % (res.get("name"), res.get("down_bit"), res.get("up_bit")))
+        if self._pending_shutter:
+            self._pending_shutter = False
+            self._fire_shutter()
         name = res.get("name")
         if name in ("KEY90", "KEY91"):
             # 上下键顺手带动顶部拨盘刻度（纯装饰），让「有反应」看得见
@@ -506,8 +543,11 @@ class TkApp:
         st["boot"] = self.session.boot_kind or "-"
         st["keys"] = "dirty" if getattr(self.bridge, "dirty", False) else "clean"
         if time.time() >= self._sticky_until:
+            self._last_state = st
+        if time.time() >= self._sticky_until:
             self._set_status(format_status(st))
-        self._draw_shoulder(st)
+        shot = self._shot_count if time.time() < self._shot_until else None
+        self._draw_shoulder(st, shot=shot)
 
     # ---- 生命周期 ------------------------------------------------
     def run(self):
