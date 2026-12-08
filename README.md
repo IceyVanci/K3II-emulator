@@ -113,6 +113,12 @@ python run_ui.py --fwtext        # 屏幕区改用**固件自己的字库渲染�
 实测：固件画的 `PENTAX K-3 II` / `MENU` / `ISO 400` 三行已出图（`_analysis/frame_fwtext.png`），
 且同一块缓冲经固件层上传函数 `0x024F4D14` 写进 DPU 窗口时**逐字相同 4608/4608（100%）**。
 界面在状态栏强制标注「固件字库渲染 · 宿主触发（非自然调度）」。
+
+```bash
+python run_ui.py --fwmenu        # 窗口里出现一页固件字库菜单；点 KEY90/KEY91 换选中项（反显随之移动）
+```
+实测（`_analysis/m14_r06_ui_smoke.py`，2026-12-09 03:40）：启动 1.6 s → 首屏选中 `REC MODE` →
+点两次 `KEY91` → 选中依次变成 `IMAGE QUALITY` / `AF MODE`，屏幕区图片同步重画（`_analysis/frame_ui_menu.png`）。
 这就是 v12.0 的 R01/R02（里程碑 M14），也是目前唯一既零补丁、又能产出固件像素的路线。
 （界面必须标注「固件绘制，宿主触发」——不冒充自然调度。）
 
