@@ -5,12 +5,13 @@
 用法（必须用内置 Python，系统 Python 3.13 已损坏）：
     python run_demo.py             # 基线启动 + 按键探针 + 屏幕探针
     python run_demo.py --fast      # 只跑基线启动
-    python run_demo.py --screen    # 基线启动 + 屏幕探针（出 PNG）
+    python run_demo.py --screen    # 基线启动 + 屏幕探针（旁路：直调层上传函数）
+    python run_demo.py --bringup   # 显示全程：固件自己的 API 上电 -> 上传 -> 出帧（需检查点）
 
 它做四件事：
   1) 从复位跑 A9 到冻结基线（3,539,094 条 / idle-wfi / 控制台 Root）；
   2) 跑按键探针（固件自己的折叠代码 + 矩阵采样）；
-  3) 跑屏幕探针（把一帧合成描述块交给固件自己的上传函数，落进 DPU 并导出 PNG）；
+  3) 跑屏幕探针：`--screen` 走旁路、`--bringup` 走固件自己的 API 链；
   4) 打印一张「能做什么 / 不能做什么」的对照表。
 """
 
@@ -20,7 +21,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
 IMAGE = ROOT / "_analysis" / "p0_image.bin"
+CKPT = ROOT / "_checkpoints" / "boot.k3s"
 PNG = ROOT / "_analysis" / "dpu_frame.png"
+PNG_BRINGUP = ROOT / "_analysis" / "frame_bringup.png"
 
 
 def boot_baseline():
@@ -53,7 +56,7 @@ def run_keys():
 
 
 def run_screen(cpu):
-    """把一帧合成描述块交给固件自己的上传函数 0x024F4D14，导出 DPU 捕获图。"""
+    """旁路：把一帧合成描述块交给固件自己的层上传函数 0x024F4D14。"""
     from k3ii.host.display import DisplayProbe
     probe = DisplayProbe(cpu)
     r = probe.push(4, 2)
@@ -73,10 +76,49 @@ def run_screen(cpu):
     print("  [屏幕] 注意：窗口语义未定，这是可视化调试图，不是屏幕截图")
 
 
+def run_bringup():
+    """全程：固件自己的 API 上电 -> 上传 -> 提交 -> 捕获一帧。"""
+    from k3ii.engine import snapshot as S
+    from k3ii.host.display_bringup import DisplayBringup
+
+    cpu, _ = S.restore(IMAGE.read_bytes(), S.read(CKPT), mode="strict", with_devices=True)
+    cpu.timer_enable = True
+    cpu.resume(cpu.ins + 200_000)
+    print('  [上电] 从检查点续跑一小段：ins=%d（历史含 1.14e9 条）' % cpu.ins)
+    probe = DisplayBringup(cpu)
+    res = probe.bring_up()
+    if not res["ok"]:
+        print("  [上电] 未到达显示任务的 pump：%s" % res.get("reason"))
+        return False
+    steps = res["steps"]
+    labels = (("init", "init (api 0x024B6FE8)"), ("claim1", "claim (api 0x024B73BC)"),
+              ("setmode", "setmode (0x024F320C, flag=1)"), ("claim2", "claim 2"),
+              ("setlayers", "setlayers (api 0x024B72B4)"),
+              ("upload", "drv_upload (0x024F41A8)"))
+    for key, label in labels:
+        v = steps.get(key)
+        shown = ("0x%08X" % v) if v is not None else "（未回到返回桩，以内核状态为准）"
+        print("  [上电] %-32s: %s" % (label, shown))
+    print("  [上电] 状态块 +0x0C / 能力          : %s / %s"
+          % (res["state"][3], res["capacity"]))
+    print("  [上电] 提交 / 帧 / 上传写           : %s / %s / %s"
+          % (res["commits"], res["frames"], res["upload_writes"]))
+    if not res["frames"]:
+        print("  [上电] 没捕获到帧")
+        return False
+    w, h = probe.render_png(PNG_BRINGUP, 0, scale=2)
+    print("  [上电] 已导出调试图                 : %s（%d x %d，灰度）"
+          % (PNG_BRINGUP.relative_to(ROOT), w, h))
+    print("  [上电] 注意：窗口语义未定；这是「固件自己上传的一帧」的可视化，不是屏幕截图")
+    return True
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="run_demo")
     ap.add_argument("--fast", action="store_true", help="只跑基线启动")
-    ap.add_argument("--screen", action="store_true", help="基线启动 + 屏幕探针（出 PNG）")
+    ap.add_argument("--screen", action="store_true", help="基线启动 + 屏幕旁路探针（出 PNG）")
+    ap.add_argument("--bringup", action="store_true",
+                    help="基线启动 + 显示全程上电（需 _checkpoints/boot.k3s）")
     args = ap.parse_args(argv)
 
     if not IMAGE.exists():
@@ -84,31 +126,42 @@ def main(argv=None):
         print("提示：镜像不进 git（.gitignore 排除 *.bin），需自行放回该路径。")
         return 2
 
+    if args.bringup and not CKPT.exists():
+        print("缺少检查点 %s" % CKPT)
+        print("提示：检查点不进 git。生成方法见 README「检查点」一节（P-tick 跑到稳态后 save）。")
+        print("      没有检查点时请改用 --screen（旁路探针，可在全新启动上跑）。")
+        return 3
+
     print("=== 1. A9 冻结点启动 ===")
     cpu = boot_baseline()
 
-    if args.screen:
+    if args.bringup:
         print("")
-        print("=== 2. 屏幕探针（固件自己的层上传函数，零固件补丁）===")
+        print("=== 2. 显示全程：固件自己的 API 上电 -> 上传 -> 出帧 ===")
+        run_bringup()
+    elif args.screen:
+        print("")
+        print("=== 2. 屏幕旁路探针（直调层上传函数，零固件补丁）===")
         run_screen(cpu)
     elif not args.fast:
         print("")
         print("=== 2. 按键探针（固件自己的折叠/采样代码）===")
         run_keys()
         print("")
-        print("=== 3. 屏幕探针（固件自己的层上传函数，零固件补丁）===")
+        print("=== 3. 屏幕旁路探针（直调层上传函数，零固件补丁）===")
         run_screen(cpu)
 
     print("")
     print("=== 能力对照 ===")
     print("  能 : 固件从复位跑到稳态；内核调度/等待/事件机制已验证正确")
     print("  能 : 按键的折叠代码由固件自己执行（零固件补丁）")
-    print("  能 : 显示链路（层上传函数 -> 显示控制器 -> 帧捕获）已闭合，可导出调试图")
-    print("  不能: 屏显的自然帧 —— 帧生产者未跑起来（显示任务收不到事件，缺项总表 D 条目）")
+    print("  能 : 显示链路（驱动 -> 显示控制器 -> 帧捕获）已闭合，可导出调试图")
+    print("  能 : 显示驱动可被固件自己的 API 完整上电，并提交一帧（--bringup）")
+    print("  不能: 屏显的自然帧 —— 帧内容来自 UI/取景管线，该管线在本固件状态下未被调度")
     print("  不能: 按键采样位于 C-Core，自然启动跑不到（靠 host 探针驱动）")
-    print("  不能: 第二核在 0x40008120 跑飞")
+    print("  不能: 第二核在 0x40008120 跑飞（已按止损条款收束）")
     print("")
-    print("详见 docs/PENTAX-K3II-缺失项总表-2026-12-05.md 与 docs/PENTAX-K3II-方向评估-v8.0-2026-12-05.md")
+    print("详见 docs/PENTAX-K3II-缺失项总表-2026-12-05.md 与 docs/PENTAX-K3II-方向评估-v9.0-2026-12-06.md")
     return 0
 
 

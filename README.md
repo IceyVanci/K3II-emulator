@@ -9,10 +9,10 @@
 >    与 [下一阶段方案 v7.0](docs/PENTAX-K3II-下一阶段方案-v7.0-2026-12-05.md)（三条路线 + 里程碑 M1–M4）。
 > 1. **系统 Python 3.13 已损坏**（py -c 'pass' 都崩 0xC0000005）。一律用内置 Python：
 >    $PY = 'C:\Users\16454\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
-> 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动）。
+> 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动，`--screen` 走旁路出帧，`--bringup` 走「固件自己的 API 上电 -> 上传 -> 出帧」，需检查点）。
 > 3. 改任何东西之后跑四项检查（应当全部通过）：
 >    & $PY -u _analysis/check_all.py --fast        # 约 30 秒
->    & $PY -m pytest tests -q                     # 165 项
+>    & $PY -m pytest tests -q                     # 170 项
 >
 > **当前状态（2026-12-05）**
 >
@@ -32,6 +32,10 @@
 >     就是被 `drv_upload 0x024F41A8` 的门禁挡回（能力 `[fp]`/`[fp+4]` 为 0、描述符 `+0x10` 为 -8、描述符宽为 0）。
 >   * **为什么**：内嵌 C-Core 子程序里**没有任何**显示驱动结构的引用（0 处）——缺的是 A9 侧的显示服务/UI 层状态，
 >     它由从未被投递的事件驱动。详见 [方向评估 v8.0](docs/PENTAX-K3II-方向评估-v9.0-2026-12-06.md) §7 与总表 §2.7。
+>   * **2026-12-06 收尾：显示全程已做成可复现命令。** `python run_demo.py --bringup` 从检查点续跑，
+>     在真实任务上下文里依次调用固件自己的 `init / claim / setmode(flag=1) / setlayers / drv_upload`；
+>     实测五步返回 0，提交寄存器写 1 次、DPU 捕获 1 帧（上传写 7,200 条），导出 `_analysis/frame_bringup.png`。
+>     代码 `k3ii/host/display_bringup.py`，回归 `tests/test_display_bringup.py`（5 项，缺检查点时跳过）。
 >   * **已修好的硬件缺口（2026-12-06）**：DPU ID 寄存器 `0x20800514` 按固件期望读作 `0x20`（模型假设 H-DPU-3）后，
 >     显示模块 init `0x024F3100` **首次返回 0** 并真的创建两个内核对象；`setmode 0x024F320C` 仍需要任务上下文，
 >     在**任务上下文**里调用则返回 0，并把上传能力写成 1280×720（host 探针拿不到锁，一律 -5）。
