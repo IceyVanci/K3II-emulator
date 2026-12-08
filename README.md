@@ -12,7 +12,7 @@
 > 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动，`--screen` 走旁路出帧，`--bringup` 走「固件自己的 API 上电 -> 上传 -> 出帧」，需检查点）。
 > 3. 改任何东西之后跑四项检查（应当全部通过）：
 >    & $PY -u _analysis/check_all.py --fast        # 约 30 秒
->    & $PY -m pytest tests -q                     # 299 项
+>    & $PY -m pytest tests -q                     # 301 项
 >
 > **当前状态（2026-12-05）**
 >
@@ -95,6 +95,7 @@ python run_ui.py --fwmenu           # 屏幕区显示一页固件字库菜单，
 python run_ui.py --body             # 窗口上方加机身外壳（正/背/顶三面矢量示意；背屏会镜像屏幕图）
 python run_ui.py --body --theme studio   # 机身主题（dark / studio）
 python run_ui.py --camera           # 同上的简写：一条命令看「虚拟相机」（机身 + 背屏固件字库菜单 + 肩屏）
+python run_ui.py --camera --auto    # 再加自动刷新（1.5 s 重画一次；只对固件字库类廉价源生效）
 python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件字库菜单 + 顶面肩屏状态
 ```
 
@@ -109,6 +110,7 @@ python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件
 | `--body` | 窗口上方显示机身外壳（`k3ii/ui/body.py`，49 图元） | 背屏会镜像屏幕图；顶面肩屏是**宿主绘制**的状态文本 |
 | `--theme dark\|studio` | 机身主题（配合 `--body`） | 工具栏还有「主题」按钮可运行时切换 |
 | `--camera` | 等价于 `--body --fwmenu` | 键盘：KEY90/91 上下、S1 进子页、S2 返回（键语义是推测） |
+| `--auto` | 自动刷新（默认 1.5 s 一次），工具栏「自动」也可切换 | 只重画**不推进时间**；推进请点「抓一帧」。原因见推进记录 §36 |
 
 窗口 = 屏幕画布 + 6 个虚拟按键（AF / S1 / S2 / KEY8F / KEY90 / KEY91）+ 状态栏。
 

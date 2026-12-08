@@ -92,7 +92,8 @@ class FirmwareText:
     def _call(self, fn, r0=0, r1=0, r2=0, r3=0, sp=None, limit=3_000_000):
         "在当前上下文里直调固件函数；返回 r0（没回到桩就是 None）。"
         from unicorn.arm_const import (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2,
-                                       UC_ARM_REG_R3, UC_ARM_REG_SP, UC_ARM_REG_LR)
+                                       UC_ARM_REG_R3, UC_ARM_REG_SP, UC_ARM_REG_LR,
+                                       UC_ARM_REG_CPSR)
         from unicorn import UcError
         uc = self.uc
         stub = self.base + self.stub_off
@@ -108,7 +109,19 @@ class FirmwareText:
                 uc_.emu_stop()
 
         import unicorn
-        hook = uc.hook_add(unicorn.UC_HOOK_CODE, on_code)
+        # 只挂返桩那一个地址（早期版本挂全指令，导致每次渲染 1.3 s 的 Python 回调开销）
+        hook = uc.hook_add(unicorn.UC_HOOK_CODE, on_code, None, stub, stub)
+        # 直调期间必须隔离中断：实测（_analysis/m16_auto_cost.py）机器跑过一段之后，
+        # 定时器 IRQ 会插进这次「脱离上下文的调用」，导致函数回不到返桩、每次渲染从 1.5 s 变成 19 s。
+        # 只在这一瞬间关掉定时器并把 CPSR 摆成「SVC 模式 + 屏蔽 IRQ」，退出时全部还原。
+        cpsr0 = uc.reg_read(UC_ARM_REG_CPSR)
+        timer0 = self.cpu.timer_enable
+        self.cpu.timer_enable = False
+        self.cpu._pending_irq = None
+        self.cpu._irq_due = False
+        self.cpu._due_irq = None
+        self.cpu._wfi_resume = None
+        uc.reg_write(UC_ARM_REG_CPSR, (cpsr0 & ~0x1F) | 0x13 | 0xC0)
         uc.reg_write(UC_ARM_REG_LR, stub)
         uc.reg_write(UC_ARM_REG_R0, r0)
         uc.reg_write(UC_ARM_REG_R1, r1)
@@ -125,6 +138,8 @@ class FirmwareText:
             for reg, val in zip((UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2,
                                  UC_ARM_REG_R3, UC_ARM_REG_SP, UC_ARM_REG_LR), saved):
                 uc.reg_write(reg, val)
+            uc.reg_write(UC_ARM_REG_CPSR, cpsr0)
+            self.cpu.timer_enable = timer0
             uc.hook_del(hook)
             self.cpu._stop_reason = ""
         self.calls += 1

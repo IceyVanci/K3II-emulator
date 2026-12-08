@@ -31,7 +31,7 @@ class TkApp:
     def __init__(self, session, bridge, screen, title=DEFAULT_TITLE,
                  screen_box=(640, 200), key_box=(640, 96), poll_ms=400,
                  background="#141414", auto_capture=True,
-                 body_box=None, body_theme="dark"):
+                 body_box=None, body_theme="dark", auto_refresh_ms=0):
         self.session = session
         self.bridge = bridge
         self.screen = screen
@@ -48,6 +48,9 @@ class TkApp:
         # 状态轮询每 poll_ms 覆盖一次状态栏；用户动作的反馈要能看见，所以在动作后
         # 短暂「粘住」这些文字（_sticky_until），过了期限再让状态轮询接管。
         self._sticky_until = 0.0
+        # 自动刷新：只对「廉价源」可用（固件字库渲染 0.2 s 量级；bring-up 一帧要几秒，不能自动重复）
+        self._auto_ms = int(auto_refresh_ms or 0)
+        self._auto_busy = False
         self.body_box = None if body_box is None else (int(body_box[0]), int(body_box[1]))
         self.body_theme = body_theme
         self._body_parts = []
@@ -65,6 +68,8 @@ class TkApp:
         self._tick()
         if auto_capture:
             self.capture()
+        if self._auto_ms:
+            self.root.after(self._auto_ms, self._auto_step)
 
     # ---- 构建 ----------------------------------------------------
     def _build(self, bg):
@@ -72,6 +77,7 @@ class TkApp:
         bar.pack(fill="x", padx=8, pady=(8, 0))
         tk.Button(bar, text="抓一帧", command=self.capture).pack(side="left")
         tk.Button(bar, text="恢复", command=self.recover).pack(side="left", padx=(6, 0))
+        tk.Button(bar, text="自动", command=self.toggle_auto).pack(side="left", padx=(6, 0))
         if self.body_box:
             tk.Button(bar, text="主题", command=self.cycle_theme).pack(side="left", padx=(6, 0))
         self.status = tk.Label(bar, text=self._status_text, anchor="w", fg="#cccccc", bg=bg)
@@ -300,6 +306,35 @@ class TkApp:
             c.create_text(10, 10 + i * 16, anchor="nw", text=line, fill="#e0e0e0")
         first = (cap.get("lines") or [""])[0]
         self._set_status("降级为状态面板：%s" % first[:60])
+
+    def toggle_auto(self):
+        "工具栏「自动」：开启/关闭自动刷新；只有廉价源会真的自动抓。"
+        if not getattr(self.screen, "cheap", False):
+            self._auto_ms = 0
+            self._set_status("这个屏幕源较贵（固件 bring-up 一帧要几秒），不自动刷新；请手动「抓一帧」",
+                             sticky=2.0)
+            return False
+        self._auto_ms = 0 if self._auto_ms else 1500
+        self._set_status("自动刷新：%s（只重画，不推进时间；推进请点「抓一帧」）"
+                         % ("开（1.5 s）" if self._auto_ms else "关"), sticky=2.0)
+        return bool(self._auto_ms)
+
+    def _auto_step(self):
+        "自动刷新节拍：主线程只投递一次抓取，绝不等待；上一拍没回来就跳过这一拍。"
+        if self._closed or not self._auto_ms:
+            return
+        if not self._auto_busy:
+            self._auto_busy = True
+
+            def done(cap):
+                self._auto_busy = False
+                self._on_capture(cap)
+
+            # 注意：这里**故意不推进机器**。实测（_analysis/m16_auto_hypo.py）：
+            # 机器一旦 run() 过，脱离上下文的固件渲染调用会从 1.3 s 变成 11 s（原因未明，已记录）。
+            # 所以自动刷新只重画当前状态（按键/选中项变化能立刻上屏），时间推进交给「抓一帧」。
+            self._submit(self.screen.capture, done)
+        self.root.after(max(200, self._auto_ms), self._auto_step)
 
     def recover(self):
         self._submit(lambda: self.bridge.ensure_clean(),

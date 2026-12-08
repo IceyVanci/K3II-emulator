@@ -195,3 +195,36 @@ def test_firmware_text_source_without_machine(tmp_path):
     r = src.capture()
     assert r["kind"] == "text"
     assert any("尚未启动" in ln for ln in r["lines"])
+
+# ---- 自动刷新与「廉价源」标记 ----------------------------------------
+def test_cheap_flags_mark_only_firmware_text_sources(tmp_path):
+    "廉价源（可以自动刷新）只能来自固件字库渲染类；bring-up 出帧属于昂贵源。"
+    from k3ii.ui.screen import (FirmwareFrameSource, FirmwareMenuSource,
+                                FirmwareTextSource, ScreenSource, StatePanelSource)
+
+    ses = FakeSession(FakeMachine(), boot_kind="checkpoint")
+    assert ScreenSource.cheap is False
+    assert StatePanelSource(ses).cheap is True
+    assert FirmwareTextSource(ses, tmp_path / "a.png").cheap is True
+    assert FirmwareMenuSource(ses, tmp_path / "b.png").cheap is True
+    assert FirmwareFrameSource(ses, tmp_path / "c.png",
+                              probe_factory=lambda m: FakeProbe()).cheap is False
+
+
+def test_text_source_records_last_info(tmp_path):
+    "last_info 让界面/测试能看到最近一次抓取时的真实状态（自动刷新靠它做观察）。"
+    from k3ii.ui.screen import FirmwareMenuSource
+
+    class Drawer:
+        def draw(self, *a, **k):
+            return b"\x00" * 16
+
+        def save_png(self, path, buf, lines=1):
+            return str(path)
+
+    ses = FakeSession(FakeMachine(), boot_kind="checkpoint")
+    src = FirmwareMenuSource(ses, tmp_path / "m.png", drawer_factory=lambda m: Drawer())
+    assert src.last_info == {}
+    src.capture()
+    assert src.last_info.get("ticks") == 7
+    assert src.last_info.get("choice")

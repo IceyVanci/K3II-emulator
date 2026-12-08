@@ -23,9 +23,15 @@ NOT_DRAWN = "固件尚未绘制（本窗口显示的是状态面板，不是固�
 
 
 class ScreenSource:
-    """屏幕源基类：`capture()` 返回统一形状的字典。"""
+    """屏幕源基类：`capture()` 返回统一形状的字典。
+
+    `cheap` 告诉界面「重复抓这一源代价小不小」：
+      * True  → 可以自动刷新（固件字库渲染只需在机器上下文里画几行，实测 0.2 s 量级）；
+      * False → 只在用户显式点「抓一帧」时抓（固件 bring-up 一帧要几秒，不能自动重复）。
+    """
 
     kind = "base"
+    cheap = False
 
     def capture(self):
         raise NotImplementedError
@@ -49,6 +55,7 @@ class StatePanelSource(ScreenSource):
     """无检查点时的降级：显示真实状态，不显示假画面。"""
 
     kind = KIND_TEXT
+    cheap = True
 
     def __init__(self, session, note=NOT_DRAWN):
         self.session = session
@@ -140,6 +147,7 @@ class FirmwareTextSource(ScreenSource):
     """用固件自己的文本渲染器画一页状态，再走 PNG 上屏（B2 档）。"""
 
     kind = KIND_IMAGE
+    cheap = True                 # 只画几行字，实测 0.2 s 量级，可以自动刷新
 
     def __init__(self, session, png_path, stride=FW_TEXT_STRIDE, drawer_factory=None):
         self.session = session
@@ -148,6 +156,7 @@ class FirmwareTextSource(ScreenSource):
         self._factory = drawer_factory or (lambda machine: _make_drawer(machine, self.stride))
         self._drawer = None
         self.captures = 0
+        self.last_info = {}
 
     def _worker(self):
         machine = self.session.machine()
@@ -176,6 +185,7 @@ class FirmwareTextSource(ScreenSource):
         info = dict(st)
         info["renderer"] = "firmware/draw_string 0x0282AC54"
         info["note"] = LABEL_FW_TEXT
+        self.last_info = info          # 供观察/测试：最近一次抓取时的真实状态
         return {"kind": KIND_IMAGE, "path": str(self.png_path),
                 "size": (self.stride, FT.CELL_H * len(page)),
                 "info": info, "note": LABEL_FW_TEXT}
@@ -233,6 +243,7 @@ class FirmwareMenuSource(FirmwareTextSource):
                      "selected": self.model.selected,
                      "choice": self.model.choose(),
                      "note": LABEL_MENU})
+        self.last_info = info
         # 只有页面栈才有路径/深度；普通 MenuModel 不硬编成一层，免得伪造层级。
         path_text = getattr(self.model, "path_text", None)
         if callable(path_text):

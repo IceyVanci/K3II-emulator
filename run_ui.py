@@ -40,6 +40,8 @@ def main(argv=None):
                     help="窗口上方显示机身外壳（正/背/顶三面矢量示意，可换主题）")
     ap.add_argument("--theme", default="dark", choices=("dark", "studio"),
                     help="机身主题（配合 --body，默认 dark）")
+    ap.add_argument("--auto", action="store_true",
+                    help="自动刷新（只对廉价源生效：--fwtext/--fwmenu；默认关）")
     ap.add_argument("--camera", action="store_true",
                     help="一条命令看「虚拟相机」= --body --fwmenu（机身 + 背屏固件字库菜单 + 肩屏状态）")
     args = ap.parse_args(argv)
@@ -83,7 +85,8 @@ def main(argv=None):
                                      scale=int(args.screen_scale))
     body_box = (640, 210) if args.body else None
     app = TkApp(session, bridge, screen, auto_capture=not args.no_capture,
-                body_box=body_box, body_theme=args.theme)
+                body_box=body_box, body_theme=args.theme,
+                auto_refresh_ms=1200 if args.auto else 0)
     mode = "检查点模式"
     if args.body:
         mode += "＋机身外壳（%s 主题）" % args.theme
