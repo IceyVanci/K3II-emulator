@@ -116,6 +116,29 @@ class TkApp:
             draw_body(self.body_canvas, self._body_parts, theme=name)
         return name
 
+    def _draw_shoulder(self, state):
+        """肩屏：顶面 LCD 里用**宿主绘制的文本**显示真实状态（不是固件像素，见 panel.LABEL）。"""
+        if self.body_canvas is None or not self._body_parts:
+            return False
+        panel = None
+        for part in self._body_parts:
+            if part["id"] == "top.lcd":
+                panel = part
+                break
+        if panel is None:
+            return False
+        from .panel import shoulder_layout, shoulder_lines
+
+        _rx, _ry, _rw, rh = panel["rect"]
+        n = 3 if rh >= 42 else 2           # 肩屏矮就少放一行，别把字挤成一团
+        size = 8 if rh >= 42 else 6
+        self.body_canvas.delete("k3ii-shoulder")
+        for text, x, y in shoulder_layout(panel["rect"], shoulder_lines(state, max_lines=n)):
+            self.body_canvas.create_text(x, y, text=text, fill="#d8e8d8",
+                                         font=("Consolas", size), anchor="center",
+                                         tags=("k3ii-shoulder",))
+        return True
+
     def _mirror_into_body(self, photo):
         """把屏幕图放进机壳的背面 LCD 里（缩放用 Tk 整数 subsample，绝不插值）。
 
@@ -303,6 +326,7 @@ class TkApp:
         st["boot"] = self.session.boot_kind or "-"
         st["keys"] = "dirty" if getattr(self.bridge, "dirty", False) else "clean"
         self._set_status(format_status(st))
+        self._draw_shoulder(st)
 
     # ---- 生命周期 ------------------------------------------------
     def run(self):
