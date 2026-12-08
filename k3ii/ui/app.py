@@ -314,9 +314,11 @@ class TkApp:
             self._set_status("这个屏幕源较贵（固件 bring-up 一帧要几秒），不自动刷新；请手动「抓一帧」",
                              sticky=2.0)
             return False
-        self._auto_ms = 0 if self._auto_ms else 800
+        # 一页 6 行的固件字库渲染实测 1.3 s（6 次 draw_string，每次 0.21 s），
+        # 所以节拍定 1.5 s：再快只会被「上一拍还没回来」跳过。
+        self._auto_ms = 0 if self._auto_ms else 1500
         self._set_status("自动刷新：%s（每拍推进 100k 条再重画）"
-                         % ("开（0.8 s）" if self._auto_ms else "关"), sticky=2.0)
+                         % ("开（1.5 s）" if self._auto_ms else "关"), sticky=2.0)
         return bool(self._auto_ms)
 
     def _auto_step(self):
