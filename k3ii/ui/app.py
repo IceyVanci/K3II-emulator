@@ -11,6 +11,7 @@
 
 import queue
 import threading
+import time
 import tkinter as tk
 
 from .layout import fit_inside, format_status, grid_rects, hit_test, subsample_factor
@@ -44,6 +45,9 @@ class TkApp:
         self._want_state = True
         self._key_rects = []
         self._status_text = "启动中…"
+        # 状态轮询每 poll_ms 覆盖一次状态栏；用户动作的反馈要能看见，所以在动作后
+        # 短暂「粘住」这些文字（_sticky_until），过了期限再让状态轮询接管。
+        self._sticky_until = 0.0
         self.body_box = None if body_box is None else (int(body_box[0]), int(body_box[1]))
         self.body_theme = body_theme
         self._body_parts = []
@@ -178,13 +182,21 @@ class TkApp:
         return name
 
     def _on_body_click(self, event):
+        """点机身：命中的按钮若已映射，就等价于点界面上的固件按键（见 keymap.py 的诚实边界）。"""
         from .body import hit_parts
+        from .keymap import describe, key_for_body_part
 
         part = hit_parts(self._body_parts, event.x, event.y)
-        if part:
-            self._set_status("机身点击：%s（机壳层是界面示意，不是硬件事实）" % part)
-        else:
+        if not part:
             self._set_status("机身点击：空白处（机壳层是界面示意，不是硬件事实）")
+            return
+        key = key_for_body_part(part)
+        if key is None:
+            self._set_status("机身点击：%s（%s）" % (part, describe(part)), sticky=1.5)
+            return
+        self._set_status("机身点击：%s → 固件按键 %s"
+                         % (part, describe(part).split("-> ")[-1]), sticky=1.5)
+        self._submit(lambda: self.bridge.tap(key, 2), self._on_tap)
 
     def _draw_screen_hint(self, text):
         c = self.screen_canvas
@@ -215,8 +227,10 @@ class TkApp:
             self.root.after(30, self._drain)
 
     # ---- 状态栏 --------------------------------------------------
-    def _set_status(self, text):
+    def _set_status(self, text, sticky=0.0):
         self._status_text = text
+        if sticky:
+            self._sticky_until = time.time() + float(sticky)
         if getattr(self, "status", None) is not None:
             self.status.configure(text=text)
 
@@ -325,7 +339,8 @@ class TkApp:
         st = dict(st)
         st["boot"] = self.session.boot_kind or "-"
         st["keys"] = "dirty" if getattr(self.bridge, "dirty", False) else "clean"
-        self._set_status(format_status(st))
+        if time.time() >= self._sticky_until:
+            self._set_status(format_status(st))
         self._draw_shoulder(st)
 
     # ---- 生命周期 ------------------------------------------------
