@@ -12,7 +12,7 @@
 > 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动，`--screen` 走旁路出帧，`--bringup` 走「固件自己的 API 上电 -> 上传 -> 出帧」，需检查点）。
 > 3. 改任何东西之后跑四项检查（应当全部通过）：
 >    & $PY -u _analysis/check_all.py --fast        # 约 30 秒
->    & $PY -m pytest tests -q                     # 208 项
+>    & $PY -m pytest tests -q                     # 238 项
 >
 > **当前状态（2026-12-05）**
 >
@@ -84,6 +84,7 @@ python _analysis/make_checkpoint.py     # 严格模式跑到 1.14e9 条后保存
 python run_ui.py                 # 有检查点：屏幕区显示**固件自己上传的一帧**
 python run_ui.py --cold          # 冷启动：只有状态面板（会明确标注「固件尚未绘制」）
 python run_ui.py --no-capture    # 打开窗口但不自动抓帧
+python run_ui.py --fwtext        # 屏幕区改用**固件自己的字库渲染器**画状态（B2 档，2026-12-09 新增）
 ```
 
 窗口 = 屏幕画布 + 6 个虚拟按键（AF / S1 / S2 / KEY8F / KEY90 / KEY91）+ 状态栏。
@@ -106,6 +107,12 @@ python run_ui.py --no-capture    # 打开窗口但不自动抓帧
 | 字库表 / 字形数据 | `0x029E1170` / `0x029E1314` | 既有 `_analysis/font_decode.py` |
 
 ⇒ 「宿主触发 + 固件执行」可以直接得到**固件代码画出的像素**，再走已通的 `drv_upload → 层提交 → DPU` 上屏。
+
+**已实现（2026-12-09 03:00）**：`k3ii/host/fwtext.py`（`FirmwareText.draw/save_png/stats`）+
+`k3ii/ui/screen.py` 的 `FirmwareTextSource` + `run_ui.py --fwtext`。
+实测：固件画的 `PENTAX K-3 II` / `MENU` / `ISO 400` 三行已出图（`_analysis/frame_fwtext.png`），
+且同一块缓冲经固件层上传函数 `0x024F4D14` 写进 DPU 窗口时**逐字相同 4608/4608（100%）**。
+界面在状态栏强制标注「固件字库渲染 · 宿主触发（非自然调度）」。
 这就是 v12.0 的 R01/R02（里程碑 M14），也是目前唯一既零补丁、又能产出固件像素的路线。
 （界面必须标注「固件绘制，宿主触发」——不冒充自然调度。）
 

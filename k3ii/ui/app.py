@@ -139,9 +139,11 @@ class TkApp:
             self._results.put((on_done, res))
 
     # ---- 动作 ----------------------------------------------------
-    def capture(self):
+    def capture(self, clean=True):
+        "clean=True 时先恢复干净现场（折叠会让调度器停摆，见 v11.0 §8.4）。"
         def work():
-            self.bridge.ensure_clean()
+            if clean:
+                self.bridge.ensure_clean()
             return self.screen.capture()
         self._submit(work, self._on_capture)
 
@@ -162,7 +164,9 @@ class TkApp:
                     img = img.subsample(k)
                 self._photo = img      # 保持引用，否则 Tk 会把图回收
                 c.create_image(0, 0, anchor="nw", image=img)
-                self._set_status("固件帧 %dx%d，整数抽样 1/%d" % (size[0], size[1], k))
+                note = cap.get("note") or ""
+                self._set_status("固件帧 %dx%d，整数抽样 1/%d%s"
+                                 % (size[0], size[1], k, ("　｜　" + note) if note else ""))
             except Exception as exc:
                 self._set_status("显示图片失败：%s" % exc)
             return
@@ -189,7 +193,11 @@ class TkApp:
             self._set_status("按键失败：%s" % res)
             return
         self._set_status("按键 %s：按下位=%s 松开位=%s（已脏，抓帧前会自动恢复）"
-                        % (res.get("name"), res.get("down_bit"), res.get("up_bit")))
+                         % (res.get("name"), res.get("down_bit"), res.get("up_bit")))
+        # 固件字库菜单：按键直接改变页面（B2 档的交互回路），不需要重开检查点
+        handler = getattr(self.screen, "handle_key", None)
+        if handler is not None and handler(res.get("name")):
+            self.capture(clean=False)
 
     # ---- 状态轮询 ------------------------------------------------
     def _tick(self):

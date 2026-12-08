@@ -3,8 +3,9 @@
 
 import pathlib
 
-from k3ii.ui.screen import (FirmwareFrameSource, StatePanelSource, make_default_source,
-                            state_lines)
+from k3ii.ui.screen import (FW_TEXT_STRIDE, LABEL_FW_TEXT, FirmwareFrameSource,
+                            FirmwareTextSource, StatePanelSource, fw_text_page,
+                            make_default_source, state_lines)
 
 
 class FakeConsole:
@@ -121,3 +122,76 @@ def test_make_default_source_picks_by_checkpoint(tmp_path):
     b = make_default_source(ses, tmp_path / "x.png", have_checkpoint=False)
     assert isinstance(a, FirmwareFrameSource)
     assert isinstance(b, StatePanelSource)
+
+# ---- B2：固件字库渲染源（用假渲染器，不需要固件）----------------------
+class FakeDrawer:
+    def __init__(self):
+        self.drawn = []
+        self.saved = []
+
+    def draw(self, text, col=0, line=0, lines=1, color=None, clear=True):
+        self.drawn.append({"text": text, "col": col, "line": line,
+                           "lines": lines, "color": color, "clear": clear})
+        return b"\x00" * (FW_TEXT_STRIDE * 48 * lines * 4)
+
+    def save_png(self, path, buf, stride=None, lines=1, bgra=False):
+        self.saved.append(str(path))
+        pathlib.Path(str(path)).write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 8)
+        return str(path)
+
+
+def test_fw_text_page_is_state_driven_and_fits_font_range():
+    page = fw_text_page({"ticks": 11401, "ins": 1140200000})
+    texts = [t for t, _c in page]
+    assert "PENTAX K-3 II" == texts[0]
+    assert any("11401" in t for t in texts)
+    assert any("1140200000" in t for t in texts)
+    for t in texts:
+        assert len(t) <= FW_TEXT_STRIDE // 24, "超过一行可容纳的字符格：%r" % t
+        assert all(0x20 <= ord(ch) <= 0x86 for ch in t), "有固件字库不支持的字符：%r" % t
+
+
+def test_fw_text_page_handles_missing_state():
+    texts = [t for t, _c in fw_text_page({})]
+    assert len(texts) == 3
+    assert all(isinstance(t, str) and t for t in texts)
+
+
+def test_firmware_text_source_returns_labelled_image(tmp_path):
+    drawer = FakeDrawer()
+    ses = FakeSession(FakeMachine(), boot_kind="checkpoint")
+    src = FirmwareTextSource(ses, tmp_path / "t.png", drawer_factory=lambda m: drawer)
+    r = src.capture()
+    assert r["kind"] == "image"
+    assert r["note"] == LABEL_FW_TEXT
+    assert "宿主触发" in r["note"], "B2 档必须写明是宿主触发，不许冒充自然调度"
+    assert r["size"] == (FW_TEXT_STRIDE, 48 * 3)
+    assert pathlib.Path(r["path"]).exists()
+    assert src.captures == 1
+    assert drawer.saved == [str(tmp_path / "t.png")]
+    # 第一行清屏、其余行叠加
+    assert drawer.drawn[0]["clear"] is True
+    assert all(d["clear"] is False for d in drawer.drawn[1:])
+
+
+def test_firmware_text_source_caches_drawer(tmp_path):
+    made = []
+
+    def factory(m):
+        drawer = FakeDrawer()
+        made.append(drawer)
+        return drawer
+
+    ses = FakeSession(FakeMachine(), boot_kind="checkpoint")
+    src = FirmwareTextSource(ses, tmp_path / "t.png", drawer_factory=factory)
+    src.capture()
+    src.capture()
+    assert len(made) == 1, "渲染器要缓存（FirmwareText 内部会挂常驻钩子）"
+    assert len(made[0].saved) == 2
+
+
+def test_firmware_text_source_without_machine(tmp_path):
+    src = FirmwareTextSource(FakeSession(None), tmp_path / "t.png")
+    r = src.capture()
+    assert r["kind"] == "text"
+    assert any("尚未启动" in ln for ln in r["lines"])

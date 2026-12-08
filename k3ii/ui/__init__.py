@@ -10,11 +10,13 @@
 
 from .input import BIT_TABLE, InputBridge, decode_status
 from .layout import fit_inside, format_status, grid_rects, integer_scale
-from .screen import (KIND_IMAGE, KIND_TEXT, FirmwareFrameSource, ScreenSource,
-                     StatePanelSource, make_default_source, state_lines)
+from .screen import (KIND_IMAGE, KIND_TEXT, LABEL_FW_TEXT, FirmwareFrameSource,
+                     FirmwareTextSource, ScreenSource, StatePanelSource, fw_text_page,
+                     make_default_source, state_lines)
 from .session import EmulatorSession, SessionError
 
 __all__ = ["EmulatorSession", "SessionError", "InputBridge", "decode_status",
            "BIT_TABLE", "ScreenSource", "FirmwareFrameSource", "StatePanelSource",
            "make_default_source", "state_lines", "KIND_IMAGE", "KIND_TEXT",
-           "fit_inside", "format_status", "grid_rects", "integer_scale"]
+           "fit_inside", "format_status", "grid_rects", "integer_scale",
+           "FirmwareTextSource", "LABEL_FW_TEXT", "fw_text_page"]

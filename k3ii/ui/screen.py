@@ -110,3 +110,135 @@ def make_default_source(session, png_path, have_checkpoint, probe_factory=None, 
     if have_checkpoint:
         return FirmwareFrameSource(session, png_path, probe_factory=probe_factory, scale=scale)
     return StatePanelSource(session)
+
+
+# ---- B2：固件绘图核心直调（固件字库渲染，宿主触发）-------------------
+# 这一档的像素**由固件代码画出**（draw_string 0x0282AC54 + 字库 0x029E1170/0x029E1314），
+# 但触发者是宿主：本项目的稳态运行里没有任何界面任务被调度（见 v12.0 §1.2 F1）。
+# 所以界面上必须写明这一句，不能冒充「自然调度」。
+LABEL_FW_TEXT = "固件字库渲染 · 宿主触发（非自然调度）"
+FW_TEXT_STRIDE = 384          # 16 个字符格（每格 24 px）
+
+
+def fw_text_page(state):
+    """把真实状态排成固件字库能渲染的几行（纯函数：字符必须落在 0x20..0x86）。"""
+    st = state or {}
+    tick = st.get("ticks")
+    ins = st.get("ins")
+
+    def num(v):
+        return "-" if v is None else str(v)
+
+    return [
+        ("PENTAX K-3 II", "white"),
+        ("TICK " + num(tick), "green"),
+        ("INS " + num(ins), "orange"),
+    ]
+
+
+class FirmwareTextSource(ScreenSource):
+    """用固件自己的文本渲染器画一页状态，再走 PNG 上屏（B2 档）。"""
+
+    kind = KIND_IMAGE
+
+    def __init__(self, session, png_path, stride=FW_TEXT_STRIDE, drawer_factory=None):
+        self.session = session
+        self.png_path = pathlib.Path(png_path)
+        self.stride = int(stride)
+        self._factory = drawer_factory or (lambda machine: _make_drawer(machine, self.stride))
+        self._drawer = None
+        self.captures = 0
+
+    def _worker(self):
+        machine = self.session.machine()
+        if machine is None:
+            return {"kind": KIND_TEXT, "lines": ["会话尚未启动", LABEL_FW_TEXT], "info": {}}
+        if self._drawer is None:
+            self._drawer = self._factory(machine)
+        drawer = self._drawer
+        st = describe(machine)
+        st["boot"] = self.session.boot_kind
+        page = fw_text_page(st)
+        from ..host import fwtext as FT
+
+        colours = {"white": FT.WHITE, "green": FT.GREEN, "orange": FT.ORANGE,
+                   "black": FT.BLACK, "cyan": FT.CYAN, "yellow": FT.YELLOW,
+                   "grey": FT.LIGHT_GREY}
+        buf = None
+        for i, (text, colour) in enumerate(page):
+            buf = drawer.draw(text, 0, i, lines=len(page),
+                              color=colours.get(colour, FT.WHITE), clear=(i == 0))
+        if buf is None:
+            return {"kind": KIND_TEXT, "lines": ["固件渲染没有产出", LABEL_FW_TEXT], "info": st}
+        self.png_path.parent.mkdir(parents=True, exist_ok=True)
+        drawer.save_png(self.png_path, buf, lines=len(page))
+        self.captures += 1
+        info = dict(st)
+        info["renderer"] = "firmware/draw_string 0x0282AC54"
+        info["note"] = LABEL_FW_TEXT
+        return {"kind": KIND_IMAGE, "path": str(self.png_path),
+                "size": (self.stride, FT.CELL_H * len(page)),
+                "info": info, "note": LABEL_FW_TEXT}
+
+    def capture(self):
+        return self.session.call(self._worker)
+
+
+def _make_drawer(machine, stride, size=0x40000):
+    from ..host.fwtext import FirmwareText
+
+    return FirmwareText(machine, stride=stride, size=size)
+
+
+# ---- B2：固件字库菜单源（键可改变选中项 -> 重画）---------------------
+class FirmwareMenuSource(FirmwareTextSource):
+    """屏幕内容 = 一页菜单，像素由固件 draw_string 画，选中项用反显。"""
+
+    def __init__(self, session, png_path, model=None, drawer_factory=None,
+                 stride=None):
+        from .fwmenu import MENU_STRIDE, MenuModel
+
+        super().__init__(session, png_path,
+                         stride=MENU_STRIDE if stride is None else stride,
+                         drawer_factory=None)
+        self.model = model if model is not None else MenuModel()
+        self._factory = drawer_factory or (lambda machine: _make_drawer(
+            machine, self.stride, size=0x80000))
+        self.keys = 0
+
+    def _worker(self):
+        from .fwmenu import LABEL_MENU, render_page
+
+        machine = self.session.machine()
+        if machine is None:
+            return {"kind": KIND_TEXT, "lines": ["会话尚未启动", LABEL_MENU], "info": {}}
+        if self._drawer is None:
+            self._drawer = self._factory(machine)
+        drawer = self._drawer
+        st = describe(machine)
+        st["boot"] = self.session.boot_kind
+        hint = "TICK %s" % st.get("ticks", "-")
+        buf, rows = render_page(drawer, self.model, hint=hint)
+        self.png_path.parent.mkdir(parents=True, exist_ok=True)
+        drawer.save_png(self.png_path, buf, lines=len(rows))
+        self.captures += 1
+        info = dict(st)
+        info.update({"renderer": "firmware/draw_string 0x0282AC54",
+                     "selected": self.model.selected,
+                     "choice": self.model.choose(),
+                     "note": LABEL_MENU})
+        return {"kind": KIND_IMAGE, "path": str(self.png_path),
+                "size": (self.stride, 48 * len(rows)), "info": info,
+                "note": LABEL_MENU}
+
+    # ---- 交互（语义未解，暂按上/下映射；见 docs v12.0 §3.1 R05）--------
+    KEYMAP = {"KEY90": -1, "KEY91": +1}
+
+    def handle_key(self, name):
+        "返回 True 表示这次按键改动了页面（调用方应重画）。"
+        delta = self.KEYMAP.get(name)
+        if delta is None:
+            return False
+        self.keys += 1
+        self.model.move(delta)
+        return True

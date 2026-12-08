@@ -6,6 +6,7 @@
     python run_ui.py                 # 有检查点就用检查点（能抓固件帧）
     python run_ui.py --cold          # 强制冷启动（只有状态面板）
     python run_ui.py --no-capture    # 启动时不自动抓帧
+    python run_ui.py --fwtext        # 屏幕区用**固件自己的字库渲染器**画状态（B2 档）
 
 窗口内容：
   * 屏幕画布：优先显示**固件自己上传的一帧**；拿不到就退到状态面板（并写明「固件尚未绘制」）；
@@ -30,6 +31,10 @@ def main(argv=None):
     ap.add_argument("--cold", action="store_true", help="强制冷启动（不看检查点）")
     ap.add_argument("--no-capture", action="store_true", help="启动时不自动抓帧")
     ap.add_argument("--screen-scale", type=int, default=2, help="抓帧渲染倍率（默认 2）")
+    ap.add_argument("--fwtext", action="store_true",
+                    help="屏幕区改用固件自己的字库渲染器画状态（B2 档：固件绘制，宿主触发）")
+    ap.add_argument("--fwmenu", action="store_true",
+                    help="屏幕区显示一页菜单（固件字库渲染；KEY90/KEY91 改变选中项）")
     args = ap.parse_args(argv)
 
     if not IMAGE.exists():
@@ -52,11 +57,26 @@ def main(argv=None):
         return 3
 
     bridge = InputBridge(session)
-    screen = make_default_source(session, PNG, have_checkpoint=have_ckpt,
-                                scale=int(args.screen_scale))
+    if args.fwmenu:
+        from k3ii.ui.screen import FirmwareMenuSource
+
+        screen = FirmwareMenuSource(session, PNG)
+    elif args.fwtext:
+        from k3ii.ui.screen import FirmwareTextSource
+
+        screen = FirmwareTextSource(session, PNG)
+    else:
+        screen = make_default_source(session, PNG, have_checkpoint=have_ckpt,
+                                     scale=int(args.screen_scale))
     app = TkApp(session, bridge, screen, auto_capture=not args.no_capture)
-    print("已打开虚拟界面（%s）；关闭窗口即退出。"
-          % ("检查点模式" if have_ckpt else "冷启动模式：只能看状态面板"))
+    mode = "检查点模式"
+    if args.fwmenu:
+        mode = "B2 固件字库菜单（宿主触发；KEY90/KEY91 换选中项）"
+    elif args.fwtext:
+        mode = "B2 固件字库渲染（宿主触发）"
+    elif not have_ckpt:
+        mode = "冷启动模式：只能看状态面板"
+    print("已打开虚拟界面（%s）；关闭窗口即退出。" % mode)
     try:
         app.run()
     finally:
