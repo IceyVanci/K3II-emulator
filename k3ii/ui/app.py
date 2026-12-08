@@ -116,6 +116,31 @@ class TkApp:
             draw_body(self.body_canvas, self._body_parts, theme=name)
         return name
 
+    def _mirror_into_body(self, photo):
+        """把屏幕图放进机壳的背面 LCD 里（缩放用 Tk 整数 subsample，绝不插值）。
+
+        机壳层是装饰层：这里只做「把已经画好的屏幕图摆到镜头后背」这一件事，
+        不改动屏幕图本身，也不参与任何模拟。
+        """
+        if self.body_canvas is None or not self._body_parts:
+            return False
+        lcd = None
+        for part in self._body_parts:
+            if part["id"] == "back.lcd":
+                lcd = part
+                break
+        if lcd is None:
+            return False
+        rx, ry, rw, rh = lcd["rect"]
+        k = subsample_factor(int(photo.width()), int(photo.height()),
+                             int(rw), int(rh))
+        img = photo.subsample(k) if k > 1 else photo
+        self._body_photo = img          # 保持引用，否则 Tk 回收
+        cx, cy = rx + rw / 2.0, ry + rh / 2.0
+        self.body_canvas.delete("k3ii-screen")
+        self.body_canvas.create_image(cx, cy, image=img, tags=("k3ii-screen",))
+        return True
+
     def cycle_theme(self):
         "工具栏「主题」按钮：在 BODY_THEMES 里轮换。"
         from .body import theme_names
@@ -227,6 +252,7 @@ class TkApp:
                     img = img.subsample(k)
                 self._photo = img      # 保持引用，否则 Tk 会把图回收
                 c.create_image(0, 0, anchor="nw", image=img)
+                self._mirror_into_body(img)
                 note = cap.get("note") or ""
                 self._set_status("固件帧 %dx%d，整数抽样 1/%d%s"
                                  % (size[0], size[1], k, ("　｜　" + note) if note else ""))
