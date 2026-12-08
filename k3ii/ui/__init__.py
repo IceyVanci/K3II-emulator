@@ -8,8 +8,13 @@
     这是因为 Unicorn 的 `Uc` 不支持并发访问（同进程多线程会崩）。
 """
 
+from .input import BIT_TABLE, InputBridge, decode_status
 from .layout import fit_inside, format_status, grid_rects, integer_scale
+from .screen import (KIND_IMAGE, KIND_TEXT, FirmwareFrameSource, ScreenSource,
+                     StatePanelSource, make_default_source, state_lines)
 from .session import EmulatorSession, SessionError
 
-__all__ = ["EmulatorSession", "SessionError", "fit_inside", "format_status",
-           "grid_rects", "integer_scale"]
+__all__ = ["EmulatorSession", "SessionError", "InputBridge", "decode_status",
+           "BIT_TABLE", "ScreenSource", "FirmwareFrameSource", "StatePanelSource",
+           "make_default_source", "state_lines", "KIND_IMAGE", "KIND_TEXT",
+           "fit_inside", "format_status", "grid_rects", "integer_scale"]

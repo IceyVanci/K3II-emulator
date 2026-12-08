@@ -291,6 +291,14 @@ class KeyPad:
         pc0 = uc.reg_read(UC_ARM_REG_PC)
         cpsr0 = uc.reg_read(UC_ARM_REG_CPSR)
         sp0 = uc.reg_read(UC_ARM_REG_SP)
+        # 保存/恢复：这个探针曾经把 timer_enable/irq_period/max_ins 改完不还原，
+        # 导致后续在同一 Cpu 上做别的实验（例如显示上电）时定时器是关的、pump 永不到达。
+        saved = {
+            "timer_enable": cpu.timer_enable,
+            "irq_period": getattr(cpu, "irq_period", 0),
+            "max_ins": getattr(cpu, "max_ins", None),
+        }
+        pc_here = uc.reg_read(UC_ARM_REG_PC)
         cpu._pending_irq = None
         cpu._irq_due = False
         cpu._due_irq = None
@@ -315,6 +323,13 @@ class KeyPad:
             uc.hook_del(h)
             uc.reg_write(UC_ARM_REG_CPSR, cpsr0)
             uc.reg_write(UC_ARM_REG_SP, sp0 or 0x409F7FF8)
+            cpu.timer_enable = saved["timer_enable"]
+            cpu.irq_period = saved["irq_period"]
+            if saved["max_ins"] is not None:
+                cpu.max_ins = saved["max_ins"]
+            # PC 也要还原：探针是停在 RETURN（`b .` 自循环）上的，不还原 PC 的话
+            # 之后任何继续执行都会在这些死循环里空转（实测把显示上电卡成 pump-not-reached）。
+            uc.reg_write(UC_ARM_REG_PC, pc_here)
         return out
 
     def _prime(self, group: int) -> None:

@@ -122,7 +122,7 @@ k3ii/ui/
 | B0 再次无果 | B 阶段无法交付固件自绘 | 已预设 B-lite，并在 2 轮后强制切换 |
 | 抓帧/恢复慢拖累 UI 体验 | A 阶段观感差 | 异步命令 + 缓存 + 降采样；不做实时帧 |
 | 范围蔓延到 C3 | 工期失控 | C3 明确不做；C 的判据只到 C2 |
-| 破坏冻结基线 | 回归红 | 任何改动后必须过 `check_all.py --fast` 与 188 项测试 |
+| 破坏冻结基线 | 回归红 | 任何改动后必须过 `check_all.py --fast` 与 206 项测试 |
 
 ## 7. 立即可开工（A1 + A2）
 
@@ -162,3 +162,34 @@ run(100k)           ins +100,000
 | A4 | `screen.py` | 抓帧 → PNG → Tk `PhotoImage`；无检查点时降级 StatePanel |
 | A5 | `app.py` | 窗口：画布 + 按键区 + 状态栏（用 A1 的 `grid_rects`） |
 | A6 | `run_ui.py` + README | 一条命令可用 |
+
+### 8.3 A3 + A4 已完成（2026-12-09 01:20）
+
+| 任务 | 产物 | 状态 |
+|---|---|---|
+| A3 | `k3ii/ui/input.py`：`InputBridge`（press / release_all / status / fold / tap / ensure_clean） | ✅ 全部走 `session.call`，UI 线程不碰 Cpu |
+| A3 测试 | `tests/test_ui_input.py`（11 项） | ✅ 极性、脏标记与恢复、未知键报错、折叠解码 |
+| A4 | `k3ii/ui/screen.py`：`FirmwareFrameSource` / `StatePanelSource` / `make_default_source` | ✅ 拿不到固件帧就降级为**真实状态面板**并写明「固件尚未绘制」 |
+| A4 测试 | `tests/test_ui_screen.py`（7 项） | ✅ 图片分支、降级分支、探针缓存、按检查点选择 |
+
+**真实机器冒烟（实测）**：
+
+```
+tap(KEY91, mode=2)     down_bit=0  up_bit=1   dirty=True     # 折叠输出随按键翻转
+ensure_clean()        recovered=True          1.39 s         # 用检查点恢复干净状态
+capture()             kind=image  0.67 s     8192x256       # 固件自己上传的一帧
+```
+
+### 8.4 新发现：折叠是「破坏性」操作（必须记录）
+
+`KeyPad.collapse()` 会跑固件自己的 `CSwitchService`；跑完之后**调度器不再派发任务**：
+
+| 观测 | 结果 |
+|---|---|
+| 折叠后再投递显示事件 | TCB 里显示任务确实从 `waiting(2)` 变 `ready(1)`，但**永远不被调度** |
+| 再跑 40 万条 | `pump 0x024F4ABC` 命中 **0**（不折叠时命中 1） |
+| 只构造 KeyPad / 只 press | 不影响（pump 仍命中 1） |
+| 折叠后机器还能跑 | 能（ins/ticks 正常推进，PC 在空闲循环） → 是**调度问题**而非死机 |
+
+**已采取的对策**：`InputBridge` 维护 `dirty` 标记；`ensure_clean()` 在**抓帧前**用检查点重开一次（1.39 s），
+这样多次按键只付一次恢复代价。根因（调度器为何停摆）尚未查明，已作为遗留问题记录。
