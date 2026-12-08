@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""TkApp：一个窗口 = 屏幕画布 + 按键画布 + 状态栏（A5）。
+"""TkApp：一个窗口 = 机身外壳（可选）+ 屏幕画布 + 按键画布 + 状态栏（A5 / C1-2）。
 
 线程约定（和 session.py 一致）：
   * Tk 主循环只在主线程；
@@ -16,6 +16,10 @@ import tkinter as tk
 from .layout import fit_inside, format_status, grid_rects, hit_test, subsample_factor
 from .screen import KIND_IMAGE
 
+# 机壳层（C1-2）：纯几何在 body.py，Tk 适配在 body_canvas.py。
+# 这两层都不认识模拟器，窗口只是把它们的图元画出来、把点击翻译成 part id。
+BODY_THEMES = ("dark", "studio")
+
 KEY_ORDER = ("AF", "S1", "S2", "KEY8F", "KEY90", "KEY91")
 DEFAULT_TITLE = "PENTAX K-3 II 固件模拟器 · 虚拟界面"
 
@@ -25,7 +29,8 @@ class TkApp:
 
     def __init__(self, session, bridge, screen, title=DEFAULT_TITLE,
                  screen_box=(640, 200), key_box=(640, 96), poll_ms=400,
-                 background="#141414", auto_capture=True):
+                 background="#141414", auto_capture=True,
+                 body_box=None, body_theme="dark"):
         self.session = session
         self.bridge = bridge
         self.screen = screen
@@ -39,6 +44,10 @@ class TkApp:
         self._want_state = True
         self._key_rects = []
         self._status_text = "启动中…"
+        self.body_box = None if body_box is None else (int(body_box[0]), int(body_box[1]))
+        self.body_theme = body_theme
+        self._body_parts = []
+        self.body_canvas = None
 
         self.root = tk.Tk()
         self.root.title(title)
@@ -59,8 +68,13 @@ class TkApp:
         bar.pack(fill="x", padx=8, pady=(8, 0))
         tk.Button(bar, text="抓一帧", command=self.capture).pack(side="left")
         tk.Button(bar, text="恢复", command=self.recover).pack(side="left", padx=(6, 0))
+        if self.body_box:
+            tk.Button(bar, text="主题", command=self.cycle_theme).pack(side="left", padx=(6, 0))
         self.status = tk.Label(bar, text=self._status_text, anchor="w", fg="#cccccc", bg=bg)
         self.status.pack(side="left", fill="x", expand=True, padx=(8, 0))
+
+        if self.body_box:
+            self._build_body(bg)
 
         self.screen_canvas = tk.Canvas(self.root, width=self.screen_box[0],
                                        height=self.screen_box[1], bg="#000000",
@@ -74,6 +88,55 @@ class TkApp:
         self.key_canvas.pack(padx=8, pady=8)
         self.key_canvas.bind("<Button-1>", self._on_key_click)
         self._draw_keys()
+
+    # ---- 机壳层（C1-2）--------------------------------------------
+    def _build_body(self, bg):
+        "机身画布：三面并排的纯矢量机壳，点击只报 part id，不驱动模拟器。"
+        w, h = self.body_box
+        self.body_canvas = tk.Canvas(self.root, width=w, height=h, bg=bg,
+                                     highlightthickness=0)
+        self.body_canvas.pack(padx=8, pady=(8, 0))
+        self.body_canvas.bind("<Button-1>", self._on_body_click)
+        self.set_theme(self.body_theme)
+
+    def set_theme(self, name, redraw=True):
+        "换主题：重算图元再重画（机壳是装饰层，切换不碰模拟器）。返回生效的主题名。"
+        from .body import compose_parts, theme_names, theme_tokens
+        from .body_canvas import draw_body
+
+        if name not in theme_names():
+            raise ValueError("未知主题 %r，可选 %s" % (name, theme_names()))
+        self.body_theme = name
+        if self.body_canvas is None:
+            return name
+        box = (0, 0, self.body_box[0], self.body_box[1])
+        self._body_parts = compose_parts(box, theme=name)
+        if redraw:
+            self.body_canvas.configure(bg=theme_tokens(name).get("canvas", "#111111"))
+            draw_body(self.body_canvas, self._body_parts, theme=name)
+        return name
+
+    def cycle_theme(self):
+        "工具栏「主题」按钮：在 BODY_THEMES 里轮换。"
+        from .body import theme_names
+
+        order = [n for n in BODY_THEMES if n in theme_names()]
+        if not order:
+            return self.body_theme
+        i = order.index(self.body_theme) if self.body_theme in order else -1
+        name = order[(i + 1) % len(order)]
+        self.set_theme(name)
+        self._set_status("机身主题：%s" % name)
+        return name
+
+    def _on_body_click(self, event):
+        from .body import hit_parts
+
+        part = hit_parts(self._body_parts, event.x, event.y)
+        if part:
+            self._set_status("机身点击：%s（机壳层是界面示意，不是硬件事实）" % part)
+        else:
+            self._set_status("机身点击：空白处（机壳层是界面示意，不是硬件事实）")
 
     def _draw_screen_hint(self, text):
         c = self.screen_canvas

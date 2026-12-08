@@ -32,9 +32,13 @@ def main(argv=None):
     ap.add_argument("--no-capture", action="store_true", help="启动时不自动抓帧")
     ap.add_argument("--screen-scale", type=int, default=2, help="抓帧渲染倍率（默认 2）")
     ap.add_argument("--fwtext", action="store_true",
-                    help="屏幕区改用固件自己的字库渲染器画状态（B2 档：固件绘制，宿主触发）")
+                    help="屏幕区改用固件自己的字库渲染器画状态（B2 档：固件字库渲染 · 宿主触发（非自然调度））")
     ap.add_argument("--fwmenu", action="store_true",
                     help="屏幕区显示一页菜单（固件字库渲染；KEY90/KEY91 改变选中项）")
+    ap.add_argument("--body", action="store_true",
+                    help="窗口上方显示机身外壳（正/背/顶三面矢量示意，可换主题）")
+    ap.add_argument("--theme", default="dark", choices=("dark", "studio"),
+                    help="机身主题（配合 --body，默认 dark）")
     args = ap.parse_args(argv)
 
     if not IMAGE.exists():
@@ -68,8 +72,12 @@ def main(argv=None):
     else:
         screen = make_default_source(session, PNG, have_checkpoint=have_ckpt,
                                      scale=int(args.screen_scale))
-    app = TkApp(session, bridge, screen, auto_capture=not args.no_capture)
+    body_box = (640, 210) if args.body else None
+    app = TkApp(session, bridge, screen, auto_capture=not args.no_capture,
+                body_box=body_box, body_theme=args.theme)
     mode = "检查点模式"
+    if args.body:
+        mode += "＋机身外壳（%s 主题）" % args.theme
     if args.fwmenu:
         mode = "B2 固件字库菜单（宿主触发；KEY90/KEY91 换选中项）"
     elif args.fwtext:

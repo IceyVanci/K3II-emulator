@@ -12,7 +12,7 @@
 > 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动，`--screen` 走旁路出帧，`--bringup` 走「固件自己的 API 上电 -> 上传 -> 出帧」，需检查点）。
 > 3. 改任何东西之后跑四项检查（应当全部通过）：
 >    & $PY -u _analysis/check_all.py --fast        # 约 30 秒
->    & $PY -m pytest tests -q                     # 238 项
+>    & $PY -m pytest tests -q                     # 267 项
 >
 > **当前状态（2026-12-05）**
 >
@@ -23,7 +23,7 @@
 > * **按键映射：部分完成。** 固件自己的**折叠代码**（`CSwitchService`）已验证并有 20+ 项测试；
 >   但**采样**（`CMatrixSwitchService` → `0x010026D8`）位于 `0x01000000` 段、**只在 C-Core 上跑**，
 >   自然启动里跑不到 —— 目前由 `k3ii/host/keypad.py` 的 host 探针显式驱动。看效果：`& $PY -m k3ii.cli.keys`
-> * **屏幕显示：链路已闭合，自然帧未达成。**
+> * **屏幕显示：链路已闭合 + 固件绘制内容可上屏（B2）；自然帧仍未达成。**
 >   * **能做**：零补丁直调固件的层上传函数 `0x024F4D14` —— 提交寄存器 `0x2080001C` 被写成 `(M<<8)|N`，
 >     五个层窗口与字节展开窗口都被写，DPU 模型捕获到帧并导出 2048×368 调试图。
 >     代码 `k3ii/host/display.py`，验收 `tests/test_host_display.py`（8 项），演示 `python run_demo.py --screen`。
@@ -45,6 +45,11 @@
 >     产物 `_analysis/frame_natural.png`，脚本 `_analysis/natural_frame.py`。
 >     关键发现：`setmode` 的**第一个参数**就是模块状态 `+0x0C`（`0x024F348C`），以前一直传 0。
 >     仍缺：应用层把描述符 `0x40B6280C` 填起来（现在 `+0x10 = -8`、宽 4），以及帧内容（全 0）。
+>   * **2026-12-09：B2 档「固件绘图核心直调」达成 —— 固件画的像素能上屏了。** 宿主直调固件文本渲染
+>     `draw_string 0x0282AC54`（字库 `0x029E1170`/`0x029E1314`、调色板 `0x029E399C`、col×24 / line×48 像素），
+>     画好的缓冲经固件层上传 `0x024F4D14` 进 DPU，DPU 捕获与源缓冲**逐字相同 4608/4608 = 100%**。
+>     入口 `python run_ui.py --fwtext` / `--fwmenu`（见 §0.5.1）。**像素由固件画，触发者是宿主**；
+>     界面统一标注「固件字库渲染 · 宿主触发（非自然调度）」。
 > * **C-Core（第二核）：未完成，已按计划止损。** 2026-12-05 修掉了两个模型 bug ——
 >   SVC 的 `lr_svc` 约定（`LR = pc` 而不是 `pc+4`）与 `intno` 语义（实测 svc=2/bkpt=7/smc=13）。
 >   效果：从「约 42 万条必跑进 DRAM」改善为「**42 万条处干净停机、现场完整**」（`unknown_intr` 记录）。
@@ -81,11 +86,22 @@ python _analysis/make_checkpoint.py     # 严格模式跑到 1.14e9 条后保存
 ## 0.5 虚拟界面（`run_ui.py`）
 
 ```bash
-python run_ui.py                 # 有检查点：屏幕区显示**固件自己上传的一帧**
-python run_ui.py --cold          # 冷启动：只有状态面板（会明确标注「固件尚未绘制」）
-python run_ui.py --no-capture    # 打开窗口但不自动抓帧
-python run_ui.py --fwtext        # 屏幕区改用**固件自己的字库渲染器**画状态（B2 档，2026-12-09 新增）
+python run_ui.py                    # 默认：有检查点就抓**固件自己上传的一帧**；没有就退到状态面板
+python run_ui.py --cold             # 强制冷启动（不看检查点）：只有状态面板，会明确标注「固件尚未绘制」
+python run_ui.py --no-capture       # 打开窗口但不自动抓帧（想自己点按键时用）
+python run_ui.py --screen-scale 3   # 抓帧渲染倍率（默认 2；只影响显示缩放，不改固件像素）
+python run_ui.py --fwtext           # 屏幕区改用**固件自己的字库渲染器**画状态（B2 档，2026-12-09 新增）
+python run_ui.py --fwmenu           # 屏幕区显示一页固件字库菜单，KEY90/KEY91 换选中项（B2 档）
 ```
+
+| 参数 | 作用 | 备注 |
+|---|---|---|
+| （无） | 有检查点 → 抓固件自己上传的一帧；无检查点 → 状态面板 | 检查点 `_checkpoints/boot.k3s` 不进 git |
+| `--cold` | 强制冷启动，不读检查点 | 只能看状态面板 |
+| `--no-capture` | 打开窗口但不自动抓帧 | 抓帧前会先恢复一次检查点（约 1.4 s） |
+| `--screen-scale N` | 抓帧渲染倍率，默认 `2` | 只对默认源生效；`--fwtext`/`--fwmenu` 走固件像素，不受影响 |
+| `--fwtext` | 屏幕源换成 `FirmwareTextSource`：固件字库画状态三行 | B2 档；必须标注「固件字库渲染 · 宿主触发（非自然调度）」 |
+| `--fwmenu` | 屏幕源换成 `FirmwareMenuSource`：一页 6 行菜单 | B2 档；两个 B2 开关同时给时 `--fwmenu` 优先 |
 
 窗口 = 屏幕画布 + 6 个虚拟按键（AF / S1 / S2 / KEY8F / KEY90 / KEY91）+ 状态栏。
 
@@ -106,7 +122,7 @@ python run_ui.py --fwtext        # 屏幕区改用**固件自己的字库渲染�
 | 帧缓冲是**固定地址**（`0x0282A938` 返回常数） | `0x4040A8C4` | `_analysis/m14_b2_fbctx.py` |
 | 字库表 / 字形数据 | `0x029E1170` / `0x029E1314` | 既有 `_analysis/font_decode.py` |
 
-⇒ 「宿主触发 + 固件执行」可以直接得到**固件代码画出的像素**，再走已通的 `drv_upload → 层提交 → DPU` 上屏。
+⇒ 按「固件字库渲染 · 宿主触发（非自然调度）」这条路，可以直接得到**固件代码画出的像素**，再走已通的 `drv_upload → 层提交 → DPU` 上屏。
 
 **已实现（2026-12-09 03:00）**：`k3ii/host/fwtext.py`（`FirmwareText.draw/save_png/stats`）+
 `k3ii/ui/screen.py` 的 `FirmwareTextSource` + `run_ui.py --fwtext`。
@@ -120,7 +136,7 @@ python run_ui.py --fwmenu        # 窗口里出现一页固件字库菜单；点
 实测（`_analysis/m14_r06_ui_smoke.py`，2026-12-09 03:40）：启动 1.6 s → 首屏选中 `REC MODE` →
 点两次 `KEY91` → 选中依次变成 `IMAGE QUALITY` / `AF MODE`，屏幕区图片同步重画（`_analysis/frame_ui_menu.png`）。
 这就是 v12.0 的 R01/R02（里程碑 M14），也是目前唯一既零补丁、又能产出固件像素的路线。
-（界面必须标注「固件绘制，宿主触发」——不冒充自然调度。）
+（界面统一标注「固件字库渲染 · 宿主触发（非自然调度）」——不冒充自然调度。）
 
 ---
 

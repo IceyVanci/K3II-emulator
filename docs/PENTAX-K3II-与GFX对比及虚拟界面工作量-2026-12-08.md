@@ -10,8 +10,8 @@
 | 维度 | GFX100S（latest） | K-3 II（本项目） |
 |---|---|---|
 | 语言 / 运行时 | Kotlin + C++（Dynarmic JIT） | Python + Unicorn |
-| 源文件 | **969 个 .kt** | 48 个 .py（5,037 行） |
-| 测试文件 | **479 个 .kt 测试** | 39 个 .py（3,477 行 / 238 项） |
+| 源文件 | **969 个 .kt** | 53 个 .py（7,803 行） |
+| 测试文件 | **479 个 .kt 测试** | 40 个 .py（3,885 行 / 267 项） |
 | 组件化 | **49 个组件目录**，ServiceLoader 发现 | 单包 9 个设备类 |
 | 设备定义 | YAML + JSON-Schema（`unknowns`/`nextValidation` 必填） | `k3ii.json` 内联 + evidence 字符串 |
 | 宿主 UI | **六面机身工作台**、悬浮 EVF、拨盘/S1S2、4 套机身主题、6 语言、镜头库、Vulkan 光学引擎、音频 | 无（CLI + PNG 调试图） |
