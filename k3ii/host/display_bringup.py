@@ -146,6 +146,9 @@ class DisplayBringup:
         saved = [self.uc.reg_read(r) for r in regs]
         self._busy = True
         self._stub_hit = False
+        # 注意：这里**不**改 CPSR / 不屏蔽中断——显示上电链（setmode/setlayers/upload）
+        # 需要**真实任务上下文**才能返回 0（实测：强行改成 SVC+屏蔽后整条链会失败）。
+        # 「跑过一段的机器上直调偶发失败」的隔离问题改由调用方负责（见 FirmwareText._call）。
         self.uc.reg_write(UC_ARM_REG_LR, self.stub)
         self.uc.reg_write(UC_ARM_REG_R0, r0)
         self.uc.reg_write(UC_ARM_REG_R1, r1)

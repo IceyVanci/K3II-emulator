@@ -191,3 +191,47 @@ def test_menu_page_uses_only_firmware_palette_colors(machine):
     }
     assert colours, "菜单页没有画出任何像素"
     assert colours <= allowed, "出现了固件调色板之外的颜色：%s" % (colours - allowed)
+
+@needs_machine
+def test_one_text_line_survives_firmware_upload():
+    """**一整行**固件字库文本（384×48 像素、N=2,304）走固件层上传后，窗口 A 必须逐字一致。
+
+    为什么只做到「一行」：DPU 模型的地址空间是 `0x20800000-0x2082FFFF`（0x30000 字节），
+    而固件上传按 `N*32` 字节写平面——一行是 N*32 = 73,728 字节（放得下），
+    两行就是 147,456 字节（**超出模型地址空间**，严格模式下会报未映射写）。
+    所以这条测试的规模上限是模型给的，不是固件给的。
+
+    为什么自己恢复一台机器：上传要跑 ~52 万条指令，共享 fixture 里那台机器可能已经被
+    别的用例推进/停在不同模式，直调偶发失败；这里用干净的检查点机器，1.3 s 换确定性。
+    """
+    from k3ii.engine import snapshot as S
+    from k3ii.host.fwtext import FirmwareText as FT
+    from k3ii.host.fwupload import FirmwareUpload
+    from k3ii.ui.fwmenu import MenuModel, render_page
+
+    cpu, _ = S.restore(IMAGE.read_bytes(), S.read(CKPT), mode="strict", with_devices=True)
+    cpu.timer_enable = False          # 上传期间不需要定时器，减少无关中断
+
+    drawer = FT(cpu, base=0x5B000000, stride=384, size=0x80000)
+    buf, rows = render_page(drawer, MenuModel(items=("CANCEL", "ENTER")))
+    line0 = buf[: 384 * 48 * 4]                      # 只取第一行
+    assert len(line0) % 32 == 0
+
+    # 一行文本的 A 平面要写 73,728 字节，超出 DPU 模型默认的捕获区间
+    # （0x11000-0x20000）；临时把区间放宽到整个 0x20800000 块（只影响"记多少"）。
+    from k3ii.devices.dpu import find_dpu
+
+    dpu = find_dpu(cpu)
+    old_hi = dpu.upload_hi
+    dpu.upload_hi = 0x30000
+    try:
+        res = FirmwareUpload(cpu).push(0x5B000000, n_bytes=len(line0))
+    finally:
+        dpu.upload_hi = old_hi
+    assert res["ret"] is not None, "固件上传函数没有回到返桩"
+
+    want = [int.from_bytes(line0[i:i + 4], "little") for i in range(0, len(line0), 4)]
+    got = res["words"]
+    assert len(got) >= len(want), "窗口 A 捕获不足：%d < %d" % (len(got), len(want))
+    mismatch = [i for i in range(len(want)) if got[i] != want[i]]
+    assert not mismatch, "有 %d 个字不一致（首个在 %d）" % (len(mismatch), mismatch[0])

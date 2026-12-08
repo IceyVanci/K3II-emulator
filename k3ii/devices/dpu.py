@@ -145,6 +145,10 @@ class DpuDevice(Device):
         # 上限只影响「记多少」，不影响被模拟的硬件行为
         self.max_frames = int(max_frames)
         self.max_capture = int(max_capture)
+        # 捕获区间：默认是任务书指定的 0x11000-0x20000；测试需要验证更大规模的上传时可以临时放宽
+        # （只影响"记多少"，不影响被模拟的硬件行为，也不改基线数字）。
+        self.upload_lo = UPLOAD_LO
+        self.upload_hi = UPLOAD_HI
         self.open_on_commit = bool(open_on_commit)
         # capture: 已记录但还没封进帧的上传写，每条 (offset, value, size, pc, ins)
         self.capture = []
@@ -195,7 +199,7 @@ class DpuDevice(Device):
     def trace_write(self, off: int, value: int, size: int,
                     pc: int, ins: int) -> None:
         "记录一次设备写。pc/ins 由 Router 提供（设备自己不能持有 CPU 引用）。"
-        if UPLOAD_LO <= off < UPLOAD_HI:
+        if self.upload_lo <= off < self.upload_hi:
             self.hits += 1
             if len(self.capture) < self.max_capture:
                 self.capture.append(_entry(off, value, size, pc, ins))

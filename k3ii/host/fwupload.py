@@ -24,11 +24,16 @@ COMMIT_OFF = 0x1C
 WINDOW_A = 0x11000          # 相对 DPU 基址
 
 SCRATCH_BASE = 0x5A000000
+# 分区尺寸按「一页两行固件字库文本」量级预留：源贴在别处（调用方给地址），
+# 这里只放 B/C/D/E/X 这些必须存在的旁路缓冲 + 描述块/栈/返桩。
 LAYOUT = {                  # 相对 SCRATCH_BASE 的分区
-    "A": 0x00000, "B": 0x10000, "C": 0x18000, "D": 0x30000, "E": 0x34000,
-    "X": 0x48000, "DESC": 0x49000, "SP": 0x4A000, "STUB": 0x4AFF0,
+    "A": 0x00000, "B": 0x40000, "C": 0x60000, "D": 0xA0000, "E": 0xC0000,
+    "X": 0x100000, "DESC": 0x101000, "SP": 0x102000, "STUB": 0x102FF0,
 }
-SCRATCH_SIZE = 0x4B000
+REGION_SIZE = {             # 每个分区的可用字节数（_prepare 会检查）
+    "B": 0x20000, "C": 0x40000, "D": 0x20000, "E": 0x40000, "X": 0x1000,
+}
+SCRATCH_SIZE = 0x104000
 
 
 class FirmwareUpload:
@@ -47,15 +52,13 @@ class FirmwareUpload:
 
     def _prepare(self, source_addr, n):
         "填描述块；B/C/D/E/X 一律指向清零区（只关心窗口 A 的结果）。"
-        size_b = n * 4 * 2
-        size_c = n * 8 * 4
-        self.uc.mem_write(self._addr("B"), b"\x00" * 0x8000)
-        self.uc.mem_write(self._addr("C"), b"\x00" * 0x18000)
-        self.uc.mem_write(self._addr("D"), b"\x00" * 0x4000)
-        self.uc.mem_write(self._addr("E"), b"\x00" * 0x14000)
-        self.uc.mem_write(self._addr("X"), b"\x00" * 0x400)
-        if size_b > 0x8000 or size_c > 0x18000:
-            raise ValueError("N 太大，临时区的 B/C 分区不够：N=%d" % n)
+        need = {"B": n * 4 * 2, "C": n * 8 * 4, "D": n * 4 * 2, "E": n * 32, "X": 0x400}
+        for key, nbytes in need.items():
+            room = REGION_SIZE[key]
+            if nbytes > room:
+                raise ValueError("N 太大：%s 分区需要 %d 字节、只有 %d（N=%d）"
+                                 % (key, nbytes, room, n))
+            self.uc.mem_write(self._addr(key), b"\x00" * min(nbytes, room))
         words = [n, source_addr, self._addr("B"), self._addr("C"),
                  self._addr("D"), self._addr("E"), self.m,
                  self._addr("D"), self._addr("E"), self._addr("D")]
@@ -73,7 +76,7 @@ class FirmwareUpload:
         return self._bringup.call(FRAME_FN, self._addr("DESC"), limit=6_000_000)
 
     # ---- 对外 ------------------------------------------------------
-    def push(self, source_addr, n_bytes=None, n=None):
+    def push(self, source_addr, n_bytes=None, n=None, capture_limit=None):
         """上传 source_addr 处的缓冲。返回 {ret, n, words, entries}。
 
         words 是按固件写入顺序还原的 32 位字（窗口 A），可用于与原缓冲逐字核对。
@@ -87,12 +90,19 @@ class FirmwareUpload:
         n = int(n)
         self._prepare(source_addr, n)
         dpu = find_dpu(self.cpu)
+        old_limit = None
         if dpu is not None:
+            if capture_limit is not None:
+                # DPU 模型默认只记 65,536 条上传写；整页上传会超，调用方可以临时抬高上限
+                old_limit = dpu.max_capture
+                dpu.max_capture = int(capture_limit)
             dpu.reset()
         ret = self._call()
         self.calls += 1
         if dpu is not None:
             dpu.finalize()
+            if old_limit is not None:
+                dpu.max_capture = old_limit
         entries = []
         if dpu is not None and dpu.frames:
             cap = dpu.frames[0]["capture"]
