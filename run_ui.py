@@ -7,6 +7,7 @@
     python run_ui.py --cold          # 强制冷启动（只有状态面板）
     python run_ui.py --no-capture    # 启动时不自动抓帧
     python run_ui.py --fwtext        # 屏幕区用**固件自己的字库渲染器**画状态（B2 档）
+    python run_ui.py --camera        # 一条命令看虚拟相机（= --body --fwmenu）
 
 窗口内容：
   * 屏幕画布：优先显示**固件自己上传的一帧**；拿不到就退到状态面板（并写明「固件尚未绘制」）；
@@ -39,7 +40,13 @@ def main(argv=None):
                     help="窗口上方显示机身外壳（正/背/顶三面矢量示意，可换主题）")
     ap.add_argument("--theme", default="dark", choices=("dark", "studio"),
                     help="机身主题（配合 --body，默认 dark）")
+    ap.add_argument("--camera", action="store_true",
+                    help="一条命令看「虚拟相机」= --body --fwmenu（机身 + 背屏固件字库菜单 + 肩屏状态）")
     args = ap.parse_args(argv)
+    if args.camera:
+        # 只是等价写法，不改变任何语义：便于把它当作单一入口记住
+        args.body = True
+        args.fwmenu = True
 
     if not IMAGE.exists():
         print("缺少镜像 %s" % IMAGE)

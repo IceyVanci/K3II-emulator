@@ -94,6 +94,7 @@ python run_ui.py --fwtext           # 屏幕区改用**固件自己的字库渲�
 python run_ui.py --fwmenu           # 屏幕区显示一页固件字库菜单，KEY90/KEY91 换选中项（B2 档）
 python run_ui.py --body             # 窗口上方加机身外壳（正/背/顶三面矢量示意；背屏会镜像屏幕图）
 python run_ui.py --body --theme studio   # 机身主题（dark / studio）
+python run_ui.py --camera           # 同上的简写：一条命令看「虚拟相机」（机身 + 背屏固件字库菜单 + 肩屏）
 python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件字库菜单 + 顶面肩屏状态
 ```
 
@@ -107,6 +108,7 @@ python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件
 | `--fwmenu` | 屏幕源换成 `FirmwareMenuSource`：一页 6 行菜单 | B2 档；两个 B2 开关同时给时 `--fwmenu` 优先 |
 | `--body` | 窗口上方显示机身外壳（`k3ii/ui/body.py`，49 图元） | 背屏会镜像屏幕图；顶面肩屏是**宿主绘制**的状态文本 |
 | `--theme dark\|studio` | 机身主题（配合 `--body`） | 工具栏还有「主题」按钮可运行时切换 |
+| `--camera` | 等价于 `--body --fwmenu` | 键盘：KEY90/91 上下、S1 进子页、S2 返回（键语义是推测） |
 
 窗口 = 屏幕画布 + 6 个虚拟按键（AF / S1 / S2 / KEY8F / KEY90 / KEY91）+ 状态栏。
 
