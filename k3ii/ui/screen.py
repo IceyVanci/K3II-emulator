@@ -192,7 +192,13 @@ def _make_drawer(machine, stride, size=0x40000):
 
 # ---- B2：固件字库菜单源（键可改变选中项 -> 重画）---------------------
 class FirmwareMenuSource(FirmwareTextSource):
-    """屏幕内容 = 一页菜单，像素由固件 draw_string 画，选中项用反显。"""
+    """屏幕内容 = 一页菜单，像素由固件 draw_string 画，选中项用反显。
+
+    键语义的诚实边界（不要读成"已验证的真机行为"）：
+      * KEY90/KEY91 = 上/下移选中项，这个映射是**推测**：真机矩阵采样在 C-Core 段跑不到，
+        未验证（见 docs v12.0 §3.1 R05）；
+      * S1 = 进入子页、S2 = 返回上级，这是**界面行为**，不等于真机按键功能。
+    """
 
     def __init__(self, session, png_path, model=None, drawer_factory=None,
                  stride=None):
@@ -227,18 +233,41 @@ class FirmwareMenuSource(FirmwareTextSource):
                      "selected": self.model.selected,
                      "choice": self.model.choose(),
                      "note": LABEL_MENU})
+        # 只有页面栈才有路径/深度；普通 MenuModel 不硬编成一层，免得伪造层级。
+        path_text = getattr(self.model, "path_text", None)
+        if callable(path_text):
+            info["path"] = path_text()
+            info["depth"] = getattr(self.model, "depth", 1)
         return {"kind": KIND_IMAGE, "path": str(self.png_path),
                 "size": (self.stride, 48 * len(rows)), "info": info,
                 "note": LABEL_MENU}
 
-    # ---- 交互（语义未解，暂按上/下映射；见 docs v12.0 §3.1 R05）--------
+    # ---- 交互 --------------------------------------------------------
+    # ⚠ 上下键的语义是**推测**：真机矩阵采样在 C-Core 段跑不到，未验证
+    # （见 docs v12.0 §3.1 R05，也见 fwmenu.KEY_SEMANTICS_NOTE）。
+    # 进入/返回（S1/S2）是**界面行为**，不等于真机上的按键功能。
     KEYMAP = {"KEY90": -1, "KEY91": +1}
+    ENTER_KEY = "S1"        # 界面上"进入子页"，不是真机键位定义
+    BACK_KEY = "S2"         # 界面上"返回上级"，不是真机键位定义
 
     def handle_key(self, name):
-        "返回 True 表示这次按键改动了页面（调用方应重画）。"
+        """返回 True 表示这次按键改动了页面（调用方应重画）。
+
+        上下键的语义是推测；S1/S2 是界面行为。模型若是普通 MenuModel（没有页面栈），
+        S1/S2 一律返回 False —— 不假装能进一个不存在的子页。
+        """
         delta = self.KEYMAP.get(name)
-        if delta is None:
-            return False
-        self.keys += 1
-        self.model.move(delta)
-        return True
+        if delta is not None:
+            self.keys += 1
+            self.model.move(delta)
+            return True
+        if name in (self.ENTER_KEY, self.BACK_KEY):
+            action = "enter" if name == self.ENTER_KEY else "back"
+            handler = getattr(self.model, action, None)
+            if handler is None:
+                return False
+            if not handler():
+                return False
+            self.keys += 1
+            return True
+        return False

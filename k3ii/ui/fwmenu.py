@@ -11,6 +11,13 @@
 就是宿主触发固件绘图核心 —— 本模块把这条路做成一个可用页面，并如实标注为「固件字库渲染 · 宿主触发（非自然调度）」。
 
 页面模型是纯数据 + 纯函数，因此可以脱离模拟器单测（见 tests/test_ui_fwmenu.py）。
+
+页面栈（二级菜单）与按键语义的诚实边界：
+  * `MenuStack` 只描述**界面行为**（进入子页、返回上级、面包屑），不是模拟器的一部分；
+  * 子页里的条目照样**只能来自固件文本库**（FIRMWARE_STRING_SOURCES），但**层级是演示**：
+    真机菜单树未解，这里不冒充相机的菜单结构；
+  * 上下键（KEY90/KEY91）映射是**推测**：真机矩阵采样在 C-Core 段跑不到，未验证
+    （见 docs v12.0 §3.1 R05）；S1/S2 的进入/返回只是界面行为，不等于真机上的按键功能。
 """
 
 MENU_STRIDE = 384          # 16 字符格 × 24 px
@@ -43,6 +50,23 @@ DEFAULT_ITEMS = ("SHARPNESS", "SATURATION", "CONTRAST", "Brightness")
 
 LABEL_MENU = "固件字库渲染 · 排版与触发由宿主（非自然调度）"
 
+# ---- 页面栈（二级菜单）与面包屑 ---------------------------------------
+# 标题行只有 16 个字符格（MENU_STRIDE // 24），所以二级页的路径必须压进 16 格；
+# 完整路径另存在 path_text() 里，标题行显示折叠形式（见 MenuStack.breadcrumb）。
+BREADCRUMB_CELLS = MENU_STRIDE // 24        # 16
+BREADCRUMB_SEP = " > "
+BREADCRUMB_FOLD = ".."                      # 上层被折叠时的标记（当前页永远保留）
+
+# 子页条目同样**只用固件文本库里的真实字符串**（见 FIRMWARE_STRING_SOURCES 与测试）；
+# 但层级/顺序是演示用的，不代表真机菜单树 —— 真机菜单结构未解，这里不冒充。
+SUBMENU_ITEMS = {
+    "SHARPNESS": ("Brightness", "CONTRAST", "CANCEL"),
+}
+
+# 上下键语义是**推测**（真机矩阵采样在 C-Core 段跑不到，未验证）；
+# 写成一个常量是为了让测试能钉住这句话，避免文档/代码里被悄悄改成"已验证"。
+KEY_SEMANTICS_NOTE = "上下键语义是推测（真机矩阵采样在 C-Core 段跑不到，未验证）"
+
 
 class MenuModel:
     """一页菜单的状态：标题、条目、选中项。纯数据，不碰模拟器。"""
@@ -65,12 +89,15 @@ class MenuModel:
         return self.items[self.selected]
 
     # ---- 视图 ----------------------------------------------------
-    def page(self, hint=None):
+    def page(self, hint=None, title=None):
         """排成 [(文本, 前景色, 背景色, 是否选中)]，供渲染器逐行画。
 
         选中项用"反显"（白底黑字）—— 就是固件自己画出来的高亮，不是宿主另画的矩形。
+        title 用来覆盖标题行：二级页要显示面包屑（"..> SHARPNESS"），
+        省略时仍显示本页自己的标题。
         """
-        rows = [(self.title, COLOR_CYAN, COLOR_BLACK, False)]
+        rows = [(self.title if title is None else str(title),
+                 COLOR_CYAN, COLOR_BLACK, False)]
         for i, item in enumerate(self.items):
             sel = (i == self.selected)
             rows.append((item, COLOR_BLACK if sel else COLOR_GREY,
@@ -78,6 +105,138 @@ class MenuModel:
         if hint:
             rows.append((hint, COLOR_ORANGE, COLOR_BLACK, False))
         return rows
+
+
+class MenuPage(MenuModel):
+    """带子页的一页菜单：children 是 {条目文本: 子页}。
+
+    为什么用条目文本而不是下标做键：条目本身就是固件文本库里的字符串，
+    用文本当键时"这一项有没有子页"在数据里一眼可见，也不会因为重排条目而错位。
+    """
+
+    def __init__(self, title=DEFAULT_TITLE, items=None, selected=0, children=None):
+        super().__init__(title=title, items=items, selected=selected)
+        self.children = {str(k): v for k, v in (children or {}).items()}
+        for name in self.children:
+            if name not in self.items:
+                raise ValueError("子页 %r 不在本页条目里" % name)
+
+    def child(self):
+        "当前选中项的子页；没有就返回 None（不在别处猜子页）。"
+        return self.children.get(self.choose())
+
+    def has_child(self):
+        return self.child() is not None
+
+
+class MenuStack:
+    """页面栈：进入子页 / 返回上级 / 面包屑。纯数据，不碰模拟器。
+
+    返回语义（这是**界面行为**，不等于真机按键功能）：
+      * enter()：当前项有子页就进入并返回 True，没有就原地不动返回 False；
+      * back()：在子页就回上级并返回 True，在根页原地不动返回 False（不抛异常）。
+    每一页各自保存自己的选中项：返回上级时不会把上级的选中项冲掉。
+    """
+
+    def __init__(self, root=None):
+        self.pages = [root if root is not None else MenuPage()]
+
+    # ---- 栈本身 --------------------------------------------------
+    @property
+    def depth(self):
+        return len(self.pages)
+
+    def current(self):
+        return self.pages[-1]
+
+    def push(self, page):
+        if page is None:
+            raise ValueError("子页不能为空")
+        self.pages.append(page)
+        return True
+
+    def pop(self):
+        "返回上级（等价于 back，名字对齐栈的习惯叫法）。"
+        return self.back()
+
+    # ---- 代理到当前页：渲染器和屏幕源只认 MenuModel 的接口 --------
+    @property
+    def title(self):
+        return self.current().title
+
+    @property
+    def items(self):
+        return self.current().items
+
+    @property
+    def selected(self):
+        return self.current().selected
+
+    def move(self, delta):
+        return self.current().move(delta)
+
+    def choose(self):
+        return self.current().choose()
+
+    def page(self, hint=None):
+        "当前页的行；标题行换成面包屑（限制在 16 个字符格内）。"
+        return self.current().page(hint=hint, title=self.breadcrumb())
+
+    # ---- 路径 ----------------------------------------------------
+    def path(self):
+        return tuple(p.title for p in self.pages)
+
+    def path_text(self):
+        "完整路径（可能超过 16 格，只用于日志 / 信息栏 / 测试）。"
+        return BREADCRUMB_SEP.join(self.path())
+
+    def breadcrumb(self, max_chars=BREADCRUMB_CELLS):
+        """压进 max_chars 个字符格的路径。
+
+        为什么优先保住当前页：用户最需要知道"我在哪一页"，上层可以用 ".." 一笔带过。
+        例："DISPLAY > SHARPNESS"（20 格）→ "..> SHARPNESS"（13 格）。
+        """
+        limit = int(max_chars)
+        if limit <= 0:
+            return ""
+        full = self.path_text()
+        if len(full) <= limit:
+            return full
+        deepest = self.path()[-1]
+        room = limit - len(BREADCRUMB_FOLD) - len(BREADCRUMB_SEP)
+        if room > 0 and len(deepest) <= room:
+            return BREADCRUMB_FOLD + BREADCRUMB_SEP + deepest
+        keep = max(0, limit - len(BREADCRUMB_FOLD))
+        tail = deepest[-keep:] if keep else ""
+        return (BREADCRUMB_FOLD + tail)[:limit]
+
+    # ---- 进入 / 返回 ---------------------------------------------
+    def enter(self):
+        "进入当前项的子页；没有子页就原地不动返回 False。"
+        get_child = getattr(self.current(), "child", None)
+        if get_child is None:
+            return False
+        child = get_child()
+        if child is None:
+            return False
+        return self.push(child)
+
+    def back(self):
+        "返回上级；已在根页就原地不动返回 False（不抛异常）。"
+        if len(self.pages) <= 1:
+            return False
+        self.pages.pop()
+        return True
+
+
+def default_stack():
+    """演示用的两级菜单栈：根页 DISPLAY，SHARPNESS 下再挂一页。
+
+    条目全部取自 FIRMWARE_STRING_SOURCES；但**层级是演示**，不是真机菜单树
+    （真机菜单结构未解，这里不冒充）。
+    """
+    pages = {name: MenuPage(name, items) for name, items in SUBMENU_ITEMS.items()}
+    return MenuStack(MenuPage(DEFAULT_TITLE, DEFAULT_ITEMS, children=pages))
 
 
 def page_height(lines=MENU_LINES):

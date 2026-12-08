@@ -6,8 +6,11 @@
 
 import pathlib
 
-from k3ii.ui.fwmenu import (DEFAULT_ITEMS, DEFAULT_TITLE, LABEL_MENU, MENU_LINES,
-                            MENU_STRIDE, MenuModel, render_page, truncate_to_width)
+from k3ii.ui.fwmenu import (BREADCRUMB_CELLS, BREADCRUMB_FOLD, DEFAULT_ITEMS,
+                            DEFAULT_TITLE, FIRMWARE_STRING_SOURCES, LABEL_MENU,
+                            MENU_LINES, MENU_STRIDE, SUBMENU_ITEMS, MenuModel,
+                            MenuPage, MenuStack, default_stack, render_page,
+                            truncate_to_width)
 from k3ii.ui.screen import FirmwareMenuSource
 
 
@@ -175,3 +178,205 @@ def test_default_items_fit_one_line():
 
     for item in DEFAULT_ITEMS:
         assert truncate_to_width(item) == item, "条目 %r 会被截断" % item
+
+# ---- 页面栈（二级菜单）------------------------------------------------
+def _walk_pages(page):
+    "递归遍历一页及其所有子页（纯测试用，不碰渲染）。"
+    yield page
+    for child in getattr(page, "children", {}).values():
+        for sub in _walk_pages(child):
+            yield sub
+
+
+def test_menu_page_child_lookup_by_item_text():
+    sub = MenuPage("SHARPNESS", ("CANCEL",))
+    page = MenuPage("DISPLAY", ("SHARPNESS", "SATURATION"),
+                    children={"SHARPNESS": sub})
+    assert page.has_child() is True and page.child() is sub
+    page.move(1)
+    assert page.has_child() is False, "SATURATION 没有子页"
+    assert page.child() is None, "没子页就返回 None，不猜"
+
+
+def test_menu_page_rejects_child_outside_items():
+    try:
+        MenuPage("DISPLAY", ("SHARPNESS",), children={"SATURATION": MenuPage("SAT")})
+    except ValueError as exc:
+        assert "不在本页条目里" in str(exc)
+    else:
+        raise AssertionError("子页的键必须是本页真实条目")
+
+
+def test_stack_starts_at_root():
+    stack = MenuStack()
+    assert stack.depth == 1
+    assert stack.current().title == DEFAULT_TITLE
+    assert stack.path() == (DEFAULT_TITLE,) and stack.path_text() == DEFAULT_TITLE
+
+
+def test_stack_push_pop_helpers():
+    stack = MenuStack()
+    stack.push(MenuPage("SUB", ("CANCEL",)))
+    assert stack.depth == 2 and stack.current().title == "SUB"
+    assert stack.pop() is True and stack.depth == 1
+    assert stack.pop() is False, "根页再 pop 不崩、也不变"
+
+
+def test_stack_enter_and_back_change_depth():
+    stack = default_stack()
+    assert stack.enter() is True, "SHARPNESS 有子页"
+    assert stack.depth == 2 and stack.current().title == "SHARPNESS"
+    assert stack.back() is True
+    assert stack.depth == 1 and stack.current().title == DEFAULT_TITLE
+
+
+def test_stack_enter_without_child_returns_false():
+    stack = MenuStack(MenuPage("DISPLAY", ("SATURATION",)))
+    assert stack.enter() is False
+    assert stack.depth == 1, "没子页不能凭空多一层"
+
+
+def test_stack_back_at_root_is_noop():
+    stack = default_stack()
+    stack.move(1)
+    before = stack.choose()
+    assert stack.back() is False
+    assert stack.depth == 1 and stack.choose() == before, "根页返回不动选中项"
+
+
+def test_stack_keeps_selection_per_page():
+    sub = MenuPage("SHARPNESS", ("CANCEL", "ENTER"))
+    root = MenuPage("DISPLAY", ("SHARPNESS", "SATURATION"),
+                    children={"SHARPNESS": sub})
+    stack = MenuStack(root)
+    assert stack.enter() is True
+    stack.move(1)
+    assert stack.choose() == "ENTER", "子页自己的选中项"
+    assert stack.back() is True
+    assert stack.selected == 0 and stack.choose() == "SHARPNESS", \
+        "返回上级后根页的选中项不被子页冲掉"
+
+
+# ---- 面包屑（标题行 16 格）--------------------------------------------
+def test_breadcrumb_fits_sixteen_cells():
+    stack = default_stack()
+    assert stack.breadcrumb() == "DISPLAY"
+    assert stack.enter() is True
+    crumb = stack.breadcrumb()
+    assert len(crumb) <= BREADCRUMB_CELLS, "标题行只有 16 格，不能画出去"
+    assert "SHARPNESS" in crumb, "当前页必须一眼看出来"
+    assert stack.path_text() == "DISPLAY > SHARPNESS", "完整路径保留给信息栏"
+
+
+def test_breadcrumb_short_path_keeps_separator():
+    stack = MenuStack(MenuPage("DISPLAY", ("SHARP",),
+                               children={"SHARP": MenuPage("SHARP", ("CANCEL",))}))
+    stack.enter()
+    assert stack.path_text() == "DISPLAY > SHARP"          # 15 格，装得下
+    assert stack.breadcrumb() == "DISPLAY > SHARP", "装得下就不折叠"
+
+
+def test_breadcrumb_folds_head_on_third_level():
+    deepest = MenuPage("Brightness", ("CANCEL",))
+    mid = MenuPage("SHARPNESS", ("Brightness",), children={"Brightness": deepest})
+    stack = MenuStack(MenuPage("DISPLAY", ("SHARPNESS",), children={"SHARPNESS": mid}))
+    stack.enter()
+    stack.enter()
+    assert stack.depth == 3
+    crumb = stack.breadcrumb()
+    assert len(crumb) <= BREADCRUMB_CELLS
+    assert crumb.startswith(BREADCRUMB_FOLD), "上层折叠成 .."
+    assert crumb.endswith("Brightness"), "当前页完整保留"
+
+
+def test_breadcrumb_truncates_overlong_deepest_title():
+    title = "X" * 40
+    stack = MenuStack(MenuPage("DISPLAY", (title,),
+                               children={title: MenuPage(title, ("CANCEL",))}))
+    stack.enter()
+    crumb = stack.breadcrumb()
+    assert len(crumb) <= BREADCRUMB_CELLS
+    assert crumb.startswith(BREADCRUMB_FOLD) and crumb.endswith("X" * 5)
+
+
+def test_stack_page_title_is_breadcrumb():
+    stack = default_stack()
+    assert stack.page(hint="TICK 1")[0][0] == "DISPLAY"
+    assert stack.enter() is True
+    rows = stack.page(hint="TICK 1")
+    assert rows[0][0] == stack.breadcrumb() and "SHARPNESS" in rows[0][0]
+    assert rows[0][1] == "cyan", "标题行仍是固件的青色"
+    assert rows[1][0] == SUBMENU_ITEMS["SHARPNESS"][0]
+
+
+# ---- 子页条目的出处（provenance）--------------------------------------
+def test_every_page_item_comes_from_firmware_string_table():
+    "子页条目同样只能用固件文本库里的真实字符串，并给出镜像地址。"
+    stack = default_stack()
+    seen = 0
+    for page in _walk_pages(stack.current()):
+        for item in page.items:
+            assert item in FIRMWARE_STRING_SOURCES, "条目 %r 没有出处" % item
+            addr = FIRMWARE_STRING_SOURCES[item]
+            assert addr.startswith("0x") and len(addr) == 10, addr
+            assert truncate_to_width(item) == item, "条目 %r 会被截断" % item
+            seen += 1
+    assert seen == len(DEFAULT_ITEMS) + len(SUBMENU_ITEMS["SHARPNESS"])
+
+
+# ---- 屏幕源：S1/S2 契约与渲染次数 --------------------------------------
+def _menu_source(tmp_path, model=None):
+    drawer = FakeDrawer()
+    src = FirmwareMenuSource(FakeSession(FakeMachine()), tmp_path / "m.png",
+                             model=model, drawer_factory=lambda m: drawer)
+    return src, drawer
+
+
+def test_menu_source_s1_enters_submenu_and_s2_returns(tmp_path):
+    stack = default_stack()
+    src, _drawer = _menu_source(tmp_path, stack)
+    assert src.handle_key("S1") is True, "S1 进入子页"
+    assert stack.depth == 2
+    r = src.capture()
+    assert r["info"]["depth"] == 2
+    assert r["info"]["path"] == "DISPLAY > SHARPNESS"
+    assert r["info"]["choice"] == SUBMENU_ITEMS["SHARPNESS"][0]
+    assert src.handle_key("S2") is True, "S2 返回上级"
+    assert stack.depth == 1
+    assert src.handle_key("S2") is False, "根页返回返回 False，不崩"
+    assert stack.depth == 1
+
+
+def test_menu_source_s1_without_submenu_returns_false(tmp_path):
+    src, _drawer = _menu_source(tmp_path)          # 默认是普通 MenuModel
+    assert src.handle_key("S1") is False
+    assert src.handle_key("S2") is False
+    assert src.keys == 0, "页面没变就不计按键"
+
+
+def test_menu_source_render_calls_follow_page_size(tmp_path):
+    stack = default_stack()
+    src, drawer = _menu_source(tmp_path, stack)
+    src.capture()
+    root_rows = 1 + len(DEFAULT_ITEMS) + 1        # 标题 + 条目 + 提示行
+    assert len(drawer.drawn) == root_rows
+    assert drawer.drawn[-1]["lines"] == root_rows
+    assert src.handle_key("S1") is True
+    src.capture()
+    sub_rows = 1 + len(SUBMENU_ITEMS["SHARPNESS"]) + 1
+    assert len(drawer.drawn) == root_rows + sub_rows, "换页后按新页行数重画"
+    assert drawer.drawn[-1]["lines"] == sub_rows
+    assert drawer.drawn[root_rows]["text"] == stack.breadcrumb(), \
+        "子页第一笔（标题行）画的是面包屑"
+
+
+def test_key_semantics_are_marked_as_inferred():
+    "上下键语义是推测，必须写在模块里，防止被当成已验证的真机行为。"
+    from k3ii.ui import fwmenu
+
+    assert "推测" in fwmenu.KEY_SEMANTICS_NOTE
+    assert "未验证" in fwmenu.KEY_SEMANTICS_NOTE
+    assert "推测" in fwmenu.__doc__ and "未验证" in fwmenu.__doc__
+    assert "推测" in FirmwareMenuSource.handle_key.__doc__
+
+
