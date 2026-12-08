@@ -12,11 +12,17 @@ delete），不引用任何 tkinter 的类。好处有三条：
 body.compose_parts 的输出），本层不做任何坐标换算，也不改图元。
 """
 
-from .body import ROLE_STYLE, theme_tokens
+from .body import PRESSED_STROKE_KEY, ROLE_STYLE, theme_tokens
 
 # 本层画出来的所有 item 都带这个 tag，重画时按 tag 清场，
 # 不会误删同一块画布上的其它内容（比如屏幕预览、状态提示）。
 BODY_TAG = "k3ii-body"
+
+# 按压反馈：描边加粗 1 像素 + 换成主题的按压高亮色（见 body.THEMES[...][PRESSED_STROKE_KEY]）。
+# 为什么固定只加 1：按压只有「按下 / 松开」两档状态，画法也就只该有两档；
+# 按得越久越粗是没有意义的假反馈。颜色不硬编码，是为了让 studio 主题下
+# （浅色机身）能用深红、dark 主题下用近白，各自保持可辨。
+PRESSED_WIDTH_STEP = 1
 
 
 def _tokens(theme):
@@ -66,12 +72,30 @@ def _colors(part, tokens):
     return fill, stroke
 
 
+def _pressed_style(part, tokens, stroke, width):
+    """已按下的图元换成高亮描边并加粗一档；没按下就原样返回 (stroke, width)。
+
+    颜色只从主题 token 取：几何层给出「按下了」这个事实（part["pressed"]），
+    具体亮成什么颜色是主题的事，这一层不硬编码任何色值。
+    主题里缺这个 token（调用方自造了半套 token dict）时退回 accent 描边，
+    总比画得和松开时一模一样强；连 accent 都没有就干脆不改，
+    宁可没有反馈也不能抛异常把整块机身画崩。
+    """
+    if not part.get("pressed"):
+        return stroke, width
+    pressed = tokens.get(PRESSED_STROKE_KEY) or tokens.get("accent_stroke")
+    if not pressed:
+        return stroke, width
+    return pressed, width + PRESSED_WIDTH_STEP
+
+
 def _draw_part(canvas, part, tokens, font, width, tags):
     """画一个图元，返回 Tk 给的 item id。"""
     kind = part.get("kind")
     fill, stroke = _colors(part, tokens)
     fill = fill or ""
     stroke = stroke or ""
+    stroke, width = _pressed_style(part, tokens, stroke, width)
     rect = part.get("rect")
 
     if kind == "rect":
@@ -108,6 +132,10 @@ def draw_body(canvas, parts, theme="dark", clear=True, font=None, width=1, tags=
     clear=True（默认）会先按 BODY_TAG 清掉上一次的机身——窗口重排 / 换主题时
     直接重画即可，不用自己管理 item 生命周期。
     font 只影响文字图元，None 表示用 Tk 默认字体。
+
+    带 pressed=True 的图元（body.pressed_parts 的产物）会用主题里的按压色描边、
+    并比其它图元粗 PRESSED_WIDTH_STEP 像素；描边为 None 的文字图元没有边可加粗，
+    所以只保留原样文字色（文字的「按下」由几何下沉本身表达）。
     """
     tokens = _tokens(theme)
     base_tags = tuple(tags) + (BODY_TAG,)

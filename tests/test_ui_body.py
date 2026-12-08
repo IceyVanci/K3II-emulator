@@ -7,6 +7,8 @@
 """
 
 import ast
+import copy
+import math
 import pathlib
 
 import pytest
@@ -389,3 +391,243 @@ def test_draw_body_rejects_unknown_kind():
             "fill": "#ffffff", "stroke": None}]
     with pytest.raises(ValueError):
         draw_body(_FakeCanvas(), bad, "dark", clear=False)
+
+# ---- 按压状态 ------------------------------------------------------
+# 按压是纯几何 + 一个状态标记：几何层只负责「沉下去多少」和「标记它被按下了」，
+# 具体怎么变亮由 body_canvas 按主题 token 决定。下面的断言都针对这两件事本身。
+
+def _scaled(face="back", size=200, theme="dark"):
+    return body.scale_parts(_parts(face, theme), (0, 0, size, size))
+
+
+def test_pressed_parts_does_not_mutate_input():
+    src = _scaled("back")
+    before = copy.deepcopy(src)                 # 深拷贝快照：逐字段比较才叫「没改」
+    out = body.pressed_parts(src, "back.ok")
+    assert src == before                        # 入参一个字段都不许变
+    assert out is not src                       # 返回的是新列表
+    assert [id(a) for a in out] != [id(b) for b in src]   # 连 dict 也不共享
+    assert "pressed" not in _part(src, "back.ok")
+
+
+def test_pressed_parts_only_moves_target_part():
+    src = _scaled("back")
+    out = body.pressed_parts(src, "back.ok", depth=3)
+    assert [p["id"] for p in out] == [p["id"] for p in src]   # 顺序不变
+    for a, b in zip(src, out):
+        if a["id"] == "back.ok":
+            assert a != b                       # 目标图元必须变了
+        else:
+            assert a == b                       # 其余图元逐字段完全一致
+
+
+def test_pressed_parts_shifts_geometry_down_by_depth():
+    src = _scaled("back")
+    ox, oy, ow, oh = _part(src, "back.ok")["rect"]
+    x, y, w, h = _part(body.pressed_parts(src, "back.ok", depth=4), "back.ok")["rect"]
+    assert (x, y, w, h) == (ox, oy + 4, ow, oh)     # 只动 y，宽高不变（不是压扁）
+
+    # points 类图元同样整体下移，x 坐标一点不动
+    top = _scaled("top")
+    src_pts = _part(top, "top.outline")["points"]
+    new_pts = _part(body.pressed_parts(top, "top.outline", depth=2),
+                    "top.outline")["points"]
+    assert new_pts == tuple((px, py + 2) for px, py in src_pts)
+
+    # 默认下沉量就是 body.PRESSED_DEPTH = 1.5
+    assert body.PRESSED_DEPTH == 1.5
+    default = _part(body.pressed_parts(src, "back.ok"), "back.ok")
+    assert default["rect"][1] == oy + 1.5
+
+
+def test_pressed_parts_marks_pressed_flag_on_target_only():
+    out = body.pressed_parts(_parts("back"), "back.menu")
+    assert [p["id"] for p in out if p.get("pressed")] == ["back.menu"]
+    assert _part(out, "back.menu")["pressed"] is True
+    # 未被按下的图元不应该凭空多出 pressed 键（否则「是否按下」就说不清了）
+    assert all("pressed" not in p for p in out if p["id"] != "back.menu")
+
+
+def test_pressed_parts_unknown_id_returns_unchanged():
+    src = _parts("front")
+    before = copy.deepcopy(src)
+    out = body.pressed_parts(src, "front.no_such_part")
+    assert out == before                        # 原样返回，不抛异常
+    assert not any(p.get("pressed") for p in out)
+    assert body.pressed_parts([], "whatever") == []
+
+
+def test_pressed_parts_keeps_theme_colors_and_radius():
+    src = _parts("back", "studio")
+    out = body.pressed_parts(src, "back.card_door", depth=2)
+    a, b = _part(src, "back.card_door"), _part(out, "back.card_door")
+    for key in ("kind", "role", "face", "fill", "stroke", "radius", "hittable"):
+        assert b[key] == a[key], key            # 按压不改配色，只改几何
+
+
+# ---- 拨盘刻度旋转 --------------------------------------------------
+# 用 0 / 90 / 180 度三档手算验证：y 轴向下，所以正 ticks 在屏幕上顺时针。
+
+def _top_part(pid):
+    return _part(_parts("top"), pid)
+
+
+def test_rotate_marks_zero_ticks_is_identity():
+    dial = _top_part("top.mode_dial")
+    marks = body.dial_marks("top.mode_dial", 8)
+    same = body.rotate_marks(dial, marks, 0)
+    assert len(same) == len(marks)
+    for got, want in zip(same, marks):
+        assert got[0] == pytest.approx(want[0], abs=1e-12)
+        assert got[1] == pytest.approx(want[1], abs=1e-12)
+
+
+def test_rotate_marks_quarter_and_half_turn():
+    # top.mode_dial rect = (0.795, 0.575, 0.100, 0.135)，中心可手算成 (0.845, 0.6425)
+    dial = _top_part("top.mode_dial")
+    assert body.part_center(dial) == pytest.approx((0.845, 0.6425))
+    east = [(0.845 + 0.03, 0.6425)]             # 中心正右方 0.03 处的一个刻度
+    quarter = body.rotate_marks(dial, east, 6)  # 6 格 * 15° = 90°
+    half = body.rotate_marks(dial, east, 12)    # 12 格 * 15° = 180°
+    assert quarter[0] == pytest.approx((0.845, 0.6425 + 0.03), abs=1e-9)
+    assert half[0] == pytest.approx((0.845 - 0.03, 0.6425), abs=1e-9)
+    # 45° 这一档顺带固定旋转公式的方向（顺时针 = x 增大 y 增大）
+    diag = body.rotate_marks(dial, east, 3)[0]
+    assert diag == pytest.approx((0.845 + 0.03 * math.cos(math.pi / 4),
+                                  0.6425 + 0.03 * math.sin(math.pi / 4)), abs=1e-9)
+
+
+def test_rotate_marks_negative_ticks_goes_counter_clockwise():
+    dial = _top_part("top.mode_dial")
+    out = body.rotate_marks(dial, [(0.845 + 0.03, 0.6425)], -6)
+    assert out[0] == pytest.approx((0.845, 0.6425 - 0.03), abs=1e-9)
+
+
+def test_rotate_marks_clamps_into_unit_square():
+    dial = _top_part("top.mode_dial")
+    marks = [(-0.5, -0.5), (1.8, 0.5), (0.5, 3.0)]
+    out = body.rotate_marks(dial, marks, 3)
+    assert len(out) == len(marks)
+    for x, y in out:
+        assert 0.0 <= x <= 1.0, (x, y)
+        assert 0.0 <= y <= 1.0, (x, y)
+
+
+def test_rotate_marks_empty_and_single_point():
+    dial = _top_part("top.mode_dial")
+    assert body.rotate_marks(dial, [], 3) == []          # 空刻度不是错误
+    one = body.dial_marks("top.mode_dial", 1)
+    out = body.rotate_marks(dial, one, 1)                # 单点退化也不许崩
+    assert len(out) == 1
+    assert out[0] != one[0]                             # 15° 确实转了点东西
+
+
+def test_rotate_marks_does_not_mutate_input_marks():
+    dial = _top_part("top.mode_dial")
+    marks = body.dial_marks("top.mode_dial", 8)
+    before = [tuple(m) for m in marks]
+    body.rotate_marks(dial, marks, 5)
+    assert [tuple(m) for m in marks] == before
+
+
+# ---- 拨盘刻度生成 --------------------------------------------------
+
+def test_dial_marks_count_and_uniform_spacing():
+    marks = body.dial_marks("top.mode_dial", 8)
+    assert len(marks) == 8
+    cx, cy = body.part_center(_top_part("top.mode_dial"))
+    radii = [math.hypot(x - cx, y - cy) for x, y in marks]
+    assert max(radii) - min(radii) < 1e-12               # 全落在同一个刻度圈上
+    chords = []
+    for i in range(len(marks)):
+        x0, y0 = marks[i]
+        x1, y1 = marks[(i + 1) % len(marks)]
+        chords.append(math.hypot(x1 - x0, y1 - y0))
+    assert max(chords) - min(chords) < 1e-12             # 相邻弦长相等 = 均匀
+    for x, y in marks:
+        assert 0.0 <= x <= 1.0 and 0.0 <= y <= 1.0
+
+
+def test_dial_marks_count_variants_and_errors():
+    assert body.DIAL_MARK_COUNT == 8
+    assert len(body.dial_marks("top.mode_dial")) == 8    # 默认个数
+    assert len(body.dial_marks("top.mode_dial", 1)) == 1
+    assert len(body.dial_marks("top.mode_dial", 12)) == 12
+    first = body.dial_marks("top.mode_dial", 1)[0]
+    cx, cy = body.part_center(_top_part("top.mode_dial"))
+    assert first[0] == pytest.approx(cx, abs=1e-12)      # 第一个刻度在 12 点方向
+    assert first[1] < cy
+    with pytest.raises(ValueError):
+        body.dial_marks("top.no_such_dial", 8)           # 未知拨盘
+    with pytest.raises(ValueError):
+        body.dial_marks("top.mode_dial", 0)              # 数量必须 >= 1
+
+
+# ---- 渲染按压态 ----------------------------------------------------
+
+def _by_id(canvas):
+    """把假画布的调用按图元 id 索引（draw_body 会把 id 作为最后一个 tag）。"""
+    out = {}
+    for kind, args, kwargs, _iid in canvas.creates():
+        out[kwargs["tags"][-1]] = (kind, args, kwargs)
+    return out
+
+
+def test_theme_defines_pressed_stroke_token():
+    assert "pressed_stroke" in body.THEME_KEYS
+    for name in body.theme_names():
+        tokens = body.theme_tokens(name)
+        assert tokens.get("pressed_stroke"), name
+        # 按压色必须和普通描边不同，否则「加亮」等于没做
+        assert tokens["pressed_stroke"] != tokens["body_stroke"], name
+        assert tokens["pressed_stroke"] != tokens["panel_stroke"], name
+
+
+def test_draw_body_pressed_part_uses_brighter_thicker_stroke():
+    parts = _scaled("back", size=240)
+    plain, hot = _FakeCanvas(), _FakeCanvas()
+    draw_body(plain, parts, "dark", clear=False)
+    draw_body(hot, body.pressed_parts(parts, "back.ok", depth=2), "dark", clear=False)
+
+    kind0, _args0, kw0 = _by_id(plain)["back.ok"]
+    kind1, _args1, kw1 = _by_id(hot)["back.ok"]
+    pressed = body.theme_tokens("dark")["pressed_stroke"]
+    # back.ok 是 roundrect（圆角用平滑多边形近似，见 body_canvas._rounded_polygon），
+    # 按下只该改描边颜色和线宽，图元类型不能变。
+    assert kind0 == kind1 == "create_polygon"
+    assert kw1["outline"] == pressed                     # 取自主题 token，不是硬编码
+    assert kw1["outline"] != kw0["outline"]
+    assert kw1["width"] == kw0["width"] + 1              # 只加粗一档
+    assert kw1["width"] == 2                             # 默认 width=1 -> 按下 2
+
+
+def test_draw_body_pressed_leaves_other_items_alone():
+    parts = _scaled("back", size=240)
+    plain, hot = _FakeCanvas(), _FakeCanvas()
+    draw_body(plain, parts, "dark", clear=False)
+    draw_body(hot, body.pressed_parts(parts, "back.ok", depth=2), "dark", clear=False)
+    a, b = _by_id(plain), _by_id(hot)
+    assert set(a) == set(b)
+    for pid in ("back.outline", "back.dpad", "back.lcd", "back.menu"):
+        assert a[pid] == b[pid], pid                     # 没按下的图元画法完全不变
+
+
+def test_draw_body_pressed_with_custom_theme_dict():
+    bare = [{"id": "x.rect", "kind": "rect", "role": "accent", "hittable": True,
+             "rect": (10, 10, 20, 20), "pressed": True}]
+    canvas = _FakeCanvas()
+    draw_body(canvas, bare, "studio", clear=False)
+    kwargs = canvas.creates()[0][2]
+    assert kwargs["outline"] == body.theme_tokens("studio")["pressed_stroke"]
+    assert kwargs["width"] == 2
+
+
+def test_draw_body_unpressed_part_keeps_plain_stroke():
+    bare = [{"id": "x.rect", "kind": "rect", "role": "accent", "hittable": True,
+             "rect": (10, 10, 20, 20)}]
+    canvas = _FakeCanvas()
+    draw_body(canvas, bare, "studio", clear=False)
+    kwargs = canvas.creates()[0][2]
+    assert kwargs["outline"] == body.theme_tokens("studio")["accent_stroke"]
+    assert kwargs["width"] == 1
+

@@ -12,7 +12,7 @@
 > 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动，`--screen` 走旁路出帧，`--bringup` 走「固件自己的 API 上电 -> 上传 -> 出帧」，需检查点）。
 > 3. 改任何东西之后跑四项检查（应当全部通过）：
 >    & $PY -u _analysis/check_all.py --fast        # 约 30 秒
->    & $PY -m pytest tests -q                     # 301 项
+>    & $PY -m pytest tests -q                     # 320 项
 >
 > **当前状态（2026-12-05）**
 >
@@ -108,7 +108,7 @@ python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件
 | `--screen-scale N` | 抓帧渲染倍率，默认 `2` | 只对默认源生效；`--fwtext`/`--fwmenu` 走固件像素，不受影响 |
 | `--fwtext` | 屏幕源换成 `FirmwareTextSource`：固件字库画状态三行 | B2 档；必须标注「固件字库渲染 · 宿主触发（非自然调度）」 |
 | `--fwmenu` | 屏幕源换成 `FirmwareMenuSource`：一页 6 行菜单 | B2 档；两个 B2 开关同时给时 `--fwmenu` 优先 |
-| `--body` | 窗口上方显示机身外壳（`k3ii/ui/body.py`，49 图元） | 背屏会镜像屏幕图；顶面肩屏是**宿主绘制**的状态文本 |
+| `--body` | 窗口上方显示机身外壳（`k3ii/ui/body.py`，49 图元） | 背屏**和取景器**都会镜像屏幕图；点机身按钮有 130 ms 按下反馈；顶面肩屏是**宿主绘制**的状态文本 |
 | `--theme dark\|studio` | 机身主题（配合 `--body`） | 工具栏还有「主题」按钮可运行时切换 |
 | `--camera` | 等价于 `--body --fwmenu` | 键盘：KEY90/91 上下、S1 进子页、S2 返回（键语义是推测） |
 | `--auto` | 自动刷新（默认 1.5 s 一次，每拍推进 100k 条），工具栏「自动」也可切换 | 只对廉价源生效；TICK 会真的往上走（一页渲染 1.3 s，见推进记录 §37） |
@@ -117,7 +117,8 @@ python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件
 ![虚拟相机示意图](docs/images/k3ii-virtual-camera-preview.png)
 
 > **上图是"合成示意图"，不是窗口截图**：机身是矢量示意（`k3ii/ui/body.py`）、
-> 背屏是**固件字库渲染**的菜单页（`draw_string` + 字库 + 调色板）、顶面肩屏是**宿主绘制**的状态文本。
+> 背屏（以及取景器窗口）里是**固件字库渲染**的菜单页（`draw_string` + 字库 + 调色板）、
+> 顶面肩屏是**宿主绘制**的状态文本；点机身按钮会触发它映射到的固件按键（`k3ii/ui/keymap.py`）。
 > 真正的窗口请运行 `python run_ui.py --camera` 看。
 
 窗口 = 机身画布（可选）+ 屏幕画布 + 6 个虚拟按键（AF / S1 / S2 / KEY8F / KEY90 / KEY91）+ 状态栏。

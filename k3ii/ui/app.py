@@ -51,6 +51,7 @@ class TkApp:
         # 自动刷新：只对「廉价源」可用（固件字库渲染 0.2 s 量级；bring-up 一帧要几秒，不能自动重复）
         self._auto_ms = int(auto_refresh_ms or 0)
         self._auto_busy = False
+        self._press_job = None          # 机身按压动画的 after 句柄
         self.body_box = None if body_box is None else (int(body_box[0]), int(body_box[1]))
         self.body_theme = body_theme
         self._body_parts = []
@@ -149,30 +150,76 @@ class TkApp:
                                          tags=("k3ii-shoulder",))
         return True
 
-    def _mirror_into_body(self, photo):
-        """把屏幕图放进机壳的背面 LCD 里（缩放用 Tk 整数 subsample，绝不插值）。
+    # 机壳上「要显示屏幕图」的两个位置（C2-2：背屏 + 取景器窗口）
+    MIRROR_TARGETS = (("back.lcd", "k3ii-screen"), ("back.eyecup", "k3ii-evf"))
 
-        机壳层是装饰层：这里只做「把已经画好的屏幕图摆到镜头后背」这一件事，
-        不改动屏幕图本身，也不参与任何模拟。
+    def _find_part(self, part_id):
+        for part in self._body_parts:
+            if part["id"] == part_id:
+                return part
+        return None
+
+    def _mirror_into_body(self, photo):
+        """把屏幕图摆到机壳上：背屏（`back.lcd`）+ 取景器窗口（`back.eyecup`）。
+
+        缩放一律用 Tk 整数 `subsample`，绝不插值（插值会伪造不是固件画出来的像素）。
+        机壳层是装饰层：这里只做「把已经画好的屏幕图摆上去」，不改图、不参与模拟。
+        返回实际放上去的位置个数。
         """
         if self.body_canvas is None or not self._body_parts:
+            return 0
+        placed = 0
+        self._body_photos = getattr(self, "_body_photos", {})
+        for part_id, tag in self.MIRROR_TARGETS:
+            part = self._find_part(part_id)
+            if part is None:
+                continue
+            rx, ry, rw, rh = part["rect"]
+            k = subsample_factor(int(photo.width()), int(photo.height()),
+                                 int(rw), int(rh))
+            img = photo.subsample(k) if k > 1 else photo
+            self._body_photos[tag] = img      # 保持引用，否则 Tk 会回收
+            self.body_canvas.delete(tag)
+            self.body_canvas.create_image(rx + rw / 2.0, ry + rh / 2.0,
+                                          image=img, tags=(tag,))
+            placed += 1
+        return placed
+
+    def _flash_pressed(self, part_id):
+        """机身按钮的按下反馈：几何下沉 1.5 px + 描边加粗，130 ms 后自动恢复。
+
+        纯视觉、纯几何（`body.pressed_parts` 返回新列表，不改 self._body_parts）；
+        屏幕图与肩屏用的是各自 tag，`draw_body` 只清自己的 tag，所以它们不会被抹掉。
+        """
+        from .body import pressed_parts
+        from .body_canvas import draw_body
+
+        if self.body_canvas is None or not self._body_parts:
             return False
-        lcd = None
-        for part in self._body_parts:
-            if part["id"] == "back.lcd":
-                lcd = part
-                break
-        if lcd is None:
+        try:
+            draw_body(self.body_canvas, pressed_parts(self._body_parts, part_id),
+                      theme=self.body_theme)
+        except Exception:
             return False
-        rx, ry, rw, rh = lcd["rect"]
-        k = subsample_factor(int(photo.width()), int(photo.height()),
-                             int(rw), int(rh))
-        img = photo.subsample(k) if k > 1 else photo
-        self._body_photo = img          # 保持引用，否则 Tk 回收
-        cx, cy = rx + rw / 2.0, ry + rh / 2.0
-        self.body_canvas.delete("k3ii-screen")
-        self.body_canvas.create_image(cx, cy, image=img, tags=("k3ii-screen",))
+        if self._press_job is not None:
+            try:
+                self.root.after_cancel(self._press_job)
+            except Exception:
+                pass
+        self._press_job = self.root.after(130, self._restore_pressed)
         return True
+
+    def _restore_pressed(self):
+        "按下反馈结束：把机身按原几何重画。"
+        self._press_job = None
+        if self._closed or self.body_canvas is None:
+            return
+        from .body_canvas import draw_body
+
+        try:
+            draw_body(self.body_canvas, self._body_parts, theme=self.body_theme)
+        except Exception:
+            pass
 
     def cycle_theme(self):
         "工具栏「主题」按钮：在 BODY_THEMES 里轮换。"
@@ -196,6 +243,7 @@ class TkApp:
         if not part:
             self._set_status("机身点击：空白处（机壳层是界面示意，不是硬件事实）")
             return
+        self._flash_pressed(part)          # 先给按下反馈，再说它映射到哪个键
         key = key_for_body_part(part)
         if key is None:
             self._set_status("机身点击：%s（%s）" % (part, describe(part)), sticky=1.5)
