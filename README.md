@@ -12,7 +12,7 @@
 > 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动，`--screen` 走旁路出帧，`--bringup` 走「固件自己的 API 上电 -> 上传 -> 出帧」，需检查点）。
 > 3. 改任何东西之后跑四项检查（应当全部通过）：
 >    & $PY -u _analysis/check_all.py --fast        # 约 30 秒
->    & $PY -m pytest tests -q                     # 281 项
+>    & $PY -m pytest tests -q                     # 299 项
 >
 > **当前状态（2026-12-05）**
 >

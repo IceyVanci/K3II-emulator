@@ -14,7 +14,7 @@
 
 | 项 | 结果 |
 |---|---|
-| `pytest tests -q` | **281 项全过** |
+| `pytest tests -q` | **299 项全过** |
 | `check_all.py --fast` | 四项检查全绿（约 30 秒） |
 | `run_demo.py --fast / --screen / --bringup` | 退出码 **0 / 0 / 0** |
 | 无检查点时的降级 | `--bringup` 提示并返回 **3**；测试侧有 **9 处模块级 skip 条件**（含新增的显示上电回归），其余照常跑 |
@@ -56,7 +56,7 @@
 
 ### 4.1 维护态的判据（守住「绿」）
 
-1. `pytest tests -q` 保持 281 项全过（无检查点时应只有 skip，不得有 fail）；
+1. `pytest tests -q` 保持 299 项全过（无检查点时应只有 skip，不得有 fail）；
 2. `check_all.py --fast` 四项全绿；
 3. `run_demo.py` 三种模式退出码为 0；`--bringup` 在没有检查点时返回 3 并给出提示；
 4. 冻结基线五项（3,539,094 条 / idle-wfi / `Root\r\n` / 设备写 1,247 / 未映射 0）不得漂移。
@@ -67,7 +67,7 @@
 |---|---|
 | 可执行 | `run_demo.py`（三模式）、`_analysis/make_checkpoint.py`、`_analysis/make_baseline.py` |
 | 库 | `k3ii/`（engine / bus / devices / board / host 探针：`display.py`、`display_bringup.py`、`keypad.py`） |
-| 测试 | `tests/` 40 个文件 281 项；`tests/test_run_profiles.py` 钉住冻结基线 |
+| 测试 | `tests/` 40 个文件 299 项；`tests/test_run_profiles.py` 钉住冻结基线 |
 | 文档 | `README.md`（含 §0 检查点）、`docs/PENTAX-K3II-技术报告-2026-12-08.md`、缺失项总表、自主推进记录、方向评估 v7/v8/v9/v10 |
 | 产物 | `_analysis/frame_bringup.png`（固件自己上传的一帧的可视化）、`_analysis/frame_natural.png` |
 

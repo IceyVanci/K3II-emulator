@@ -62,9 +62,11 @@ def main(argv=None):
 
     bridge = InputBridge(session)
     if args.fwmenu:
+        from k3ii.ui.fwmenu import default_stack
         from k3ii.ui.screen import FirmwareMenuSource
 
-        screen = FirmwareMenuSource(session, PNG)
+        # 二级菜单：KEY90/91 上下移动，S1 进入子页，S2 返回上级（键语义是推测，见 fwmenu 模块文档）
+        screen = FirmwareMenuSource(session, PNG, model=default_stack())
     elif args.fwtext:
         from k3ii.ui.screen import FirmwareTextSource
 
