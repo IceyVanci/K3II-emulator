@@ -12,7 +12,7 @@
 > 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动，`--screen` 走旁路出帧，`--bringup` 走「固件自己的 API 上电 -> 上传 -> 出帧」，需检查点）。
 > 3. 改任何东西之后跑四项检查（应当全部通过）：
 >    & $PY -u _analysis/check_all.py --fast        # 约 30 秒
->    & $PY -m pytest tests -q                     # 206 项
+>    & $PY -m pytest tests -q                     # 208 项
 >
 > **当前状态（2026-12-05）**
 >
@@ -74,6 +74,22 @@ python _analysis/make_checkpoint.py     # 严格模式跑到 1.14e9 条后保存
 > 与 GFX100S 的对比与「做虚拟界面」工作量估算：[对比与工作量](docs/PENTAX-K3II-与GFX对比及虚拟界面工作量-2026-12-08.md)。
 > 三阶段实施计划（A 虚拟界面 → B 固件自绘 → C 完整机身）：[实施计划 v11.0](docs/PENTAX-K3II-三阶段实施计划-v11.0-2026-12-09.md)。
 > （含验收证据、剩余问题的性质、四条维护判据与交付清单）。
+
+---
+
+## 0.5 虚拟界面（`run_ui.py`）
+
+```bash
+python run_ui.py                 # 有检查点：屏幕区显示**固件自己上传的一帧**
+python run_ui.py --cold          # 冷启动：只有状态面板（会明确标注「固件尚未绘制」）
+python run_ui.py --no-capture    # 打开窗口但不自动抓帧
+```
+
+窗口 = 屏幕画布 + 6 个虚拟按键（AF / S1 / S2 / KEY8F / KEY90 / KEY91）+ 状态栏。
+
+* 按键点击走**固件自己的折叠代码**（`0x0209C72x` 快路径），状态栏出现 `keys=dirty` 即表示已触发；
+* 抓帧前会自动用检查点恢复一次（约 1.4 s）—— 因为折叠会让调度器停摆，详见 [实施计划 v11.0](docs/PENTAX-K3II-三阶段实施计划-v11.0-2026-12-09.md) §8.4；
+* 代码：`k3ii/ui/`（`layout` 纯函数 / `session` 会话线程 / `input` 按键 / `screen` 屏幕源 / `app` 窗口）。
 
 ---
 

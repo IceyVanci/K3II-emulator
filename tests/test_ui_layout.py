@@ -75,3 +75,24 @@ def test_format_status_and_clamp():
     assert clamp(5, 0, 3) == 3 and clamp(-1, 0, 3) == 0
     with pytest.raises(ValueError):
         clamp(1, 5, 0)
+
+
+def test_subsample_factor():
+    from k3ii.ui.layout import subsample_factor
+    assert subsample_factor(100, 50, 640, 200) == 1        # 已经放得下
+    assert subsample_factor(8192, 256, 640, 200) == 13     # 8192/13 = 630 <= 640
+    k = subsample_factor(8192, 256, 640, 200)
+    assert 8192 // k <= 640 and 256 // k <= 200
+    assert subsample_factor(10, 10, 0, 0) == 1
+    with pytest.raises(ValueError):
+        subsample_factor(0, 10, 100, 100)
+
+
+def test_hit_test():
+    from k3ii.ui.layout import hit_test
+    rects = [(0, 0, 10, 10), (20, 0, 10, 10)]
+    assert hit_test(rects, 5, 5) == 0
+    assert hit_test(rects, 25, 5) == 1
+    assert hit_test(rects, 15, 5) is None      # 间隙
+    assert hit_test(rects, 10, 5) is None      # 右边界是开区间
+    assert hit_test([], 1, 1) is None

@@ -1,0 +1,229 @@
+# -*- coding: utf-8 -*-
+"""TkApp：一个窗口 = 屏幕画布 + 按键画布 + 状态栏（A5）。
+
+线程约定（和 session.py 一致）：
+  * Tk 主循环只在主线程；
+  * 任何要碰模拟器的动作（按键、抓帧、读状态）都走 `_submit` → 后台线程 → `root.after(0, ...)` 回主线程；
+  * 同一时刻只允许一个后台任务，避免命令在队列里堆积。
+
+按键画布用 layout.grid_rects 排布、hit_test 命中测试；屏幕画布用 layout.subsample_factor 做整数抽样。
+"""
+
+import queue
+import threading
+import tkinter as tk
+
+from .layout import fit_inside, format_status, grid_rects, hit_test, subsample_factor
+from .screen import KIND_IMAGE
+
+KEY_ORDER = ("AF", "S1", "S2", "KEY8F", "KEY90", "KEY91")
+DEFAULT_TITLE = "PENTAX K-3 II 固件模拟器 · 虚拟界面"
+
+
+class TkApp:
+    """最小可用虚拟界面：屏幕区 + 按键区 + 状态栏。"""
+
+    def __init__(self, session, bridge, screen, title=DEFAULT_TITLE,
+                 screen_box=(640, 200), key_box=(640, 96), poll_ms=400,
+                 background="#141414", auto_capture=True):
+        self.session = session
+        self.bridge = bridge
+        self.screen = screen
+        self.screen_box = (int(screen_box[0]), int(screen_box[1]))
+        self.key_box = (int(key_box[0]), int(key_box[1]))
+        self.poll_ms = int(poll_ms)
+        self._closed = False
+        self._photo = None
+        self._jobs = queue.Queue()
+        self._results = queue.Queue()
+        self._want_state = True
+        self._key_rects = []
+        self._status_text = "启动中…"
+
+        self.root = tk.Tk()
+        self.root.title(title)
+        self.root.configure(bg=background)
+        self.root.protocol("WM_DELETE_WINDOW", self.close)
+        self._build(background)
+        self._worker = threading.Thread(target=self._worker_loop, daemon=True,
+                                        name="k3ii-ui-worker")
+        self._worker.start()
+        self.root.after(30, self._drain)
+        self._tick()
+        if auto_capture:
+            self.capture()
+
+    # ---- 构建 ----------------------------------------------------
+    def _build(self, bg):
+        bar = tk.Frame(self.root, bg=bg)
+        bar.pack(fill="x", padx=8, pady=(8, 0))
+        tk.Button(bar, text="抓一帧", command=self.capture).pack(side="left")
+        tk.Button(bar, text="恢复", command=self.recover).pack(side="left", padx=(6, 0))
+        self.status = tk.Label(bar, text=self._status_text, anchor="w", fg="#cccccc", bg=bg)
+        self.status.pack(side="left", fill="x", expand=True, padx=(8, 0))
+
+        self.screen_canvas = tk.Canvas(self.root, width=self.screen_box[0],
+                                       height=self.screen_box[1], bg="#000000",
+                                       highlightthickness=1, highlightbackground="#333333")
+        self.screen_canvas.pack(padx=8, pady=(8, 0))
+        self._draw_screen_hint("固件尚未抓帧：点「抓一帧」")
+
+        self.key_canvas = tk.Canvas(self.root, width=self.key_box[0],
+                                    height=self.key_box[1], bg=bg,
+                                    highlightthickness=0)
+        self.key_canvas.pack(padx=8, pady=8)
+        self.key_canvas.bind("<Button-1>", self._on_key_click)
+        self._draw_keys()
+
+    def _draw_screen_hint(self, text):
+        c = self.screen_canvas
+        c.delete("all")
+        c.create_text(10, 10, anchor="nw", text=text, fill="#888888")
+
+    def _draw_keys(self):
+        c = self.key_canvas
+        c.delete("all")
+        area = (0, 0, self.key_box[0], self.key_box[1])
+        self._key_rects = grid_rects(len(KEY_ORDER), area, columns=len(KEY_ORDER), gap=6, pad=6)
+        for name, (x, y, w, h) in zip(KEY_ORDER, self._key_rects):
+            c.create_rectangle(x, y, x + w, y + h, fill="#262626", outline="#555555")
+            c.create_text(x + w // 2, y + h // 2, text=name, fill="#dddddd")
+
+    def _drain(self):
+        """主线程：把 worker 的结果取出来执行（每 30 ms 一次）。"""
+        while True:
+            try:
+                cb, res = self._results.get_nowait()
+            except queue.Empty:
+                break
+            try:
+                cb(res)
+            except Exception as exc:
+                self._set_status("界面回调出错：%s" % exc)
+        if not self._closed:
+            self.root.after(30, self._drain)
+
+    # ---- 状态栏 --------------------------------------------------
+    def _set_status(self, text):
+        self._status_text = text
+        if getattr(self, "status", None) is not None:
+            self.status.configure(text=text)
+
+    # ---- 异步：一个常驻 worker + 命令队列 ---------------------------
+    # 早先的版本「忙就丢弃」会在状态轮询与用户点击撞车时把点击丢掉（实测：
+    # 点「抓一帧」直接被状态轮询占住，界面永远显示『忙…』）。改成排队后，
+    # 用户动作不会丢，只是按顺序执行。
+    def _submit(self, fn, on_done):
+        if self._closed:
+            return
+        self._jobs.put((fn, on_done))
+
+    def _worker_loop(self):
+        while not self._closed:
+            try:
+                fn, on_done = self._jobs.get(timeout=0.2)
+            except queue.Empty:
+                if self._want_state:
+                    self._want_state = False
+                    fn, on_done = self.session.state, self._on_state
+                else:
+                    continue
+            if fn is None:
+                break
+            try:
+                res = fn()
+            except Exception as exc:          # 后台异常回主线程再显示
+                res = exc
+            # 绝不从工作线程碰 Tk：只把结果放进队列，由主线程的 _drain 取走执行。
+            # （早期版本在 worker 里调 root.after，实测整个界面卡在「启动中…」。）
+            self._results.put((on_done, res))
+
+    # ---- 动作 ----------------------------------------------------
+    def capture(self):
+        def work():
+            self.bridge.ensure_clean()
+            return self.screen.capture()
+        self._submit(work, self._on_capture)
+
+    def _on_capture(self, cap):
+        if isinstance(cap, Exception):
+            self._set_status("抓帧失败：%s" % cap)
+            return
+        c = self.screen_canvas
+        c.delete("all")
+        if cap.get("kind") == KIND_IMAGE:
+            path = cap.get("path")
+            size = cap.get("size") or (0, 0)
+            try:
+                img = tk.PhotoImage(file=path)
+                k = subsample_factor(max(1, int(size[0])), max(1, int(size[1])),
+                                     self.screen_box[0], self.screen_box[1])
+                if k > 1:
+                    img = img.subsample(k)
+                self._photo = img      # 保持引用，否则 Tk 会把图回收
+                c.create_image(0, 0, anchor="nw", image=img)
+                self._set_status("固件帧 %dx%d，整数抽样 1/%d" % (size[0], size[1], k))
+            except Exception as exc:
+                self._set_status("显示图片失败：%s" % exc)
+            return
+        for i, line in enumerate(cap.get("lines") or []):
+            c.create_text(10, 10 + i * 16, anchor="nw", text=line, fill="#e0e0e0")
+        first = (cap.get("lines") or [""])[0]
+        self._set_status("降级为状态面板：%s" % first[:60])
+
+    def recover(self):
+        self._submit(lambda: self.bridge.ensure_clean(),
+                     lambda res: self._set_status(
+                         "已恢复到干净状态" if isinstance(res, dict) and res.get("recovered")
+                         else "无需恢复"))
+
+    def _on_key_click(self, event):
+        idx = hit_test(self._key_rects, event.x, event.y)
+        if idx is None:
+            return
+        name = KEY_ORDER[idx]
+        self._submit(lambda: self.bridge.tap(name, 2), self._on_tap)
+
+    def _on_tap(self, res):
+        if isinstance(res, Exception):
+            self._set_status("按键失败：%s" % res)
+            return
+        self._set_status("按键 %s：按下位=%s 松开位=%s（已脏，抓帧前会自动恢复）"
+                        % (res.get("name"), res.get("down_bit"), res.get("up_bit")))
+
+    # ---- 状态轮询 ------------------------------------------------
+    def _tick(self):
+        if self._closed:
+            return
+        self._want_state = True
+        self.root.after(self.poll_ms, self._tick)
+
+    def _on_state(self, st):
+        if isinstance(st, Exception):
+            self._set_status("状态读取失败：%s" % st)
+            return
+        st = dict(st)
+        st["boot"] = self.session.boot_kind or "-"
+        st["keys"] = "dirty" if getattr(self.bridge, "dirty", False) else "clean"
+        self._set_status(format_status(st))
+
+    # ---- 生命周期 ------------------------------------------------
+    def run(self):
+        self.root.mainloop()
+
+    def close(self):
+        if self._closed:
+            return
+        self._closed = True
+        try:
+            self._jobs.put((None, None))
+        except Exception:
+            pass
+        try:
+            self.session.close()
+        except Exception:
+            pass
+        try:
+            self.root.destroy()
+        except Exception:
+            pass

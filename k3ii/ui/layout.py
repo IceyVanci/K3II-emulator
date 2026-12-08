@@ -87,3 +87,26 @@ def format_status(state, keys=None):
         v = state.get(k) if hasattr(state, "get") else None
         parts.append("%s=%s" % (k, "-" if v is None else v))
     return "  ".join(parts)
+
+
+def subsample_factor(src_w, src_h, box_w, box_h):
+    """返回最小的整数抽样因子 k（>=1），使 (src_w/k, src_h/k) 能放进 box。
+
+    用于 Tk 的 `PhotoImage.subsample(k)`：Tk 只能整数抽样，不能任意缩放。
+    """
+    if src_w <= 0 or src_h <= 0:
+        raise ValueError("源尺寸必须为正: %r x %r" % (src_w, src_h))
+    if box_w <= 0 or box_h <= 0:
+        return 1
+    k = 1
+    while (src_w // k > box_w or src_h // k > box_h) and k < max(src_w, src_h):
+        k += 1
+    return k
+
+
+def hit_test(rects, x, y):
+    """返回包含 (x, y) 的矩形下标；没有则 None（矩形为 (x, y, w, h)）。"""
+    for i, (rx, ry, rw, rh) in enumerate(rects):
+        if rx <= x < rx + rw and ry <= y < ry + rh:
+            return i
+    return None
