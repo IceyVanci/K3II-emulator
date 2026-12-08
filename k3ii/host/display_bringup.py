@@ -154,6 +154,12 @@ class DisplayBringup:
         if sp is not None:
             self.uc.reg_write(UC_ARM_REG_SP, sp)
         try:
+            # 清翻译块缓存：区间钩子在 TB 缓存命中后可能不再触发，直调会跑满预算
+            # （详见 k3ii/host/fwtext.py 同名注释与 _analysis/m16_slowwhy*.py）
+            try:
+                self.uc.ctl_flush_tb()
+            except Exception:
+                pass
             self.cpu.run(entry=fn, max_ins=self.cpu.ins + int(limit))
         except UcError:
             pass

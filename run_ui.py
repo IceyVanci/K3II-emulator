@@ -86,7 +86,7 @@ def main(argv=None):
     body_box = (640, 210) if args.body else None
     app = TkApp(session, bridge, screen, auto_capture=not args.no_capture,
                 body_box=body_box, body_theme=args.theme,
-                auto_refresh_ms=1200 if args.auto else 0)
+                auto_refresh_ms=800 if args.auto else 0)
     mode = "检查点模式"
     if args.body:
         mode += "＋机身外壳（%s 主题）" % args.theme

@@ -314,9 +314,9 @@ class TkApp:
             self._set_status("这个屏幕源较贵（固件 bring-up 一帧要几秒），不自动刷新；请手动「抓一帧」",
                              sticky=2.0)
             return False
-        self._auto_ms = 0 if self._auto_ms else 1500
-        self._set_status("自动刷新：%s（只重画，不推进时间；推进请点「抓一帧」）"
-                         % ("开（1.5 s）" if self._auto_ms else "关"), sticky=2.0)
+        self._auto_ms = 0 if self._auto_ms else 800
+        self._set_status("自动刷新：%s（每拍推进 100k 条再重画）"
+                         % ("开（0.8 s）" if self._auto_ms else "关"), sticky=2.0)
         return bool(self._auto_ms)
 
     def _auto_step(self):
@@ -330,10 +330,17 @@ class TkApp:
                 self._auto_busy = False
                 self._on_capture(cap)
 
-            # 注意：这里**故意不推进机器**。实测（_analysis/m16_auto_hypo.py）：
-            # 机器一旦 run() 过，脱离上下文的固件渲染调用会从 1.3 s 变成 11 s（原因未明，已记录）。
-            # 所以自动刷新只重画当前状态（按键/选中项变化能立刻上屏），时间推进交给「抓一帧」。
-            self._submit(self.screen.capture, done)
+            def work():
+                # 每次刷新推进一小段，让 tick 真的往前走（TICK 数字会变，界面才像在跑）。
+                # 之所以敢在这里跑机器：固件渲染的直调路径已修好——它现在会在返桩处正常停住
+                # （见 k3ii/host/fwtext.py 的 TB 刷新注释；实测每次渲染 0.21 s，不分先后）。
+                try:
+                    self.session.run(100_000)
+                except Exception:
+                    pass
+                return self.screen.capture()
+
+            self._submit(work, done)
         self.root.after(max(200, self._auto_ms), self._auto_step)
 
     def recover(self):

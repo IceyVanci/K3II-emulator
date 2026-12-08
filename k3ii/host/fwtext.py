@@ -109,8 +109,11 @@ class FirmwareText:
                 uc_.emu_stop()
 
         import unicorn
-        # 只挂返桩那一个地址（早期版本挂全指令，导致每次渲染 1.3 s 的 Python 回调开销）
-        hook = uc.hook_add(unicorn.UC_HOOK_CODE, on_code, None, stub, stub)
+        # 用**全指令钩子**而不是「只挂返桩地址」的区间钩子：
+        # 实测（_analysis/m16_slowwhy3.py）区间钩子在机器 run() 过之后不再触发，
+        # 于是函数回不到返桩、每次调用都跑满预算（3,000,000 条 = 慢 8 倍）。
+        # 全指令钩子在任何时候都能在返桩处停住。
+        hook = uc.hook_add(unicorn.UC_HOOK_CODE, on_code)
         # 直调期间必须隔离中断：实测（_analysis/m16_auto_cost.py）机器跑过一段之后，
         # 定时器 IRQ 会插进这次「脱离上下文的调用」，导致函数回不到返桩、每次渲染从 1.5 s 变成 19 s。
         # 只在这一瞬间关掉定时器并把 CPSR 摆成「SVC 模式 + 屏蔽 IRQ」，退出时全部还原。
@@ -122,6 +125,13 @@ class FirmwareText:
         self.cpu._due_irq = None
         self.cpu._wfi_resume = None
         uc.reg_write(UC_ARM_REG_CPSR, (cpsr0 & ~0x1F) | 0x13 | 0xC0)
+        # 关键：清一次翻译块缓存。实测（_analysis/m16_slowwhy*.py）「先画一次 → 机器再 run() 过 →
+        # 再画」时，返桩处的代码块已在 TB 缓存里，钩子不再触发，函数便跑满预算（3,000,000 条，慢 8 倍）。
+        # 清 TB 后钩子在返桩处必然生效（87,389 条 / 0.2 s）。
+        try:
+            uc.ctl_flush_tb()
+        except Exception:
+            pass
         uc.reg_write(UC_ARM_REG_LR, stub)
         uc.reg_write(UC_ARM_REG_R0, r0)
         uc.reg_write(UC_ARM_REG_R1, r1)
