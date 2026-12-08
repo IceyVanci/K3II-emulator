@@ -52,6 +52,7 @@ class TkApp:
         self._auto_ms = int(auto_refresh_ms or 0)
         self._auto_busy = False
         self._press_job = None          # 机身按压动画的 after 句柄
+        self._dial_ticks = 0            # 顶部模式拨盘的刻度偏移（纯装饰，见 _draw_dial）
         self.body_box = None if body_box is None else (int(body_box[0]), int(body_box[1]))
         self.body_theme = body_theme
         self._body_parts = []
@@ -109,6 +110,7 @@ class TkApp:
         self.body_canvas.pack(padx=8, pady=(8, 0))
         self.body_canvas.bind("<Button-1>", self._on_body_click)
         self.set_theme(self.body_theme)
+        self._draw_dial()
 
     def set_theme(self, name, redraw=True):
         "换主题：重算图元再重画（机壳是装饰层，切换不碰模拟器）。返回生效的主题名。"
@@ -125,6 +127,7 @@ class TkApp:
         if redraw:
             self.body_canvas.configure(bg=theme_tokens(name).get("canvas", "#111111"))
             draw_body(self.body_canvas, self._body_parts, theme=name)
+            self._draw_dial()
         return name
 
     def _draw_shoulder(self, state):
@@ -185,6 +188,71 @@ class TkApp:
             placed += 1
         return placed
 
+    # ---- 拨盘刻度（C2-2，纯装饰）----------------------------------
+    def _face_transform(self, face="top"):
+        """求出「面归一化坐标 -> 画布像素」的变换 (ox, oy, s)。
+
+        机壳图元在 body.py 里是**面归一化**（0..1）坐标，画布上是 scale_parts 之后的像素。
+        这里拿同一 id 的原始图元与缩放后图元反解出等比缩放 s 与原点，拨盘刻度就能摆正。
+        找不到可用参照时返回 None（宁可不画，也不乱画）。
+        """
+        from .body import body_parts
+
+        try:
+            raw = {p["id"]: p for p in body_parts(face, theme=self.body_theme)}
+        except Exception:
+            return None
+        for part in self._body_parts:
+            if part.get("face") != face or "rect" not in part:
+                continue
+            src = raw.get(part["id"])
+            if not src or "rect" not in src:
+                continue
+            rw = float(src["rect"][2])
+            if rw <= 0:
+                continue
+            s = float(part["rect"][2]) / rw
+            if s <= 0:
+                continue
+            return (part["rect"][0] - src["rect"][0] * s,
+                    part["rect"][1] - src["rect"][1] * s, s)
+        return None
+
+    def _draw_dial(self):
+        """在顶部模式拨盘上画刻度；`_dial_ticks` 变一次就转 15°。
+
+        **纯装饰**：刻度位置与旋转都来自 `body.dial_marks/rotate_marks`（纯几何、已单测），
+        不表示任何相机状态（真机拨盘位置本项目读不到）。
+        """
+        from .body import dial_marks, part_center, rotate_marks, theme_tokens
+
+        if self.body_canvas is None or not self._body_parts:
+            return 0
+        tr = self._face_transform("top")
+        if tr is None:
+            return 0
+        ox, oy, s = tr
+        try:
+            from .body import body_parts
+
+            raw = {p["id"]: p for p in body_parts("top", theme=self.body_theme)}
+            dial = raw["top.mode_dial"]
+            marks = dial_marks("top.mode_dial", 8)
+            if self._dial_ticks:
+                marks = rotate_marks(dial, marks, self._dial_ticks)
+        except Exception:
+            return 0
+        colour = theme_tokens(self.body_theme).get("accent_stroke", "#c8c8c8")
+        cx, cy = part_center(dial)
+        cx, cy = ox + cx * s, oy + cy * s
+        self.body_canvas.delete("k3ii-dial")
+        for mx, my in marks:
+            px, py = ox + mx * s, oy + my * s
+            ix, iy = cx + (px - cx) * 0.6, cy + (py - cy) * 0.6
+            self.body_canvas.create_line(px, py, ix, iy, fill=colour, width=2,
+                                        tags=("k3ii-dial",))
+        return len(marks)
+
     def _flash_pressed(self, part_id):
         """机身按钮的按下反馈：几何下沉 1.5 px + 描边加粗，130 ms 后自动恢复。
 
@@ -220,6 +288,7 @@ class TkApp:
             draw_body(self.body_canvas, self._body_parts, theme=self.body_theme)
         except Exception:
             pass
+        self._draw_dial()
 
     def cycle_theme(self):
         "工具栏「主题」按钮：在 BODY_THEMES 里轮换。"
@@ -412,9 +481,14 @@ class TkApp:
             return
         self._set_status("按键 %s：按下位=%s 松开位=%s（已脏，抓帧前会自动恢复）"
                          % (res.get("name"), res.get("down_bit"), res.get("up_bit")))
+        name = res.get("name")
+        if name in ("KEY90", "KEY91"):
+            # 上下键顺手带动顶部拨盘刻度（纯装饰），让「有反应」看得见
+            self._dial_ticks = (self._dial_ticks + (1 if name == "KEY91" else -1)) % 8
+            self._draw_dial()
         # 固件字库菜单：按键直接改变页面（B2 档的交互回路），不需要重开检查点
         handler = getattr(self.screen, "handle_key", None)
-        if handler is not None and handler(res.get("name")):
+        if handler is not None and handler(name):
             self.capture(clean=False)
 
     # ---- 状态轮询 ------------------------------------------------
