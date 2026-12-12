@@ -162,6 +162,10 @@ python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件
 > 顶面肩屏是**宿主绘制**的状态文本；点机身按钮会触发它映射到的固件按键（`k3ii/ui/keymap.py`）。
 > 真正的窗口请运行 `python run_ui.py --camera` 看。
 
+**五页菜单总览**（每页都是固件 `draw_string` 画的；文案全部来自固件文本库原文）：
+
+![五页固件原文菜单](docs/images/k3ii-fwmenu-5pages.png)
+
 **真窗口截图**（`EnumWindows` + `GetClientRect` + `ImageGrab`，不是合成；状态栏里
 `ticks=` 是宿主计数、`fw_tick=` 是固件自己数出来的字段 `0x403081E0`）：
 
