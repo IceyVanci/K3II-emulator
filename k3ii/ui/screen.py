@@ -42,9 +42,13 @@ def state_lines(state, note=NOT_DRAWN):
     st = state or {}
     lines = [note, ""]
     for key, label in (("boot", "启动方式"), ("ins", "指令数"), ("ticks", "定时器 tick"),
+                       ("fw_tick", "固件 tick"), ("key_byte5", "按键状态"),
                        ("stop", "停机原因"), ("devices", "设备数"), ("frames", "DPU 帧")):
         if key in st:
-            lines.append("%-10s %s" % (label, st.get(key)))
+            value = st.get(key)
+            if key == "key_byte5" and isinstance(value, int):
+                value = "0x%02X（全松 0xFF）" % value     # 固件折叠写出的按键位图
+            lines.append("%-10s %s" % (label, value))
     console = st.get("console") or ""
     if console:
         lines.append("%-10s %r" % ("控制台", console[:40]))
@@ -233,6 +237,9 @@ class FirmwareMenuSource(FirmwareTextSource):
         drawer = self._drawer
         st = describe(machine)
         st["boot"] = self.session.boot_kind
+        # 提示行仍用**宿主** tick（单调递增，能反映推进量）。
+        # 固件自己的 tick 字段（0x403081E0）基准不同（实测检查点态 5,740 vs 宿主 11,402），
+        # 所以只在状态面板与肩屏里并列显示，不在这一行混用 —— 见 k3ii/host/fwstate.py。
         hint = "TICK %s" % st.get("ticks", "-")
         buf, rows = render_page(drawer, self.model, hint=hint)
         self.png_path.parent.mkdir(parents=True, exist_ok=True)

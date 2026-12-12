@@ -20,6 +20,12 @@ def test_dirty_keys_visible():
     assert shoulder_lines({"ticks": 1, "frames": 0, "keys": "dirty"})[2] == "K DIRTY"
 
 
+def test_firmware_tick_field_wins_over_host_counter():
+    "R03：有固件 tick 字段（0x403081E0）时优先显示它；没有才退回宿主计数器。"
+    assert shoulder_lines({"ticks": 99, "fw_tick": 42})[0] == "T 42"
+    assert shoulder_lines({"ticks": 99})[0] == "T 99"
+
+
 def test_missing_state_degrades_to_dash():
     lines = shoulder_lines({})
     assert all("-" in ln for ln in lines)

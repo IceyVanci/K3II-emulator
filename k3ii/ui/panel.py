@@ -34,7 +34,9 @@ def shoulder_lines(state, max_lines=3, shot=None):
     """
     st = dict(state or {})
     n = max(1, min(3, int(max_lines)))
-    t = "T " + _short(st.get("ticks"))
+    # T = 固件的 tick **字段**（0x403081E0，由固件 IRQ 链递增）；没有就退回宿主计数器。
+    fw_tick = st.get("fw_tick")
+    t = "T " + _short(fw_tick if fw_tick is not None else st.get("ticks"))
     f = "F " + _short(st.get("frames") if st.get("frames") is not None else "-")
     k = "K " + _short("DIRTY" if st.get("keys") == "dirty"
                       else ("CLEAN" if st.get("keys") else "-"))

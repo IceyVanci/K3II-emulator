@@ -50,7 +50,7 @@ def describe(machine):
             except Exception:
                 frames = None
             break
-    return {
+    st = {
         "ins": getattr(machine, "ins", None),
         "ticks": getattr(machine, "timer_ticks", None),
         "stop": getattr(machine, "_stop_reason", "") or "",
@@ -58,6 +58,13 @@ def describe(machine):
         "devices": len(devices),
         "frames": frames,
     }
+    # R03：把固件自己记的数也读出来（tick 字段 / 按键状态 byte5）。读不到就不放键。
+    try:
+        from ..host import fwstate
+        st.update(fwstate.describe_extra(machine))
+    except Exception:
+        pass
+    return st
 
 
 def load_checkpoint_machine(image_path=None, ckpt_path=None, resume_ins=200_000):
