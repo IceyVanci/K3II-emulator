@@ -137,3 +137,25 @@ def test_registration_api_has_exactly_eight_call_sites(img):
             sites.append(BASE + off)
     assert len(sites) == 8, sites
     assert 0x0213B8F8 in sites and 0x02143AEC in sites
+
+# ---- 8) 用 capstone 独立复核 E14（两条不同方法必须给同一个答案）--------
+@need_image
+def test_registration_sites_cross_checked_with_capstone(img, dis):
+    "手写 BL 解码（扫描器）与 capstone 反汇编，两种方法必须给出同一组调用点。"
+    from capstone import CS_ARCH_ARM, CS_MODE_ARM
+    lo, hi = 0x02130000, 0x02150000          # 8 个站点都在这 128 KB 内
+    cs = pytest.importorskip("capstone").Cs(CS_ARCH_ARM, CS_MODE_ARM)
+    cs.skipdata = True          # 遇到数据要跳过，否则线性反汇编会提前停下
+    text = img[lo - BASE: hi - BASE]
+    found = set()
+    for ins in cs.disasm(text, lo):
+        if ins.mnemonic == "bl":
+            try:
+                # capstone 的 bl 操作数可能是十进制也可能是 0x… 十六进制，统一按 0 前缀解析
+                target = int(ins.op_str.replace("#", "").strip(), 0)
+            except ValueError:
+                continue
+            if target == 0x02135628:
+                found.add(ins.address)
+    assert found == {0x0213B8F8, 0x02140B2C, 0x02140DEC, 0x02140E08,
+                     0x02141828, 0x02141894, 0x02143A48, 0x02143AEC}, sorted(found)
