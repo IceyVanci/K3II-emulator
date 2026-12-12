@@ -49,6 +49,9 @@
 | 9 | **R06** 帧缓存 | `k3ii/ui/frame_cache.py` | 换选中项 1517.6→478.6 ms（3.17×），像素逐字节一致 |
 | 10 | **R07** 事件消费结案 | `_analysis/m23_r07_*` | `memcpy(0x40080020, status, 13)`；静态无真引用、5M 条 0 读 |
 | 11 | **E1** 直调协议成文 | `docs/PENTAX-K3II-直调协议-2026-12-13.md` | 357 行；四组合实测（flush 是唯一修法） |
+| 12 | **P0 突破**：第二核按固件协议启动 | `_analysis/m24_core1boot_*` | 入口 `0x02000200`（**不用改 MIDR**）、600,000 条、16 KiB 拷贝字节全等 |
+| 13 | **P0 卡点定性**：缺 ITCM 代码 | `_analysis/m24_core1_lastpc.py` | 末 24 条 PC 在其 ITCM 零页；`0x00100000` 段镜像里 0 字节 |
+| 14 | **交付图**：真窗口截图 | `docs/images/k3ii-ui-window.png` | 661×578 客户区；`_analysis/m24_window_shot.py` 可重跑 |
 
 ---
 
@@ -74,6 +77,10 @@
 | **E29** | flush 是唯一修法 | 不 flush：区间/全指令钩子都跑满 3,000,000 条；有 flush 都 10,219 条 | `直接协议.md §3` |
 | **E30** | 第二核启动协议 | MIDR `part 0xC09` 自判 → 等 `0xC0001FFC==0xA55A5AA5` → `0x02000434: ldr r0,=0x02020100` | `m23_core1_report.md` |
 | **E31** | 镜像无启动开关 | 全镜像 SEV/**WFE 各 0 条**、无 SCU/RVBAR/复位控制器写、设备写里无"代码地址" | `m23_core1_report.md` |
+| **E32** | 第二核按协议**跑通** | 入口 `0x02000200`、预算 600,000 条跑满、零 uc-error、717 次 SVC、16 KiB 拷贝（`0x020CC000→0x40000000`）**字节全等**、`0x020214FC` 后再跑 283,527 条 | `m24_core1boot_run.py` |
+| **E33** | 可达执行里**没有**服务登记 | 真实 420,915 条：注册 API 0 次、桩填充 0 次、服务表写 0 次 | `m24_core1_services.py` |
+| **E34** | 卡点 = 它自己的 ITCM 是空的 | 最后 24 条 PC 停在 `0x001027F4…0x00102854`（`0x00100000` 段在镜像里 **0 字节**）；SP=`0x40032E7C` | `m24_core1_lastpc.py` |
+| **E35** | `0x00300000–0x00400000` 是 4 MB RAM | 真正把该区当指针用的 `ldr` 只有 **8** 个，且全在区顶附近（`0x003FFFC0`/`0x003FFD40`…）⇒ 栈/缓冲；**无写者** | `m24_who_writes_0038.py` |
 
 ---
 
@@ -90,6 +97,9 @@
 | DPU 捕获 | 4,608/4,608 字（100%） |
 | 服务表 | 120 槽 / 4 真登记 / 8 静态调用点 |
 | 文案目录 | 63 条 / 回读 63 一致 |
+| **第二核（按协议）** | 600,000 条 / 零 uc-error / 717 次 SVC / 16 KiB 拷贝**字节全等** / 到 `0x020214FC` 后再跑 283,527 条 |
+| 第二核续跑 | 420,915 条；注册 API **0** 次、服务表写 **0** 次；末 pc 在其 ITCM 零页 |
+| 事件消费 | `0x40080020` 在 5,000,000 条内读 **0** 次 |
 
 ---
 
@@ -116,6 +126,9 @@ python run_demo.py --fast|--screen|--bringup
 | 事件消费（E24/E25） | `py _analysis/m23_r07_readers.py` | 5M 条内读 0 次 |
 | 帧缓存效果（E28） | `py _analysis/m23_cache_bench.py` | 1517.6 → 478.6 ms |
 | 第二核协议（E30/E31） | `py _analysis/m24_core1boot_run.py` | 600,000 条、16 KiB 拷贝字节全等 |
+| 第二核有没有登记服务（E33） | `py _analysis/m24_core1_services.py` | 420,915 条、注册调用 0 次 |
+| 第二核卡在哪（E34） | `py _analysis/m24_core1_lastpc.py` | 末 24 条 PC 在 `0x001027F4…` |
+| 0x0038 区是什么（E35） | `py _analysis/m24_who_writes_0038.py` | 8 个指针站点、0 个写者 |
 | 真窗口截图 | `py _analysis/m24_window_shot.py` | `docs/images/k3ii-ui-window.png` |
 
 ---
