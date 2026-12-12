@@ -62,9 +62,16 @@ def _selfcheck(session):
         path = cap.get("path") or ""
         exists = bool(path) and os.path.exists(path)
         good = (kind == "image" and exists) or kind == "text"
+        # 诚实边界：每个屏幕源都必须在窗口里常驻一行标注（caption），空着就算不过
+        caption = (getattr(source, "caption", "") or "").strip()
+        if not caption:
+            print("  [FAIL] %-22s 缺少界面标注（caption 为空）" % name)
+            good = False
         ok = ok and good
         print("  [%s] %-22s %5.2fs kind=%-5s size=%-12s %s"
               % ("OK" if good else "FAIL", name, dt, kind, size, note))
+        if caption:
+            print("         界面标注：%s" % caption)
     print("自检标注：背屏=%r；肩屏=%r" % (LABEL_FW_TEXT, "肩屏：宿主绘制（非固件像素）"))
     print("自检结果：%s" % ("全部通过" if ok else "有失败项"))
     return ok
