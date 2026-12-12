@@ -136,3 +136,49 @@ def test_checkpoint_loader_reports_missing_files(tmp_path):
         sess.load_checkpoint_machine(tmp_path / "no.bin", tmp_path / "no.k3s")
     with pytest.raises(SessionError):
         sess.load_cold_machine(tmp_path / "no.bin")
+
+
+# ---- R03：describe() 必须把固件字段带出来（假内存，不需要模拟器）----
+class _FakeMu:
+    def __init__(self, tick=1234, byte5=0xEF):
+        self.tick = int(tick)
+        self.byte5 = int(byte5)
+        self.reads = []
+
+    def mem_read(self, addr, size):
+        from k3ii.host import fwstate as F
+        self.reads.append((addr, size))
+        if addr == F.TICK_FIELD:
+            return self.tick.to_bytes(4, "little")[:size]
+        if addr == F.KEY_STATUS:
+            return bytes([0] * 5 + [self.byte5] + [0] * 7)[:size]
+        raise RuntimeError("unmapped")
+
+
+class FwMachine(FakeMachine):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.mu = _FakeMu()
+
+
+def test_describe_includes_firmware_tick_and_key_byte():
+    from k3ii.ui.session import describe
+    st = describe(FwMachine())
+    assert st["fw_tick"] == 1234
+    assert st["key_byte5"] == 0xEF
+    assert st["ticks"] == 3, "宿主计数仍然在"
+
+
+def test_describe_without_memory_omits_firmware_fields():
+    from k3ii.ui.session import describe
+    st = describe(FakeMachine())          # 没有 mu
+    assert "fw_tick" not in st and "key_byte5" not in st
+
+
+def test_boot_exposes_firmware_fields_to_ui():
+    s, m = make_session(FwMachine())
+    try:
+        st = s.boot("cold")
+    finally:
+        s.close()
+    assert st.get("fw_tick") == 1234 and st.get("key_byte5") == 0xEF
