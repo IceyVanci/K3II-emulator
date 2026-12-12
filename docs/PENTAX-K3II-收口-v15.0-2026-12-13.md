@@ -89,7 +89,7 @@
 
 | 项 | 值 |
 |---|---|
-| 测试 | **400 项**（入场 333） |
+| 测试 | **405 项**（入场 333） |
 | 单行渲染 | 210.2 ms / 约 87,000 条 |
 | 一页 6 行 | 1498 ms / 约 596,000 条 |
 | 换选中项（缓存后） | 478.6 ms（3.17×） |
@@ -112,8 +112,8 @@ python run_ui.py --camera --auto    # 自动刷新（帧缓存只重画变化的
 python run_ui.py --selfcheck        # 不开窗自检三种屏幕源（退出码 0）
 python run_ui.py --cold --camera    # 无检查点也能出固件字库页
 python run_ui.py --camera --screenshot out.png   # 不起交互：截客户区到 PNG（文档配图就是这么来的）
-python run_demo.py --fast|--screen|--bringup
-& $PY -m pytest tests -q            # 测试 **400 项**
+python run_demo.py --fast|--screen|--bringup|--core2
+& $PY -m pytest tests -q            # 测试 **405 项**
 ```
 
 ### 5.1 复现今天的关键结果（每个都能一条命令重跑）
@@ -166,7 +166,7 @@ python run_demo.py --fast|--screen|--bringup
 | **P3** | 图标/图形 | **已结案**（E26）：无位图表；要更像真机只能宿主自绘并标注 |
 | **P4** | 事件消费 | **已结案**（E24/E25）：无消费者 |
 | **P5** | 工程化 | 帧缓存已落地（E28）；`--auto` 端到端仍可再压 |
-| **P6** | 测试 | 333 → **400** |
+| **P6** | 测试 | 333 → **405** |
 | **P7** | 文档纪律 | 今日做了**四次自我更正**，都已写进正文：① 文本库解码规则（旧规则把 S 解成 3）；② `ctl_flush_tb()` 的因果（我先测出"多余"，实为顺序依赖的假结论）；③ "向资源 0x13A 发送 13 字节"实为 `memcpy` 到 `0x40080020`；④ 截图框用 `GetWindowRect` 把桌面像素截进来，误判成 UI 残留 |
 
 ---

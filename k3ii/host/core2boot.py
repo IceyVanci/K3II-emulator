@@ -1,0 +1,159 @@
+# -*- coding: utf-8 -*-
+"""第二核（C-Core）**按固件自己的协议**启动 —— 可复用的一份（2026-12-13 实测版）。
+
+【为什么入口是 0x02000200 而不是 0x02020100】
+    固件的复位向量会自己判身份：
+        0x02000200  写 0xC0001FFC = 0xFFFFFFFF -> 读 MIDR -> 与 part 0xC090（Cortex-A9）比较
+        不相等（"我不是 A9"）-> 0x02000420 自旋等 0xC0001FFC == 0xA55A5AA5
+        -> 0x02000434  ldr r0,=0x02020100 ; bx r0   -> 第二核主体
+    Unicorn 默认核 MIDR = 0x412FC0F1（part 0xC0F），天然不命中 0xC090 ⇒ **不需要改 MIDR**。
+    （详见 _analysis/m24_core1boot_report.md 与 m23_core1_report.md）
+
+【唯一需要"按硬件语义建模"的地方】
+    第二核复位第一条指令会把交班字写成 0xFFFFFFFF，所以必须等它自旋到第 2 圈，
+    再把 A9 写下的 0xA55A5AA5 投进 0xC0001FFC（共享 SRAM 的跨核可见性）。值是**从宿主内存读出来的**，
+    不是常量。控制组（不投递）会一直自旋。
+
+【跑到哪 / 缺口在哪】
+    10 项初始化表（0x020D524C）会把 ROM 内容装进低 ITCM / ITCM / 0x01000000 代码 SRAM / DRAM，实测全通；
+    已知缺口是 ITCM 开头 0x00100000-0x001027FF（10 KB）—— 没有任何表项覆盖，却有 100+ 函数指针指向它，
+    一旦调用到就执行零字节。这是当前唯一还开着的口子。
+"""
+
+import collections
+
+import unicorn
+from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE
+from unicorn.arm_const import UC_ARM_REG_PC
+
+from ..engine import secondcore as SC2
+
+ENTRY = 0x02000200          # 复位向量（**不是** 0x02020100）
+HANDOFF = 0xC0001FFC
+SPIN_LD = 0x02000424        # 自旋循环头：ldr r1,[0xC0001FFC]
+MILESTONES = (
+    (0x02000208, "复位第一条动作：0xC0001FFC <- 0xFFFFFFFF"),
+    (0x02000228, "bne：判定「我不是 Cortex-A9」"),
+    (0x02000424, "自旋循环头（等交班字）"),
+    (0x02000434, "见到交班字 -> ldr r0,=0x02020100"),
+    (0x02020100, "第二核主体入口"),
+    (0x0202025C, "p15 c9 c1：设 TCM 基址"),
+    (0x02020FF8, "16 KiB 拷贝开始（0x020CC000 -> 0x40000000）"),
+    (0x02021014, "16 KiB 拷贝结束"),
+    (0x020214FC, "C 启动继续（目标里程碑）"),
+)
+COPY_SRC, COPY_DST, COPY_BYTES = 0x020CC000, 0x40000000, 0x4000
+
+
+def _u32(mu, addr):
+    try:
+        return int.from_bytes(bytes(mu.mem_read(addr, 4)), "little")
+    except Exception:
+        return None
+
+
+def host_handoff(host_cpu, max_ins=700_000, magic=0xA55A5AA5):
+    """取 A9 写下的交班字。
+
+    三种情况都要能处理（run_demo 里宿主可能已经跑到稳态了）：
+      1. 内存里已经是 magic -> 直接返回；
+      2. 还没到 -> 挂写钩子、从**当前 PC** 继续跑（不能再从复位向量重跑）；
+      3. 跑完仍没有 -> None。
+    """
+    cur = _u32(host_cpu.mu, HANDOFF)
+    if cur == magic:
+        return cur
+    got = {}
+
+    def on_w(uc, access, address, size, value, user):
+        if address <= HANDOFF < address + size and value:
+            got["value"] = value & 0xFFFFFFFF
+
+    h = host_cpu.mu.hook_add(UC_HOOK_MEM_WRITE, on_w)
+    try:
+        # 刚建好的机器从复位向量起跑；已经跑过的机器从当前 PC 续跑（不要重跑复位）。
+        if host_cpu.ins == 0:
+            entry, target = ENTRY, int(max_ins)
+        else:
+            entry, target = host_cpu.mu.reg_read(UC_ARM_REG_PC), host_cpu.ins + int(max_ins)
+        host_cpu.run(entry=entry, max_ins=target)
+    finally:
+        try:
+            host_cpu.mu.hook_del(h)
+        except Exception:
+            pass
+    return got.get("value") or _u32(host_cpu.mu, HANDOFF)
+
+
+def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2):
+    """按协议启动第二核，返回一份可打印/可断言的结果字典。"""
+    value = host_handoff(host_cpu)
+    if value is None:
+        return {"ok": False, "reason": "宿主没有写出交班字", "milestones": {}}
+
+    sc = SC2.SecondCore(host_cpu, entry=ENTRY, sp=0xC0008000, svc_entry="lr_pc")
+    uc = sc.uc
+    st = {"n": 0, "spin": 0, "delivered": False,
+          "ms": {}, "ms_order": [], "hot": collections.Counter()}
+
+    def on_code(u, address, size, user):
+        st["n"] += 1
+        st["hot"][address] += 1
+        if address == SPIN_LD:
+            st["spin"] += 1
+            if not st["delivered"] and st["spin"] >= deliver_iter:
+                u.mem_write(HANDOFF, value.to_bytes(4, "little"))
+                st["delivered"] = True
+        if address in dict(MILESTONES):
+            if address not in st["ms"]:
+                st["ms"][address] = st["n"]
+                st["ms_order"].append(address)
+
+    uc.hook_add(UC_HOOK_CODE, on_code)
+    sc.reset()
+    uc.reg_write(UC_ARM_REG_PC, ENTRY)
+    sc.pc = ENTRY
+    reason = "count"
+    while st["n"] < max_ins:
+        r = sc.run(max_ins=chunk, timeout_s=60.0)
+        if r["reason"] != "count":
+            reason = r["reason"]
+            break
+        if r["guard"]:
+            reason = "pc-guard"
+            break
+
+    src = bytes(uc.mem_read(COPY_SRC, COPY_BYTES))
+    dst = bytes(uc.mem_read(COPY_DST, COPY_BYTES))
+    return {
+        "ok": 0x020214FC in st["ms"],
+        "handoff": value,
+        "ins": st["n"],
+        "spin": st["spin"],
+        "delivered": st["delivered"],
+        "reason": reason,
+        "final_pc": uc.reg_read(UC_ARM_REG_PC) & 0xFFFFFFFF,
+        "svc": dict(sc.svc),
+        "skips": sc.skips,
+        "milestones": {a: st["ms"][a] for a in st["ms_order"]},
+        "copy_equal": src == dst,
+        "hot": st["hot"].most_common(6),
+    }
+
+
+def describe(result):
+    "把 boot() 的结果排成几行，供 run_demo 直接打印。"
+    lines = []
+    if not result.get("ok") and not result.get("milestones"):
+        lines.append("第二核：%s" % result.get("reason"))
+        return lines
+    lines.append("交班字 0x%08X（A9 写、第二核读）；自旋 %d 圈后投递=%s"
+                 % (result["handoff"], result["spin"], result["delivered"]))
+    for addr, name in MILESTONES:
+        if addr in result["milestones"]:
+            lines.append("  0x%08X  ins=%-9d %s" % (addr, result["milestones"][addr], name))
+    lines.append("共 %d 条；SVC=%r；跳过 %d；末 pc=0x%08X；停因 %r"
+                 % (result["ins"], result["svc"], result["skips"],
+                    result["final_pc"], result["reason"]))
+    lines.append("16 KiB 拷贝校验：%s" % ("整段字节相等" if result["copy_equal"] else "**不相等**"))
+    return lines

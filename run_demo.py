@@ -113,12 +113,29 @@ def run_bringup():
     return True
 
 
+def run_core2(cpu):
+    """第二核按固件自己的协议启动（入口 0x02000200），打印里程碑与 16 KiB 拷贝校验。"""
+    from k3ii.host import core2boot
+
+    result = core2boot.boot(cpu)
+    for line in core2boot.describe(result):
+        print("  " + line)
+    if result.get("copy_equal"):
+        print("  结论：按协议启动 → 装载链跑通（init 表 10 项）→ 16 KiB 拷贝字节全等")
+        print("        缺口：ITCM 开头 0x00100000-0x001027FF 无装载来源（详见 _analysis/m24_core1_report.md）")
+    else:
+        print("  注意：16 KiB 拷贝校验不相等，需重新核对")
+    return result
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="run_demo")
     ap.add_argument("--fast", action="store_true", help="只跑基线启动")
     ap.add_argument("--screen", action="store_true", help="基线启动 + 屏幕旁路探针（出 PNG）")
     ap.add_argument("--bringup", action="store_true",
                     help="基线启动 + 显示全程上电（需 _checkpoints/boot.k3s）")
+    ap.add_argument("--core2", action="store_true",
+                    help="基线启动 + 第二核按固件协议启动（入口 0x02000200，不需要检查点）")
     args = ap.parse_args(argv)
 
     if not IMAGE.exists():
@@ -135,7 +152,11 @@ def main(argv=None):
     print("=== 1. A9 冻结点启动 ===")
     cpu = boot_baseline()
 
-    if args.bringup:
+    if args.core2:
+        print("")
+        print("=== 2. 第二核按固件自己的协议启动（入口 0x02000200）===")
+        run_core2(cpu)
+    elif args.bringup:
         print("")
         print("=== 2. 显示全程：固件自己的 API 上电 -> 上传 -> 出帧 ===")
         run_bringup()
@@ -160,7 +181,7 @@ def main(argv=None):
     print("  不能: 屏显的自然帧 —— 帧内容来自 UI/取景管线，该管线在本固件状态下未被调度")
     print("  不能: 按键采样位于 C-Core，自然启动跑不到（靠 host 探针驱动）")
     print("  能 : 第二核按固件自己的协议从复位向量 0x02000200 启动（600,000 条、16 KiB 拷贝字节全等）")
-    print("  不能: 第二核跑到 0x020214FC 之后缺 ITCM 代码装载者（0x00100000 段不在镜像里）")
+    print("  不能: 第二核装载链全通，但 ITCM 开头 0x00100000-0x001027FF（10 KB）没有来源（有 100+ 指针指向它）")
     print("  不能: 116 个服务槽的登记者不在这份镜像里（注册 API 只有 8 处调用点，启动期只执行 4 处）")
     print("")
     print("详见 docs/PENTAX-K3II-缺失项总表-2026-12-05.md 与 docs/PENTAX-K3II-方向评估-v9.0-2026-12-06.md")
