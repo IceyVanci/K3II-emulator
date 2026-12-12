@@ -44,9 +44,9 @@
 >   直调前 `uc.ctl_flush_tb()` 后恢复正常；`bring_up` 全链 **0.41 s**。
 > * **门禁**：`pytest tests -q` **397 过 / 1 跳过**（共 398；2026-12-13：333 → 398，新增固件文本库回读校验 12、按键矩阵 23、固件状态字段 8、帧缓存 8、第二核协议 7、其它边界 3）、
 >   `check_all --fast` 四项全绿、`run_demo.py` 三模式退出码 0/0/0。
-> * **真窗口截图**：[k3ii-ui-window.png](docs/images/k3ii-ui-window.png)（646×617，用 EnumWindows+ImageGrab 真的截的窗口，
->   不是合成图；左右各裁 14 px，边缘仍有未查清的字符残影，已知问题、未修）。
->   合成示意图：[k3ii-virtual-camera-preview.png](docs/images/k3ii-virtual-camera-preview.png)
+> * **真窗口截图**：[k3ii-ui-window.png](docs/images/k3ii-ui-window.png)（**661×578，客户区**，用 EnumWindows + GetClientRect
+>   + ImageGrab 真的截的窗口，不是合成图）。合成示意图（机身示意 + 背屏 1:1）：
+>   [k3ii-virtual-camera-preview.png](docs/images/k3ii-virtual-camera-preview.png)
 > * 全部实测记录：[自主推进-2026-12-09](docs/PENTAX-K3II-自主推进-2026-12-09.md)；
 >   收口文档：[v13.0](docs/PENTAX-K3II-收口-v13.0-2026-12-09.md)。
 >

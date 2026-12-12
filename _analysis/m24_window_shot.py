@@ -1,62 +1,64 @@
 # -*- coding: utf-8 -*-
-"""真的截一张**模拟器窗口**（裁到窗口矩形），不是合成预览、也不是整屏。
+"""真的截一张**模拟器窗口客户区**（不含窗口边框/阴影/桌面）。
 
-先按标题找到窗口（EnumWindows + GetWindowRect），再 ImageGrab.grab(bbox) 裁图。
-找不到就如实失败 —— 这张图不许伪造。整屏原图截完立刻删（含桌面隐私）。
+修正（2026-12-13）：上一版用 GetWindowRect，它把窗口边框和阴影也算进去了，
+于是截图左右边缘混进了**桌面上的文字** —— 我一开始误以为是 UI 绘制残留。
+本版改用 GetClientRect + ClientToScreen，只截客户区。
 """
 import ctypes, ctypes.wintypes as wt, os, subprocess, sys, time
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "docs", "images", "k3ii-ui-window.png")
-TITLE_HINT = "PENTAX K-3 II"
+u = ctypes.windll.user32
+Proc = ctypes.WINFUNCTYPE(ctypes.c_bool, wt.HWND, wt.LPARAM)
 
-user32 = ctypes.windll.user32
-EnumWindows = user32.EnumWindows
-EnumWindowsProc = ctypes.WINFUNCTYPE(ctypes.c_bool, wt.HWND, wt.LPARAM)
-
-def find_window():
-    found = []
-    def cb(hwnd, lparam):
-        n = user32.GetWindowTextLengthW(hwnd)
+def find():
+    got = []
+    def cb(hwnd, lp):
+        n = u.GetWindowTextLengthW(hwnd)
         if n:
-            buf = ctypes.create_unicode_buffer(n + 1)
-            user32.GetWindowTextW(hwnd, buf, n + 1)
-            if TITLE_HINT in buf.value and user32.IsWindowVisible(hwnd):
-                rect = wt.RECT()
-                user32.GetWindowRect(hwnd, ctypes.byref(rect))
-                found.append((buf.value, hwnd, (rect.left, rect.top, rect.right, rect.bottom)))
+            b = ctypes.create_unicode_buffer(n + 1)
+            u.GetWindowTextW(hwnd, b, n + 1)
+            if "PENTAX K-3 II" in b.value and u.IsWindowVisible(hwnd):
+                got.append((b.value, hwnd))
         return True
-    EnumWindows(EnumWindowsProc(cb), 0)
-    return found
+    u.EnumWindows(Proc(cb), 0)
+    return got
 
-proc = subprocess.Popen([sys.executable, "-u", os.path.join(ROOT, "run_ui.py"), "--camera"],
-                        cwd=ROOT, env=dict(os.environ, UC_IGNORE_REG_BREAK="1"),
-                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+def client_box(hwnd):
+    rc = wt.RECT()
+    u.GetClientRect(hwnd, ctypes.byref(rc))
+    origin = wt.POINT(0, 0)
+    u.ClientToScreen(hwnd, ctypes.byref(origin))
+    return (origin.x, origin.y, origin.x + rc.right, origin.y + rc.bottom)
+
+p = subprocess.Popen([sys.executable, "-u", os.path.join(ROOT, "run_ui.py"), "--camera"],
+                     cwd=ROOT, env=dict(os.environ, UC_IGNORE_REG_BREAK="1"),
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
     win = None
     for _ in range(24):
         time.sleep(1.0)
-        cands = find_window()
-        if cands:
-            win = cands[0]
-            break
-    if win is None:
-        print("没找到窗口（可能还在启动）"); sys.exit(0)
-    title, hwnd, (l, t, r, b) = win
-    print("窗口：%r  rect=(%d,%d,%d,%d)  %dx%d" % (title, l, t, r, b, r - l, b - t))
+        c = find()
+        if c:
+            win = c[0]; break
+    if not win:
+        print("没找到窗口"); sys.exit(0)
+    title, hwnd = win
     try:
-        user32.SetForegroundWindow(hwnd)
+        u.SetForegroundWindow(hwnd)
     except Exception:
         pass
     time.sleep(1.5)
+    box = client_box(hwnd)
+    print("窗口 %r 客户区 (%d,%d)-(%d,%d)  %dx%d"
+          % (title, box[0], box[1], box[2], box[3], box[2] - box[0], box[3] - box[1]))
     from PIL import ImageGrab
-    shot = ImageGrab.grab(bbox=(l, t, r, b))
+    shot = ImageGrab.grab(bbox=box)
     shot.save(OUT)
-    print("已存 %s（%dx%d, %d 字节）" % (OUT, shot.size[0], shot.size[1], os.path.getsize(OUT)))
+    print("已存 %s（%dx%d，%d 字节）" % (OUT, shot.size[0], shot.size[1], os.path.getsize(OUT)))
 finally:
-    try:
-        proc.terminate(); proc.wait(timeout=10)
+    try: p.terminate(); p.wait(timeout=10)
     except Exception:
-        try: proc.kill()
+        try: p.kill()
         except Exception: pass
-    print("进程退出：", proc.returncode)
