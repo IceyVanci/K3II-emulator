@@ -225,6 +225,22 @@ class FirmwareMenuSource(FirmwareTextSource):
         self._factory = drawer_factory or (lambda machine: _make_drawer(
             machine, self.stride, size=0x80000))
         self.keys = 0
+        # R06 帧缓存：只重画变了的行（固件画一行 ~210 ms，见 k3ii/ui/frame_cache.py）。
+        from .fwmenu import palette as _fw_palette
+        from .frame_cache import PageFrameCache
+        self._frame = PageFrameCache(self.stride, palette=_fw_palette())
+        self.total_ms = 0.0
+
+    def _page_key(self):
+        "页身份：换页时缓存必须整体失效（行数/语义都可能变）。"
+        path_text = getattr(self.model, "path_text", None)
+        if callable(path_text):
+            try:
+                return path_text()
+            except Exception:
+                pass
+        return "%s|%d" % (getattr(self.model, "title", "?"),
+                          len(getattr(self.model, "items", ()) or ()))
 
     def _worker(self):
         from .fwmenu import LABEL_MENU, render_page
@@ -237,18 +253,28 @@ class FirmwareMenuSource(FirmwareTextSource):
         drawer = self._drawer
         st = describe(machine)
         st["boot"] = self.session.boot_kind
+        import time as _time
+        _t0 = _time.perf_counter()
         # 提示行仍用**宿主** tick（单调递增，能反映推进量）。
         # 固件自己的 tick 字段（0x403081E0）基准不同（实测检查点态 5,740 vs 宿主 11,402），
         # 所以只在状态面板与肩屏里并列显示，不在这一行混用 —— 见 k3ii/host/fwstate.py。
         hint = "TICK %s" % st.get("ticks", "-")
-        buf, rows = render_page(drawer, self.model, hint=hint)
+        rows = self.model.page(hint=hint)
+        buf, drawn, cached = self._frame.render(drawer, rows, page_key=self._page_key())
         self.png_path.parent.mkdir(parents=True, exist_ok=True)
         drawer.save_png(self.png_path, buf, lines=len(rows))
         self.captures += 1
         info = dict(st)
+        info["drawn_rows"] = drawn
+        info["cached_rows"] = cached
+        # R06：把这一帧的真实渲染耗时记下来（不缓存、不美化，只记录）
+        _ms = (_time.perf_counter() - _t0) * 1000.0
+        self.total_ms = getattr(self, "total_ms", 0.0) + _ms
         info.update({"renderer": "firmware/draw_string 0x0282AC54",
                      "selected": self.model.selected,
                      "choice": self.model.choose(),
+                     "render_ms": round(_ms, 1),
+                     "avg_ms": round(self.total_ms / max(1, self.captures + 1), 1),
                      "note": LABEL_MENU})
         self.last_info = info
         # 只有页面栈才有路径/深度；普通 MenuModel 不硬编成一层，免得伪造层级。

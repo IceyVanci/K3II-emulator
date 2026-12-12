@@ -1,0 +1,109 @@
+# -*- coding: utf-8 -*-
+"""页面帧缓存（k3ii/ui/frame_cache.py）的单测：用假渲染器，不需要模拟器。"""
+
+from k3ii.ui.frame_cache import PageFrameCache
+
+
+class FakeDrawer:
+    "每行像素 = 文本首字符重复填满，便于断言「哪一行被重画了」。"
+    PALETTE = {"white": 7, "black": 0, "grey": 10, "cyan": 6}
+
+    def __init__(self, stride=24, row_h=1):
+        self.stride = stride
+        self.row_h = row_h
+        self.calls = []
+
+    def draw(self, text, col, line, lines=1, color=7, bg=0, clear=True):
+        self.calls.append((text, col, line, lines, color, bg, clear))
+        # 填充字节同时取决于文本与配色 —— 这样"只换配色"也能被断言出来
+        base = (ord(text[0]) if text else 0) ^ ((int(color) << 4) | int(bg))
+        return bytes([base & 0xFF]) * (self.stride * self.row_h * 4)
+
+
+ROWS_A = [("Title", "cyan", "black", False), ("One", "black", "white", True),
+          ("Two", "grey", "black", False)]
+ROWS_B = [("Title", "cyan", "black", False), ("One", "grey", "black", False),
+          ("Two", "black", "white", True)]
+
+
+def test_first_render_draws_every_row():
+    cache, drawer = PageFrameCache(24, 1), FakeDrawer()
+    buf, drawn, cached = cache.render(drawer, ROWS_A, page_key="p1")
+    assert (drawn, cached) == (3, 0)
+    assert len(drawer.calls) == 3
+    assert len(buf) == 3 * 24 * 1 * 4
+
+
+def test_identical_page_draws_nothing():
+    cache, drawer = PageFrameCache(24, 1), FakeDrawer()
+    cache.render(drawer, ROWS_A, page_key="p1")
+    buf1 = cache.buf  # 上一帧像素
+    drawer.calls.clear()
+    buf2, drawn, cached = cache.render(drawer, ROWS_A, page_key="p1")
+    assert (drawn, cached) == (0, 3), "同一页再画一次不应该调用固件"
+    assert drawer.calls == []
+    assert buf1 == buf2
+
+
+def test_selection_move_repaints_only_changed_rows():
+    "上下键换选中项：只有原来那行和新选那行变了（标题/第三行复用）。"
+    cache, drawer = PageFrameCache(24, 1), FakeDrawer()
+    cache.render(drawer, ROWS_A, page_key="p1")
+    drawer.calls.clear()
+    buf, drawn, cached = cache.render(drawer, ROWS_B, page_key="p1")
+    assert drawn == 2 and cached == 1
+    assert [c[0] for c in drawer.calls] == ["One", "Two"]
+    # 第一行（标题）像素必须还是旧的（标题用 cyan/black 画过，没被重画）
+    cyan = FakeDrawer.PALETTE["cyan"]
+    assert buf[:96] == bytes([(ord("T") ^ ((cyan << 4) | 0)) & 0xFF]) * 96
+
+
+def test_page_change_repaints_everything():
+    cache, drawer = PageFrameCache(24, 1), FakeDrawer()
+    cache.render(drawer, ROWS_A, page_key="p1")
+    drawer.calls.clear()
+    _, drawn, cached = cache.render(drawer, ROWS_A, page_key="p2")
+    assert (drawn, cached) == (3, 0), "换页后即使文本相同也要重画（行数/语义都可能不同）"
+
+
+def test_row_count_change_repaints_everything():
+    cache, drawer = PageFrameCache(24, 1), FakeDrawer()
+    cache.render(drawer, ROWS_A, page_key="p1")
+    drawer.calls.clear()
+    shorter = ROWS_A[:2]
+    buf, drawn, cached = cache.render(drawer, shorter, page_key="p1")
+    assert (drawn, cached) == (2, 0)
+    assert len(buf) == 2 * 96
+
+
+def test_cached_buffer_equals_fresh_render():
+    "缓存出来的整页像素必须与「每行都重画」逐字节相同（缓存不能改变画面）。"
+    a, da = PageFrameCache(24, 1), FakeDrawer()
+    fresh, _, _ = a.render(da, ROWS_A, page_key="p1")
+
+    b, db = PageFrameCache(24, 1), FakeDrawer()
+    b.render(db, ROWS_A, page_key="p1")
+    step2, _, _ = b.render(db, ROWS_B, page_key="p1")
+    step3, _, _ = b.render(db, ROWS_A, page_key="p1")   # 回到 A：应当只有变化的两行被重画
+    assert step3 == fresh
+    assert step2 != fresh
+
+
+def test_stats_count_hits_and_draws():
+    cache, drawer = PageFrameCache(24, 1), FakeDrawer()
+    cache.render(drawer, ROWS_A, page_key="p1")
+    cache.render(drawer, ROWS_B, page_key="p1")
+    cache.render(drawer, ROWS_B, page_key="p1")
+    st = cache.stats()
+    assert st["drawn"] == 5 and st["hits"] == 4
+    assert 0.4 < st["hit_rate"] < 0.5
+
+
+def test_palette_names_and_numbers_both_accepted():
+    "fwmenu 传的是颜色名（white/grey），fwtext 要的是调色板索引 —— 缓存层负责翻译。"
+    class NoPalette(FakeDrawer):
+        PALETTE = None
+    cache = PageFrameCache(24, 1)
+    drawer = NoPalette()
+    cache.render(drawer, [("X", 7, 0, False)], page_key="p")
+    assert drawer.calls[0][4:6] == (7, 0), "没有调色板表时数值原样下传"

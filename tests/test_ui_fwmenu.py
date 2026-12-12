@@ -358,17 +358,19 @@ def test_menu_source_s1_without_submenu_returns_false(tmp_path):
 
 
 def test_menu_source_render_calls_follow_page_size(tmp_path):
+    """R06 帧缓存之后：每一行单独画（lines=1），换页时整页重画。"""
     stack = default_stack()
     src, drawer = _menu_source(tmp_path, stack)
     src.capture()
     root_rows = 1 + len(DEFAULT_ITEMS) + 1        # 标题 + 条目 + 提示行
-    assert len(drawer.drawn) == root_rows
-    assert drawer.drawn[-1]["lines"] == root_rows
+    assert len(drawer.drawn) == root_rows, "首帧每一行都要画"
+    assert all(d["lines"] == 1 for d in drawer.drawn), "缓存按行工作，每次只画一行"
+    assert src.last_info["drawn_rows"] == root_rows and src.last_info["cached_rows"] == 0
     assert src.handle_key("S1") is True
     src.capture()
     sub_rows = 1 + len(SUBMENU_ITEMS[DEFAULT_ITEMS[0]]) + 1
     assert len(drawer.drawn) == root_rows + sub_rows, "换页后按新页行数重画"
-    assert drawer.drawn[-1]["lines"] == sub_rows
+    assert src.last_info["cached_rows"] == 0, "换页不能命中缓存"
     assert drawer.drawn[root_rows]["text"] == stack.breadcrumb(), \
         "子页第一笔（标题行）画的是面包屑"
 

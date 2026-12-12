@@ -216,8 +216,10 @@ def test_text_source_records_last_info(tmp_path):
     from k3ii.ui.screen import FirmwareMenuSource
 
     class Drawer:
-        def draw(self, *a, **k):
-            return b"\x00" * 16
+        def draw(self, text, col=0, line=0, lines=1, color=None, bg=None, clear=True):
+            # 帧缓存按「一行」取像素，所以必须返回一整行的字节数（stride*48*4）
+            from k3ii.ui.fwmenu import MENU_STRIDE
+            return b"\x00" * (MENU_STRIDE * 48 * lines * 4)
 
         def save_png(self, path, buf, lines=1):
             return str(path)

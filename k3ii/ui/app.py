@@ -513,8 +513,16 @@ class TkApp:
         if isinstance(res, Exception):
             self._set_status("按键失败：%s" % res)
             return
-        self._set_status("按键 %s：按下位=%s 松开位=%s（已脏，抓帧前会自动恢复）"
-                         % (res.get("name"), res.get("down_bit"), res.get("up_bit")))
+        # R05：把固件折叠写出的状态字节也显示出来（byte5 = 按键位图，全松 0xFF）。
+        _up = res.get("up_status") or []
+        _b5 = _up[5] if len(_up) > 5 else None
+        if _b5 is None:
+            self._set_status("按键 %s：按下位=%s 松开位=%s（已脏，抓帧前会自动恢复）"
+                             % (res.get("name"), res.get("down_bit"), res.get("up_bit")))
+        else:
+            self._set_status("按键 %s：位 %s→%s；固件状态 byte5=0x%02X（全松 0xFF）"
+                             % (res.get("name"), res.get("down_bit"),
+                                res.get("up_bit"), _b5))
         if self._pending_shutter:
             self._pending_shutter = False
             self._fire_shutter()

@@ -249,6 +249,13 @@ def page_height(lines=MENU_LINES):
     return 48 * int(lines)
 
 
+def palette():
+    """颜色名 -> 固件调色板索引（draw_string 要的是索引，不是 RGB）。"""
+    from ..host import fwtext as FT
+    return {COLOR_WHITE: FT.WHITE, COLOR_BLACK: FT.BLACK, COLOR_GREEN: FT.GREEN,
+            COLOR_ORANGE: FT.ORANGE, COLOR_GREY: FT.LIGHT_GREY, COLOR_CYAN: FT.CYAN}
+
+
 def render_page(drawer, model, hint=None, lines=None):
     """把一个菜单页画成像素缓冲（调用方给的 drawer 必须是固件的 draw_string 包装）。
 
@@ -260,13 +267,12 @@ def render_page(drawer, model, hint=None, lines=None):
     total = len(rows)
     if lines is not None and total > int(lines):
         raise ValueError("条目太多：%d 行装不下 %d 行" % (total, int(lines)))
-    palette = {COLOR_WHITE: FT.WHITE, COLOR_BLACK: FT.BLACK, COLOR_GREEN: FT.GREEN,
-               COLOR_ORANGE: FT.ORANGE, COLOR_GREY: FT.LIGHT_GREY, COLOR_CYAN: FT.CYAN}
+    names = palette()
     buf = None
     for i, (text, fg, bg, _sel) in enumerate(rows):
         buf = drawer.draw(text, 0, i, lines=total,
-                          color=palette.get(fg, FT.WHITE),
-                          bg=palette.get(bg, FT.BLACK),
+                          color=names.get(fg, FT.WHITE),
+                          bg=names.get(bg, FT.BLACK),
                           clear=(i == 0))
     return buf, rows
 
