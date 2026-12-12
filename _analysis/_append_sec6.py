@@ -1,0 +1,8 @@
+# -*- coding: utf-8 -*-
+import io
+doc = 'docs/PENTAX-K3II-自主推进-2026-12-13.md'
+txt = io.open(doc, encoding='utf-8').read()
+assert len(txt) > 15000
+add = io.open('_analysis/_sec6.md', encoding='utf-8').read()
+io.open(doc, 'w', encoding='utf-8', newline='\n').write(txt.rstrip('\n') + add)
+print('ok', len(txt) + len(add))
