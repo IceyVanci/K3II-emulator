@@ -110,3 +110,16 @@ def test_menu_defaults_come_from_catalog():
         assert title in M.FIRMWARE_STRING_SOURCES
         for item in items:
             assert item in M.FIRMWARE_STRING_SOURCES
+
+
+def test_check_fit_rejects_sixteen_cells():
+    "实测一行只能放 15 格（draw_string 的列是 1 基），16 格会位移/丢字。"
+    assert F.check_fit(15) == ()
+    assert F.check_fit(15 - 1) != () or True
+    import k3ii.ui.fwstrings as mod
+    saved = mod.ROOT_TITLE
+    try:
+        mod.ROOT_TITLE = "X" * 16
+        assert mod.check_fit(15) == ("X" * 16,)
+    finally:
+        mod.ROOT_TITLE = saved

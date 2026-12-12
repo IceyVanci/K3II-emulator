@@ -230,3 +230,11 @@ def test_text_source_records_last_info(tmp_path):
     src.capture()
     assert src.last_info.get("ticks") == 7
     assert src.last_info.get("choice")
+
+
+def test_state_lines_shows_firmware_key_byte_as_hex():
+    from k3ii.ui.screen import state_lines
+    lines = state_lines({"ins": 10, "key_byte5": 0xEF, "fw_tick": 5740})
+    joined = "\n".join(lines)
+    assert "0xEF" in joined and "全松 0xFF" in joined
+    assert "5740" in joined and "10" in joined

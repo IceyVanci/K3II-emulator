@@ -107,3 +107,16 @@ def test_palette_names_and_numbers_both_accepted():
     drawer = NoPalette()
     cache.render(drawer, [("X", 7, 0, False)], page_key="p")
     assert drawer.calls[0][4:6] == (7, 0), "没有调色板表时数值原样下传"
+
+
+def test_none_page_key_still_invalidates_on_row_change():
+    "page_key=None 时仍要按行比较；行数变化必须整页重画（不能把旧行当新页）。"
+    cache, drawer = PageFrameCache(24, 1), FakeDrawer()
+    cache.render(drawer, ROWS_A, page_key=None)
+    drawer.calls.clear()
+    _, drawn, cached = cache.render(drawer, ROWS_A, page_key=None)
+    assert (drawn, cached) == (0, 3), "同一内容仍应命中"
+    other = [("Title", "cyan", "black", False), ("Two", "grey", "black", False),
+             ("One", "black", "white", True)]
+    _, drawn, cached = cache.render(drawer, other, page_key=None)
+    assert drawn == 2 and cached == 1, "只有第 2/3 行的文本换了"
