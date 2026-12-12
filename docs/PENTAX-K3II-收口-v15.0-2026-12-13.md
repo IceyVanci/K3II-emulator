@@ -110,6 +110,7 @@ python run_ui.py --camera           # 机身三面 + 背屏固件页面 + 肩屏
 python run_ui.py --camera --auto    # 自动刷新（帧缓存只重画变化的行）
 python run_ui.py --selfcheck        # 不开窗自检三种屏幕源（退出码 0）
 python run_ui.py --cold --camera    # 无检查点也能出固件字库页
+python run_ui.py --camera --screenshot out.png   # 不起交互：截客户区到 PNG（文档配图就是这么来的）
 python run_demo.py --fast|--screen|--bringup
 & $PY -m pytest tests -q            # 测试 **400 项**
 ```
@@ -129,7 +130,7 @@ python run_demo.py --fast|--screen|--bringup
 | 第二核有没有登记服务（E33） | `py _analysis/m24_core1_services.py` | 420,915 条、注册调用 0 次 |
 | 第二核卡在哪（E34） | `py _analysis/m24_core1_lastpc.py` | 末 24 条 PC 在 `0x001027F4…` |
 | 0x0038 区是什么（E35） | `py _analysis/m24_who_writes_0038.py` | 8 个指针站点、0 个写者 |
-| 真窗口截图 | `py _analysis/m24_window_shot.py` | `docs/images/k3ii-ui-window.png` |
+| 真窗口截图 | `py run_ui.py --camera --screenshot out.png` | 744×602 客户区 PNG（截图内已有常驻标注行） |
 
 ---
 

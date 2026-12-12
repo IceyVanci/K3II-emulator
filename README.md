@@ -44,7 +44,7 @@
 >   直调前 `uc.ctl_flush_tb()` 后恢复正常；`bring_up` 全链 **0.41 s**。
 > * **门禁**：`pytest tests -q` **399 过 / 1 跳过**（共 400；2026-12-13：333 → 400，新增固件文本库回读校验 12、按键矩阵 23、固件状态字段 8、帧缓存 8、第二核协议 7、其它边界 3）、
 >   `check_all --fast` 四项全绿、`run_demo.py` 三模式退出码 0/0/0。
-> * **真窗口截图**：[k3ii-ui-window.png](docs/images/k3ii-ui-window.png)（**744×602，客户区**，用 EnumWindows + GetClientRect
+> * **真窗口截图**：[k3ii-ui-window.png](docs/images/k3ii-ui-window.png)（**744×602，客户区**，用 `--screenshot` 生成：GetClientRect
 >   + ImageGrab 真的截的窗口，不是合成图）。合成示意图（机身示意 + 背屏 1:1）：
 >   [k3ii-virtual-camera-preview.png](docs/images/k3ii-virtual-camera-preview.png)
 > * 全部实测记录：[自主推进-2026-12-09](docs/PENTAX-K3II-自主推进-2026-12-09.md)；
@@ -163,7 +163,8 @@ python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件
 
 ![模拟器窗口（真截图）](docs/images/k3ii-ui-window.png)
 
-> 重跑这条截图：`py _analysis/m24_window_shot.py`（会临时起一个窗口、截完自动关掉）。
+> 重跑这条截图：`python run_ui.py --camera --screenshot docs/images/k3ii-ui-window.png`
+> （起窗口 → 画完第一帧 → 只截**客户区** → 自动关掉；不伪造，截的就是窗口当下显示的东西）。
 
 窗口 = 机身画布（可选）+ 屏幕画布 + 6 个虚拟按键（AF / S1 / S2 / KEY8F / KEY90 / KEY91）+ 状态栏。
 

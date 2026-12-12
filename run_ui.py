@@ -87,6 +87,8 @@ def main(argv=None):
                     help="自动刷新（只对廉价源生效：--fwtext/--fwmenu；默认关）")
     ap.add_argument("--camera", action="store_true",
                     help="一条命令看「虚拟相机」= --body --fwmenu（机身 + 背屏固件字库菜单 + 肩屏状态）")
+    ap.add_argument("--screenshot", metavar="PNG", default=None,
+                    help="不开交互：起窗口、画完第一帧、把**客户区**截成 PNG 后退出")
     ap.add_argument("--selfcheck", action="store_true",
                     help="不打开窗口：依次抓三种屏幕源并打印耗时与标注，全部成功才退出 0")
     args = ap.parse_args(argv)
@@ -146,12 +148,56 @@ def main(argv=None):
         mode = "B2 固件字库渲染（宿主触发）"
     elif not have_ckpt:
         mode = "冷启动模式：只能看状态面板"
+    if args.screenshot:
+        # 不开交互：起窗口 -> 让界面把第一帧画完 -> 截**客户区** -> 关掉
+        ok = _screenshot(app, args.screenshot)
+        app.close()
+        session.close()
+        return 0 if ok else 5
+
     print("已打开虚拟界面（%s）；关闭窗口即退出。" % mode)
     try:
         app.run()
     finally:
         app.close()
     return 0
+
+
+def _screenshot(app, path, seconds=6.0):
+    """把当前窗口的**客户区**存成 PNG（不伪造：截的就是这个窗口现在显示的东西）。
+
+    为什么要单独一个函数：Window 上 `GetWindowRect` 会把边框/阴影算进去，
+    截出来会混进桌面像素（2026-12-13 踩过），所以这里用 `winfo_id` 拿客户区 HWND，
+    再 `GetClientRect` + `ClientToScreen` 换算成屏幕坐标。
+    """
+    import ctypes
+    import ctypes.wintypes as wt
+    import time
+
+    deadline = time.time() + float(seconds)
+    while time.time() < deadline:          # 抽 Tk 事件循环，让第一帧真的画出来
+        app.root.update()
+        time.sleep(0.05)
+    try:
+        from PIL import ImageGrab
+    except Exception as exc:               # 没有 Pillow 就如实失败
+        print("截图失败：没有 Pillow（%s）" % exc)
+        return False
+    try:
+        hwnd = int(app.root.winfo_id())
+        u = ctypes.windll.user32
+        rc = wt.RECT()
+        u.GetClientRect(hwnd, ctypes.byref(rc))
+        origin = wt.POINT(0, 0)
+        u.ClientToScreen(hwnd, ctypes.byref(origin))
+        box = (origin.x, origin.y, origin.x + rc.right, origin.y + rc.bottom)
+        img = ImageGrab.grab(bbox=box)
+        img.save(str(path))
+    except Exception as exc:
+        print("截图失败：%r" % (exc,))
+        return False
+    print("已截图 %s（%dx%d 客户区）" % (path, img.size[0], img.size[1]))
+    return True
 
 
 if __name__ == "__main__":
