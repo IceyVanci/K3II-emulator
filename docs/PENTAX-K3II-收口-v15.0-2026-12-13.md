@@ -104,6 +104,20 @@ python run_demo.py --fast|--screen|--bringup
 & $PY -m pytest tests -q            # 测试 **397 项**
 ```
 
+### 5.1 复现今天的关键结果（每个都能一条命令重跑）
+
+| 想验证什么 | 命令 | 期望 |
+|---|---|---|
+| 注册 API 静态/动态配对（E14–E17） | `py _analysis/m22_l2_static_xref.py`、`m22_l2_who_runs.py`、`m22_l2_table_writes.py` | 8 / 4 / 1,256（1,200 桩 + 56 真登记） |
+| 文案回读校验（E18–E20） | `py -m pytest tests/test_ui_fwstrings.py -q` | 13 项全过（含回读 63/63） |
+| 排版不存在（E21） | `py _analysis/m22_layout_find.py` | 4 个调用点、0 个排版算术 |
+| 列起点规则（E22） | `py _analysis/m22_r02_place.py` | `x = 24*(col+1)`、一行 ≤15 格 |
+| 固件 tick 字段（E23） | `py _analysis/m23_tick_field.py` | `0x403081E0`，每 100k 条 +1 |
+| 事件消费（E24/E25） | `py _analysis/m23_r07_readers.py` | 5M 条内读 0 次 |
+| 帧缓存效果（E28） | `py _analysis/m23_cache_bench.py` | 1517.6 → 478.6 ms |
+| 第二核协议（E30/E31） | `py _analysis/m24_core1boot_run.py` | 600,000 条、16 KiB 拷贝字节全等 |
+| 真窗口截图 | `py _analysis/m24_window_shot.py` | `docs/images/k3ii-ui-window.png` |
+
 ---
 
 ## 6. 诚实边界（本版新增三条）
