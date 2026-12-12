@@ -165,6 +165,10 @@ python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件
 
 > 重跑这条截图：`python run_ui.py --camera --screenshot docs/images/k3ii-ui-window.png`
 > （起窗口 → 画完第一帧 → 只截**客户区** → 自动关掉；不伪造，截的就是窗口当下显示的东西）。
+>
+> **无检查点也能出固件字库页**（冷启动路线，`--cold`）：`docs/images/k3ii-ui-cold.png`
+> 就是 `python run_ui.py --cold --camera --screenshot …` 直接截的，状态栏里
+> `boot=cold`、`ticks=35` / `fw_tick=34`（宿主 35、固件字段 34，两个独立来源互相印证）。
 
 窗口 = 机身画布（可选）+ 屏幕画布 + 6 个虚拟按键（AF / S1 / S2 / KEY8F / KEY90 / KEY91）+ 状态栏。
 
