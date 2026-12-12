@@ -97,6 +97,13 @@ class TkApp:
                                        highlightthickness=1, highlightbackground="#333333")
         self.screen_canvas.pack(padx=8, pady=(8, 0))
         self._draw_screen_hint("固件尚未抓帧：点「抓一帧」")
+        # 常驻标注：这一屏是谁画的、谁触发的（诚实边界写在界面上，而不是只写在文档里）。
+        caption = getattr(self.screen, "caption", "") or ""
+        if caption:
+            self.caption_label = tk.Label(self.root, text=caption, anchor="w",
+                                          fg="#8a8a8a", bg=bg,
+                                          font=("Microsoft YaHei UI", 8))
+            self.caption_label.pack(fill="x", padx=10, pady=(2, 0))
 
         self.key_canvas = tk.Canvas(self.root, width=self.key_box[0],
                                     height=self.key_box[1], bg=bg,

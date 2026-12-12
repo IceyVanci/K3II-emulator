@@ -32,6 +32,9 @@ class ScreenSource:
 
     kind = "base"
     cheap = False
+    # 界面上要**常驻显示**的一行标注（诚实边界：谁画的、谁触发的）。
+    # 子类覆盖；空串表示不显示。
+    caption = ""
 
     def capture(self):
         raise NotImplementedError
@@ -60,6 +63,7 @@ class StatePanelSource(ScreenSource):
 
     kind = KIND_TEXT
     cheap = True
+    caption = "面板：状态文本（不是固件画面）"
 
     def __init__(self, session, note=NOT_DRAWN):
         self.session = session
@@ -81,6 +85,7 @@ class FirmwareFrameSource(ScreenSource):
     """有检查点时：让固件自己上电并上传一帧，再把捕获结果画成 PNG。"""
 
     kind = KIND_IMAGE
+    caption = "背屏：固件驱动链上传的一帧（宿主触发，非自然调度）"
 
     def __init__(self, session, png_path, probe_factory=None, scale=2):
         self.session = session
@@ -152,6 +157,7 @@ class FirmwareTextSource(ScreenSource):
 
     kind = KIND_IMAGE
     cheap = True                 # 只画几行字，实测 0.2 s 量级，可以自动刷新
+    caption = "背屏：固件字库渲染 · 宿主触发（非自然调度）"
 
     def __init__(self, session, png_path, stride=FW_TEXT_STRIDE, drawer_factory=None):
         self.session = session
@@ -214,6 +220,8 @@ class FirmwareMenuSource(FirmwareTextSource):
       * S1 = 进入子页、S2 = 返回上级，这是**界面行为**，不等于真机按键功能。
     """
 
+    caption = "背屏：固件字库渲染 · 文案固件原文 / 排版与触发宿主（非自然调度）"
+
     def __init__(self, session, png_path, model=None, drawer_factory=None,
                  stride=None):
         from .fwmenu import MENU_STRIDE, MenuModel
@@ -225,6 +233,7 @@ class FirmwareMenuSource(FirmwareTextSource):
         self._factory = drawer_factory or (lambda machine: _make_drawer(
             machine, self.stride, size=0x80000))
         self.keys = 0
+        # 界面上常驻显示的标注见类属性 caption（像素/文案是固件的，排版/层级/触发是宿主的）。
         # R06 帧缓存：只重画变了的行（固件画一行 ~210 ms，见 k3ii/ui/frame_cache.py）。
         from .fwmenu import palette as _fw_palette
         from .frame_cache import PageFrameCache
