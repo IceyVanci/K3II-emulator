@@ -13,6 +13,14 @@
 【实测依据（2026-12-09，脚本 _analysis/m14_b2_*.py）】
   * 0x0282AC54 = draw_string(fb, char* s, x, y, fb, stride_px, _, 前景色索引, 背景色索引)
       - x 以**字符列**计（×24 像素），y 以**行**计（×48 像素）
+      - ⚠ 2026-12-13 实测（_analysis/m22_r02_place.py、m22_r02_bearing.py）：x **不是 0 基**——
+        起点像素 = 24*(x+1)。证据：col=0 时**所有**字形（含 "_"、"|"、"."、"@"）的墨迹恒在
+        x=24..47，说明整段文本右移一格，不是字形自带留白；col=1/2/4/8 时起点 48/72/120/216。
+        负列与 0 等价（-1/-2/-3 实测都从 24 起）；16 个字符（=384 px）时墨迹占 0..383（被左移贴边）。
+        ⇒ **一行最多放 stride/24 - 1 = 15 个字符格**，超过会位移/丢字（机制未定，标【未知】）。
+      - 与之配套的负结论（_analysis/m22_layout_report.md）：draw_string 的 4 个调用点全是薄封装
+        （0x025C9744/0x0269F430/0x0283EDF4/0x02862880），**固件里没有居中/换行/列宽排版函数**；
+        排版只在 draw_string 内做「col*24 / line*48 / 每字 +24」。
       - 字符步进 24 像素、字形格 24×48、支持 0x20..0x86
       - 第 5 个参数与 r0 同值（实测：glyph_blit 的落点由栈上第 5 个参数决定）
   * 0x0282A940 = glyph_blit：把 2bpp 命令流展开成 32bpp 像素（每字节 4 像素，每行 6 字节）
@@ -48,6 +56,12 @@ DARK_GREY = 11
 
 CELL_W = 24          # 字符步进（像素）
 CELL_H = 48          # 字形行高（像素）
+COL_ORIGIN_PX = 24   # 列参数 0 对应 x=24（实测：draw_string 的列是 1 基，见上）
+
+
+def col_for_px(x_px, origin=COL_ORIGIN_PX):
+    "想画到像素 x_px 时该传的列参数（= x/W - 1）。小于 0 视作 0（固件会截到 0）。"
+    return max(0, int(x_px) // CELL_W - origin // CELL_W)
 CH_MIN, CH_MAX = 0x20, 0x86      # draw_string 内部的范围检查
 
 DEFAULT_STRIDE = 320

@@ -223,9 +223,11 @@ def test_stack_push_pop_helpers():
 
 
 def test_stack_enter_and_back_change_depth():
+    # 不写死具体文案：根页第一项必须有子页（这条由 test_ui_fwstrings 的 root_items 测试保证）
     stack = default_stack()
-    assert stack.enter() is True, "SHARPNESS 有子页"
-    assert stack.depth == 2 and stack.current().title == "SHARPNESS"
+    first = DEFAULT_ITEMS[0]
+    assert stack.enter() is True, "%r 有子页" % first
+    assert stack.depth == 2 and stack.current().title == first
     assert stack.back() is True
     assert stack.depth == 1 and stack.current().title == DEFAULT_TITLE
 
@@ -260,12 +262,13 @@ def test_stack_keeps_selection_per_page():
 # ---- 面包屑（标题行 16 格）--------------------------------------------
 def test_breadcrumb_fits_sixteen_cells():
     stack = default_stack()
-    assert stack.breadcrumb() == "DISPLAY"
+    assert stack.breadcrumb() == DEFAULT_TITLE
     assert stack.enter() is True
     crumb = stack.breadcrumb()
     assert len(crumb) <= BREADCRUMB_CELLS, "标题行只有 16 格，不能画出去"
-    assert "SHARPNESS" in crumb, "当前页必须一眼看出来"
-    assert stack.path_text() == "DISPLAY > SHARPNESS", "完整路径保留给信息栏"
+    assert DEFAULT_ITEMS[0] in crumb, "当前页必须一眼看出来"
+    assert stack.path_text() == "%s > %s" % (DEFAULT_TITLE, DEFAULT_ITEMS[0]), \
+        "完整路径保留给信息栏"
 
 
 def test_breadcrumb_short_path_keeps_separator():
@@ -301,12 +304,12 @@ def test_breadcrumb_truncates_overlong_deepest_title():
 
 def test_stack_page_title_is_breadcrumb():
     stack = default_stack()
-    assert stack.page(hint="TICK 1")[0][0] == "DISPLAY"
+    assert stack.page(hint="TICK 1")[0][0] == DEFAULT_TITLE
     assert stack.enter() is True
     rows = stack.page(hint="TICK 1")
-    assert rows[0][0] == stack.breadcrumb() and "SHARPNESS" in rows[0][0]
+    assert rows[0][0] == stack.breadcrumb() and DEFAULT_ITEMS[0] in rows[0][0]
     assert rows[0][1] == "cyan", "标题行仍是固件的青色"
-    assert rows[1][0] == SUBMENU_ITEMS["SHARPNESS"][0]
+    assert rows[1][0] == SUBMENU_ITEMS[DEFAULT_ITEMS[0]][0]
 
 
 # ---- 子页条目的出处（provenance）--------------------------------------
@@ -321,7 +324,7 @@ def test_every_page_item_comes_from_firmware_string_table():
             assert addr.startswith("0x") and len(addr) == 10, addr
             assert truncate_to_width(item) == item, "条目 %r 会被截断" % item
             seen += 1
-    assert seen == len(DEFAULT_ITEMS) + len(SUBMENU_ITEMS["SHARPNESS"])
+    assert seen == len(DEFAULT_ITEMS) + sum(len(v) for v in SUBMENU_ITEMS.values())
 
 
 # ---- 屏幕源：S1/S2 契约与渲染次数 --------------------------------------
@@ -339,8 +342,8 @@ def test_menu_source_s1_enters_submenu_and_s2_returns(tmp_path):
     assert stack.depth == 2
     r = src.capture()
     assert r["info"]["depth"] == 2
-    assert r["info"]["path"] == "DISPLAY > SHARPNESS"
-    assert r["info"]["choice"] == SUBMENU_ITEMS["SHARPNESS"][0]
+    assert r["info"]["path"] == "%s > %s" % (DEFAULT_TITLE, DEFAULT_ITEMS[0])
+    assert r["info"]["choice"] == SUBMENU_ITEMS[DEFAULT_ITEMS[0]][0]
     assert src.handle_key("S2") is True, "S2 返回上级"
     assert stack.depth == 1
     assert src.handle_key("S2") is False, "根页返回返回 False，不崩"
@@ -363,7 +366,7 @@ def test_menu_source_render_calls_follow_page_size(tmp_path):
     assert drawer.drawn[-1]["lines"] == root_rows
     assert src.handle_key("S1") is True
     src.capture()
-    sub_rows = 1 + len(SUBMENU_ITEMS["SHARPNESS"]) + 1
+    sub_rows = 1 + len(SUBMENU_ITEMS[DEFAULT_ITEMS[0]]) + 1
     assert len(drawer.drawn) == root_rows + sub_rows, "换页后按新页行数重画"
     assert drawer.drawn[-1]["lines"] == sub_rows
     assert drawer.drawn[root_rows]["text"] == stack.breadcrumb(), \

@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 """固件字库菜单页（B2 档的"排版宿主 / 像素固件"混合层）。
 
-分工（必须写清楚，界面与文档都要照这个说法）：
+分工（必须写清楚，界面与文档都要照这个说法；R01 之后细化为五级标注）：
   * **像素**：固件自己的 draw_string 0x0282AC54 + 字库 0x029E1170/0x029E1314 画出；
-  * **排版与内容**：宿主决定（标题、条目、选中项、坐标）；
+  * **文案**：固件文本库**原文**（k3ii/ui/fwstrings.py 给出镜像地址，测试逐条回读校验）；
+  * **排版**（坐标/行号/高亮反显）：宿主决定；
+  * **层级与选中项**：宿主决定（真机菜单树未解，见下）；
   * **触发**：宿主（本项目的稳态运行里没有界面任务被调度，见 v12.0 §1.2 F1）。
 
 为什么这样做而不是等调度器：60,000,000 条稳态窗口里 14 个界面站点全部 0 命中
@@ -30,39 +32,36 @@ COLOR_ORANGE = "orange"
 COLOR_GREY = "grey"
 COLOR_CYAN = "cyan"
 
-DEFAULT_TITLE = "DISPLAY"
+# ---- 文案：全部来自固件文本库原文（R01，2026-12-13）----------------------
+# 键 = 固件原文（**混合大小写，按镜像字节**），值 = 镜像地址。
+# 出处与回读校验见 k3ii/ui/fwstrings.py：`verify()` 每次测试都会把地址里的镜像字节
+# 解码出来与键名逐字节比对（tests/test_ui_fwstrings.py）。
+# 旧版本这里是宿主手抄的 10 条**全大写**串（"SHARPNESS"），是宿主强行转大写的近似，
+# 2026-12-13 已按镜像原文改正（字库有独立小写字形，实测差 2,138 像素）。
+from .fwstrings import CATALOG as _FW_CATALOG, PAGES as _FW_PAGES
 
-# 条目**取自固件自己的界面文本库**（_analysis/ui_strings_all.txt，6,361 行、12 个语言段），
-# 不是我们自己编的英文；地址是解码时所处的镜像位置，便于复核。
-FIRMWARE_STRING_SOURCES = {
-    "SHARPNESS": "0x02E4C369",
-    "SATURATION": "0x02E4C340",
-    "CONTRAST": "0x02E008F4",
-    "Brightness": "0x02E4C66E",
-    "CANCEL": "0x02E4BAFD",
-    "ENTER": "0x02E0226E",
-    "FORMAT": "0x02E17FAE",
-    "RESET": "0x02E02607",
-    "Date": "0x02DFB6D1",
-    "Time": "0x02E4BE10",
-}
-DEFAULT_ITEMS = ("SHARPNESS", "SATURATION", "CONTRAST", "Brightness")
+FIRMWARE_STRING_SOURCES = {name: "0x%08X" % addr for name, addr in _FW_CATALOG.items()}
 
-LABEL_MENU = "固件字库渲染 · 排版与触发由宿主（非自然调度）"
+DEFAULT_TITLE = "Parameter Adj."
+DEFAULT_ITEMS = ("Date Format", "World Time", "Composite Mode", "Text Size")
+
+LABEL_MENU = "固件字库渲染 · 文案固件原文/排版与触发宿主（非自然调度）"
 
 # ---- 页面栈（二级菜单）与面包屑 ---------------------------------------
-# 标题行只有 16 个字符格（MENU_STRIDE // 24），所以二级页的路径必须压进 16 格；
-# 完整路径另存在 path_text() 里，标题行显示折叠形式 ".. > SHARPNESS"（见 MenuStack.breadcrumb）。
-BREADCRUMB_CELLS = MENU_STRIDE // 24        # 16
+# ⚠ 2026-12-13 实测（_analysis/m22_r02_place.py）：固件 draw_string 的列参数**不是 0 基**——
+#   起点像素 = 24 * (col + 1)，也就是 col=0 时左边留**一格**（24 px）空白；
+#   若 24*(col+1) + 24*len 会超出缓冲右边界，起点退回 0（实测 len=15/col=1 -> 从 0 起画）。
+#   所以一行真正能放下的最多是 (MENU_STRIDE // 24 - 1) = 15 个字符格，**不是 16**。
+#   这个规则是固件自己的排版行为（R02 的第一条），宿主只是照它算。
+BREADCRUMB_CELLS = MENU_STRIDE // 24 - 1    # 15（首格是固件留的左边距）
 BREADCRUMB_SEP = " > "
 BREADCRUMB_FOLD = ".."                      # 上层被折叠时的标记（当前页永远保留）
 BREADCRUMB_FOLD_PREFIX = BREADCRUMB_FOLD + BREADCRUMB_SEP   # ".. > "：折叠后仍保留分隔符样式
+BREADCRUMB_FOLD_TIGHT = BREADCRUMB_FOLD + ">"               # "..>"：宽一格时退而求其次
 
-# 子页条目同样**只用固件文本库里的真实字符串**（见 FIRMWARE_STRING_SOURCES 与测试）；
+# 子页条目同样**只用固件文本库里的原文**（见 fwstrings.CATALOG 与测试）；
 # 但层级/顺序是演示用的，不代表真机菜单树 —— 真机菜单结构未解，这里不冒充。
-SUBMENU_ITEMS = {
-    "SHARPNESS": ("Brightness", "CONTRAST", "CANCEL"),
-}
+SUBMENU_ITEMS = {page["title"]: tuple(page["items"]) for page in _FW_PAGES}
 
 # 上下键语义是**推测**（真机矩阵采样在 C-Core 段跑不到，未验证）；
 # 写成一个常量是为了让测试能钉住这句话，避免文档/代码里被悄悄改成"已验证"。
@@ -205,9 +204,13 @@ class MenuStack:
         if len(full) <= limit:
             return full
         deepest = self.path()[-1]
-        room = limit - len(BREADCRUMB_FOLD_PREFIX)
-        if room > 0 and len(deepest) <= room:
-            return BREADCRUMB_FOLD_PREFIX + deepest
+        # 优先级：满路径 > ".. > 末页" > "..>末页" > 只写末页（15 格装得下时）> 截断末页尾部。
+        # 「只写末页」排在折叠之后：能保留完整页名时，宁可少一个折叠标记（完整路径在信息栏里）。
+        for prefix in (BREADCRUMB_FOLD_PREFIX, BREADCRUMB_FOLD_TIGHT):
+            if len(prefix) + len(deepest) <= limit:
+                return prefix + deepest
+        if len(deepest) <= limit:
+            return deepest
         keep = max(0, limit - len(BREADCRUMB_FOLD))
         tail = deepest[-keep:] if keep else ""
         return (BREADCRUMB_FOLD + tail)[:limit]
