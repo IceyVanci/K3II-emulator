@@ -51,7 +51,7 @@
 | 11 | **E1** 直调协议成文 | `docs/PENTAX-K3II-直调协议-2026-12-13.md` | 357 行；四组合实测（flush 是唯一修法） |
 | 12 | **P0 突破**：第二核按固件协议启动 | `_analysis/m24_core1boot_*` | 入口 `0x02000200`（**不用改 MIDR**）、600,000 条、16 KiB 拷贝字节全等 |
 | 13 | **P0 卡点定性**：缺 ITCM 代码 | `_analysis/m24_core1_lastpc.py` | 末 24 条 PC 在其 ITCM 零页；`0x00100000` 段镜像里 0 字节 |
-| 14 | **交付图**：两张真截图 | `docs/images/k3ii-ui-window.png`（744×602）、`docs/images/k3ii-ui-cold.png`（658×602） | `run_ui.py --camera --screenshot …` 直出；冷启动那张状态栏是 `boot=cold … ticks=35 / fw_tick=34` |
+| 14 | **交付图**：两张真截图 + 一张总览 | `k3ii-ui-window.png`（744×602）、`k3ii-ui-cold.png`（658×602）、`k3ii-fwmenu-5pages.png`（384×1374，五页固件原文菜单） | 前两张由 `run_ui.py --camera --screenshot …` 直出；冷启动那张状态栏是 `boot=cold … ticks=35 / fw_tick=34` |
 | 15 | **界面常驻标注** | `k3ii/ui/screen.py` 的 `caption` + `k3ii/ui/app.py` 的标签行 | 屏幕画布下方灰字；`--selfcheck` 里 caption 为空即 FAIL |
 
 ---
