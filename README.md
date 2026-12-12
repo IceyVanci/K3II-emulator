@@ -30,6 +30,14 @@
 > * **图标**：负结论闭合 —— 全镜像没有位图表，`glyph_blit` 只有 1 个调用者，调色板只有 1 处加载 ⇒ 菜单图形只能宿主自绘。
 > * **第二核**：镜像里有**启动程序**（复位向量用 MIDR part `0xC09` 判身份 → 非 A9 则等 `0xC0001FFC==0xA55A5AA5`
 >   → 跳 `0x02020100`），但**没有启动开关**（全镜像 SEV/WFE 各 0 条、无复位控制器写）——那一步由硬件负责。
+> * **第二核按协议跑通**：入口从 `0x02020100` 改回**复位向量 `0x02000200`**（不用改 MIDR）后，
+>   600,000 条跑满、16 KiB 拷贝 `0x020CC000→0x40000000` 字节全等、到 `0x020214FC` 后还继续跑 28 万条；
+>   卡点在它自己的 **ITCM（`0x00100000` 段在镜像里 0 字节）** —— 缺"装 ITCM 代码"的那一段，与 B1 同源。
+> * **门禁**：`pytest tests -q` **399 过 / 1 跳过**（共 **400** 项；2026-12-13：333 → 400）、
+>   `check_all --fast` 四项全绿、`run_demo.py` 三模式退出码 0/0/0、`run_ui.py --selfcheck` 退出 0。
+> * **两张真截图**（`--screenshot` 直出，不是合成）：
+>   [检查点路线](docs/images/k3ii-ui-window.png)（744×602）、[冷启动路线](docs/images/k3ii-ui-cold.png)（658×602）；
+>   合成示意图（机身示意 + 背屏 1:1）：[k3ii-virtual-camera-preview.png](docs/images/k3ii-virtual-camera-preview.png)
 > * 直调协议成文：[直调协议](docs/PENTAX-K3II-直调协议-2026-12-13.md)；今日实测记录：[自主推进-2026-12-13](docs/PENTAX-K3II-自主推进-2026-12-13.md)。
 >
 > **当前状态（2026-12-09 05:40，历史）**
@@ -42,11 +50,7 @@
 >   SVC 处理 47 次全走 `r1<=0` 分支 / 调试 UART 0 写）⇒ **B1「自然调度」关闭**。
 > * **性能修复**：脱离上下文直调固件函数曾慢 8 倍（返桩代码块进了 Unicorn 翻译块缓存），
 >   直调前 `uc.ctl_flush_tb()` 后恢复正常；`bring_up` 全链 **0.41 s**。
-> * **门禁**：`pytest tests -q` **399 过 / 1 跳过**（共 400；2026-12-13：333 → 400，新增固件文本库回读校验 12、按键矩阵 23、固件状态字段 8、帧缓存 8、第二核协议 7、其它边界 3）、
->   `check_all --fast` 四项全绿、`run_demo.py` 三模式退出码 0/0/0。
-> * **真窗口截图**：[k3ii-ui-window.png](docs/images/k3ii-ui-window.png)（**744×602，客户区**，用 `--screenshot` 生成：GetClientRect
->   + ImageGrab 真的截的窗口，不是合成图）。合成示意图（机身示意 + 背屏 1:1）：
->   [k3ii-virtual-camera-preview.png](docs/images/k3ii-virtual-camera-preview.png)
+> * **门禁**：`pytest tests -q` **333 项全过**、`check_all --fast` 四项全绿、`run_demo.py` 三模式退出码 0/0/0。
 > * 全部实测记录：[自主推进-2026-12-09](docs/PENTAX-K3II-自主推进-2026-12-09.md)；
 >   收口文档：[v13.0](docs/PENTAX-K3II-收口-v13.0-2026-12-09.md)。
 >
