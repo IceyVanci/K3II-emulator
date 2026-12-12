@@ -74,7 +74,9 @@ def grid_rects(count, area, columns, gap=4, pad=0):
     return out
 
 
-DEFAULT_STATUS_KEYS = ("boot", "ins", "ticks", "stop", "frames", "keys")
+# 顺序即状态栏顺序。fw_tick = 固件自己数的 tick 字段（0x403081E0），
+# 与宿主计数器 ticks 基准不同（检查点态实测 5,740 vs 11,402），所以两个都列出来、不互相替代。
+DEFAULT_STATUS_KEYS = ("boot", "ins", "ticks", "fw_tick", "stop", "frames", "keys")
 
 
 def format_status(state, keys=None):

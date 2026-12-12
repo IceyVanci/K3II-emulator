@@ -51,7 +51,7 @@
 | 11 | **E1** 直调协议成文 | `docs/PENTAX-K3II-直调协议-2026-12-13.md` | 357 行；四组合实测（flush 是唯一修法） |
 | 12 | **P0 突破**：第二核按固件协议启动 | `_analysis/m24_core1boot_*` | 入口 `0x02000200`（**不用改 MIDR**）、600,000 条、16 KiB 拷贝字节全等 |
 | 13 | **P0 卡点定性**：缺 ITCM 代码 | `_analysis/m24_core1_lastpc.py` | 末 24 条 PC 在其 ITCM 零页；`0x00100000` 段镜像里 0 字节 |
-| 14 | **交付图**：真窗口截图 | `docs/images/k3ii-ui-window.png` | 661×578 客户区；`_analysis/m24_window_shot.py` 可重跑 |
+| 14 | **交付图**：真窗口截图 | `docs/images/k3ii-ui-window.png` | 744×578 客户区；`_analysis/m24_window_shot.py` 可重跑 |
 
 ---
 
@@ -88,7 +88,7 @@
 
 | 项 | 值 |
 |---|---|
-| 测试 | **398 项**（入场 333） |
+| 测试 | **399 项**（入场 333） |
 | 单行渲染 | 210.2 ms / 约 87,000 条 |
 | 一页 6 行 | 1498 ms / 约 596,000 条 |
 | 换选中项（缓存后） | 478.6 ms（3.17×） |
@@ -111,7 +111,7 @@ python run_ui.py --camera --auto    # 自动刷新（帧缓存只重画变化的
 python run_ui.py --selfcheck        # 不开窗自检三种屏幕源（退出码 0）
 python run_ui.py --cold --camera    # 无检查点也能出固件字库页
 python run_demo.py --fast|--screen|--bringup
-& $PY -m pytest tests -q            # 测试 **398 项**
+& $PY -m pytest tests -q            # 测试 **399 项**
 ```
 
 ### 5.1 复现今天的关键结果（每个都能一条命令重跑）
@@ -160,7 +160,7 @@ python run_demo.py --fast|--screen|--bringup
 | **P3** | 图标/图形 | **已结案**（E26）：无位图表；要更像真机只能宿主自绘并标注 |
 | **P4** | 事件消费 | **已结案**（E24/E25）：无消费者 |
 | **P5** | 工程化 | 帧缓存已落地（E28）；`--auto` 端到端仍可再压 |
-| **P6** | 测试 | 333 → **398** |
+| **P6** | 测试 | 333 → **399** |
 | **P7** | 文档纪律 | 今日新增两次自我更正（解码规则、flush 因果），均已写进正文 |
 
 ---
