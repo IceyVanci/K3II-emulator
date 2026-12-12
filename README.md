@@ -158,6 +158,13 @@ python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件
 > 顶面肩屏是**宿主绘制**的状态文本；点机身按钮会触发它映射到的固件按键（`k3ii/ui/keymap.py`）。
 > 真正的窗口请运行 `python run_ui.py --camera` 看。
 
+**真窗口截图**（`EnumWindows` + `GetClientRect` + `ImageGrab`，不是合成；状态栏里
+`ticks=` 是宿主计数、`fw_tick=` 是固件自己数出来的字段 `0x403081E0`）：
+
+![模拟器窗口（真截图）](docs/images/k3ii-ui-window.png)
+
+> 重跑这条截图：`py _analysis/m24_window_shot.py`（会临时起一个窗口、截完自动关掉）。
+
 窗口 = 机身画布（可选）+ 屏幕画布 + 6 个虚拟按键（AF / S1 / S2 / KEY8F / KEY90 / KEY91）+ 状态栏。
 
 * 按键点击走**固件自己的折叠代码**（`0x0209C72x` 快路径），状态栏出现 `keys=dirty` 即表示已触发；
