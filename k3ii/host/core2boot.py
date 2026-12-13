@@ -23,8 +23,9 @@
 import collections
 
 import unicorn
-from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE
-from unicorn.arm_const import UC_ARM_REG_PC
+from unicorn import UC_HOOK_CODE, UC_HOOK_INTR, UC_HOOK_MEM_WRITE
+from unicorn.arm_const import (UC_ARM_REG_CPSR, UC_ARM_REG_LR, UC_ARM_REG_PC,
+                               UC_ARM_REG_SPSR)
 
 from ..engine import secondcore as SC2
 
@@ -96,16 +97,30 @@ def host_handoff(host_cpu, max_ins=700_000, magic=0xA55A5AA5):
     return got.get("value") or _u32(host_cpu.mu, HANDOFF)
 
 
-def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict"):
+def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
+         fatal_exec=False):
     """按协议启动第二核，返回一份可打印/可断言的结果字典。
 
     mmu="strict"（默认）：完全照固件语义跑 —— 它会在第 16,480 条打开 MMU，
         之后 User 模式调"仅特权页"里的函数必然 prefetch abort（真机同）。
     mmu="off"：诊断模式 —— 跳过那次 SCTLR 写，第二核保持物理寻址，
         可以越过 418,334 那条路径继续跑（实测 2,000,000 条、零非 SVC 异常）。
+
+    fatal_exec=True（只在 strict 下有效，2026-12-14 凌晨新增）：
+        第一次 prefetch abort 时按 ARM 语义把异常投递到第二核自己的向量
+        （0x0C -> 0x3764），**真的执行固件的致命处理器**，并捕获它打印的原文。
+        两次显式标注的宿主辅助（只改运行期内存，不动镜像）：
+          1) 清 L1[0] 的 XN 位（0x912 -> 0x902）：固件把 0x0-0xFFFFF 标成
+             execute-never，真机在 abort 模式同样取不到向量（m31d 矩阵证明
+             AP/domain 都不是阻塞点，只有 XN 是）；
+          2) 补 USIO 0x3008005D 的 TX-ready 位：这颗芯片没建模，不补会卡在轮询。
+        实测输出 "C Core Prefech Abort before PC-00000040!\r\n"，随后停在
+        0x376C 的 b .（E48；文案与 PC 值按执行结果更正了 E46/E47 的旧说法）。
     """
     if mmu not in MMU_MODES:
         raise ValueError("mmu 只能是 %r，收到 %r" % (MMU_MODES, mmu))
+    if fatal_exec and mmu != "strict":
+        raise ValueError("fatal_exec 只支持 mmu='strict'（诊断模式不经过 pabt 路径）")
     value = host_handoff(host_cpu)
     if value is None:
         return {"ok": False, "reason": "宿主没有写出交班字", "milestones": {}}
@@ -114,6 +129,13 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict")
     uc = sc.uc
     st = {"n": 0, "spin": 0, "delivered": False, "skipped_sctlr": 0,
           "ms": {}, "ms_order": [], "hot": collections.Counter()}
+    # 【E48】fatal_exec：投递 + 捕获固件致命处理器的真实输出
+    LOOP_PC = 0x0000376C          # pabt 处理器末尾的 b .
+    UART_DATA = 0x30080054        # USIO 通道 2 数据（半字）
+    UART_READY = 0x3008005D       # USIO 通道 2 状态；bit2=TX ready
+    fx = {"on": bool(fatal_exec), "done": False, "delivered": False,
+          "text": "", "uart": [], "loop_pc": None, "post_ins": 0,
+          "assists": [], "fault": None, "visits": 0}
 
     def on_code(u, address, size, user):
         st["n"] += 1
@@ -131,6 +153,65 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict")
             st["skipped_sctlr"] += 1
             u.reg_write(UC_ARM_REG_PC, SCTLR_NEXT)   # 只跳过 SCTLR 写，下一条照常执行
             return
+        if fx["on"] and fx["delivered"]:
+            fx["post_ins"] += 1
+            # 打印路径每轮都轮询 TX-ready；补的硬件位要一直保持"就绪"
+            if 0x020275A0 <= address <= 0x020275C4:
+                try:
+                    u.mem_write(UART_READY, b"\x04")
+                except Exception:
+                    pass
+            if address == LOOP_PC:
+                fx["visits"] += 1
+                if fx["visits"] >= 60:
+                    fx["loop_pc"] = LOOP_PC
+                    fx["done"] = True
+                    u.emu_stop()
+            elif fx["post_ins"] >= 20_000:
+                fx["done"] = True
+                u.emu_stop()
+
+    def on_intr(u, intno, user):
+        "把第一次 prefetch abort 按 ARM 语义投递给第二核自己的向量（仅 fatal_exec）。"
+        if not fx["on"] or fx["delivered"] or intno != 3:
+            return
+        pc = u.reg_read(UC_ARM_REG_PC) & 0xFFFFFFFF
+        cpsr = u.reg_read(UC_ARM_REG_CPSR) & 0xFFFFFFFF
+        e0 = _u32(u, 0x40000000)
+        if e0 is None:
+            return
+        # 16 KiB 拷贝校验必须在**打补丁之前**取：拷贝目标 0x40000000 就是页表本身
+        try:
+            fx["copy_equal"] = (bytes(u.mem_read(COPY_SRC, COPY_BYTES))
+                                == bytes(u.mem_read(COPY_DST, COPY_BYTES)))
+        except Exception:
+            fx["copy_equal"] = None
+        e1 = e0 & ~0x10                       # 辅助 1：清 XN（运行期内存，不动镜像）
+        u.mem_write(0x40000000, e1.to_bytes(4, "little"))
+        u.mem_write(UART_READY, b"\x04")      # 辅助 2：补 TX-ready
+        u.reg_write(UC_ARM_REG_CPSR, (cpsr & ~0x1F) | 0x17 | 0xC0)
+        try:
+            u.reg_write(UC_ARM_REG_SPSR, cpsr)
+        except Exception:
+            pass
+        u.reg_write(UC_ARM_REG_LR, (pc + 4) & 0xFFFFFFFF)
+        u.reg_write(UC_ARM_REG_PC, 0x0000000C)   # 真实向量入口：ldr pc,[pc,#0x18] -> 0x3764
+        fx["delivered"] = True
+        fx["fault"] = {"pc": pc, "cpsr": cpsr}
+        fx["assists"] = [
+            "L1[0] 0x%08X -> 0x%08X（清 XN 位；只改运行期内存）" % (e0, e1),
+            "USIO 0x%08X <- 0x04（补 TX-ready；芯片未建模）" % UART_READY,
+            "投递：CPSR=0x%08X abort 模式、SPSR=0x%08X、LR=0x%08X、PC=0x0C"
+            % ((cpsr & ~0x1F) | 0x17 | 0xC0, cpsr, (pc + 4) & 0xFFFFFFFF),
+        ]
+
+    if fx["on"]:
+        def on_uart(u, access, address, size, val, user):
+            if fx["delivered"]:
+                fx["uart"].append(val & 0xFF)
+
+        uc.hook_add(UC_HOOK_MEM_WRITE, on_uart, 1, 0, UART_DATA, UART_DATA + 2)
+        uc.hook_add(UC_HOOK_INTR, on_intr)
 
     uc.hook_add(UC_HOOK_CODE, on_code)
     sc.reset()
@@ -139,6 +220,9 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict")
     reason = "count"
     while st["n"] < max_ins:
         r = sc.run(max_ins=chunk, timeout_s=60.0)
+        if fx["done"]:
+            reason = "fatal-exec"
+            break
         if r["reason"] != "count":
             reason = r["reason"]
             break
@@ -148,6 +232,10 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict")
 
     src = bytes(uc.mem_read(COPY_SRC, COPY_BYTES))
     dst = bytes(uc.mem_read(COPY_DST, COPY_BYTES))
+    copy_equal = (src == dst)
+    if fx["on"] and fx["copy_equal"] is not None:
+        # fatal_exec 会改页表首字（0x40000000 正是 16 KiB 拷贝的目的地），所以用补丁前的结论
+        copy_equal = fx["copy_equal"]
     # 【E46/E47】固件把 pabt 设计成「打印 Fatal Error … + b . 死循环」；
     # 本模拟器（Unicorn 的 MMU）**无法执行 AP=2 页**，所以不去跑那个处理器，
     # 而是把"固件会说什么"如实报出来 —— 这是**建模**，不是执行结果。
@@ -156,15 +244,30 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict")
     if ui:
         intno, pc, last_pc, cpsr, sp = ui
         if intno == 3:
-            # 文案按**实际向量链**取：pabt 向量 0x0C -> stub 0x3770 -> 0x020B534C 的格式串。
-            # 固件这三条文案与向量序号**错位一格**（E46 实测：0x0 的 stub 写 Undefined Instruction、
-            # 0x8 的写 Prefech Abort、0xC 的写 Data Abort），所以这里原样报出并加注，不替它"纠正"。
+            # 【2026-12-14 E48 更正】文案与向量**没有错位**：
+            #   pabt 向量 0x0C -> 0x3764 -> bl 0x0100F7F8 -> 0x020B5278
+            #   -> 格式串 0x020B5320 = "C Core Prefech Abort before PC-%08X!\n"
+            # 固件打印的是 LR（= 故障地址 + 4），不是故障地址本身；"Prefech" 是它自己的拼写。
+            lr = (pc + 4) & 0xFFFFFFFF
             fatal = {"kind": "prefetch_abort", "pc": pc & 0xFFFFFFFF,
                      "from_pc": last_pc & 0xFFFFFFFF, "mode": cpsr & 0x1F,
-                     "firmware_says": "Fatal Error: Data Abort before PC-%08X!" % (pc & 0xFFFFFFFF),
-                     "note": "固件 pabt 向量(0x0C) 指向的 stub 文案写的是 Data Abort（三条文案与向量错位一格，见 E46）"}
+                     "firmware_says": "C Core Prefech Abort before PC-%08X!\r\n" % lr,
+                     "firmware_string": "C Core Prefech Abort before PC-%08X!\\n",
+                     "note": "固件原文如此（Prefech 是它自己的拼写）；打印值是 LR=pabt+4=%08X。"
+                             "E46 旧说法（Fatal Error / 文案错位一格）已被 E48 执行证据更正。" % lr}
+    fexec_res = None
+    if fx["on"]:
+        fexec_res = {
+            "text": "".join(chr(c) for c in fx["uart"]),
+            "uart_writes": len(fx["uart"]),
+            "loop_pc": fx["loop_pc"],
+            "post_ins": fx["post_ins"],
+            "assists": fx["assists"],
+            "entry": "0x0C -> 0x3764 -> bl 0x0100F7F8 -> 0x020B5278（格式串）-> b 0x376C",
+        }
     return {
         "fatal": fatal,
+        "fatal_exec": fexec_res,
         "ok": 0x020214FC in st["ms"],
         "mmu": mmu,
         "skipped_sctlr": st["skipped_sctlr"],
@@ -177,7 +280,7 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict")
         "svc": dict(sc.svc),
         "skips": sc.skips,
         "milestones": {a: st["ms"][a] for a in st["ms_order"]},
-        "copy_equal": src == dst,
+        "copy_equal": copy_equal,
         "hot": st["hot"].most_common(6),
     }
 
@@ -198,12 +301,24 @@ def describe(result):
                     result["final_pc"], result["reason"]))
     f = result.get("fatal")
     if f:
-        lines.append("固件致命路径（E46/E47）：prefetch abort @ 0x%08X（来自 0x%08X，mode=0x%02X）"
+        lines.append("固件致命路径（E46/E48）：prefetch abort @ 0x%08X（来自 0x%08X，mode=0x%02X）"
                      % (f["pc"], f["from_pc"], f["mode"]))
-        lines.append("  固件会打印：%r，然后 b . 永久停住（本模拟器不执行该处理器，只如实报告）"
+        lines.append("  固件自己的处理器会打印：%r，然后 b . 永久停住"
                      % (f["firmware_says"],))
         if f.get("note"):
             lines.append("  注：%s" % f["note"])
+    fe = result.get("fatal_exec")
+    if fe:
+        lines.append("")
+        lines.append("【E48 实测】把 pabt 投递给固件自己的向量后，处理器真的执行了：")
+        lines.append("  路径：%s" % fe["entry"])
+        lines.append("  固件实际输出（经补建的 UART ready 位捕获）：%r" % (fe["text"],))
+        lines.append("  写 UART %d 次；投递后执行 %d 条；最后停在 0x%08X 的 b ."
+                     % (fe["uart_writes"], fe["post_ins"], fe.get("loop_pc") or 0))
+        for a in fe.get("assists") or ():
+            lines.append("  宿主辅助：%s" % a)
+        lines.append("  说明：两次宿主辅助都只改运行期内存（页表 XN 位、UART ready 位），"
+                     "镜像零改动；默认 --core2 不会执行该处理器，只如实报告。")
     if result.get("mmu") == "off":
         lines.append("MMU：**诊断模式（宿主跳过第 16,480 条的 SCTLR 写，跳过 %d 次）** —— 物理寻址，非真机语义"
                      % result.get("skipped_sctlr", 0))

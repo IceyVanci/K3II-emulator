@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""一条命令复核 2026-12-13 傍晚场的关键结论（E36–E47）。
+"""一条命令复核 2026-12-13/14 的关键结论（E36–E48）。
 
 用法： & "<python>" _analysis/verify_evening.py
 返回码：0 = 全部通过；1 = 有失败项。
@@ -20,8 +20,10 @@ def step(name, ok, detail=""):
 
 
 def run(args, cwd=ROOT, timeout=900):
+    # 子进程统一 UTF-8 输出：否则 Windows 管道会用 cp936，中文标记会变成乱码导致假失败
+    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
     p = subprocess.run([PY] + args, cwd=cwd, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", timeout=timeout)
+                       encoding="utf-8", errors="replace", timeout=timeout, env=env)
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
@@ -38,17 +40,25 @@ step("consistency_check exit 0", rc == 0, (out.strip().splitlines()[-1] if out.s
 
 print("== 3. 第二核严格模式：必须如实报固件致命路径（E47）==")
 rc, out = run(["run_demo.py", "--core2"])
-has_fatal = "固件致命路径" in out and "before PC-0000003C!" in out
+has_fatal = "固件致命路径" in out and "C Core Prefech Abort before PC-00000040!" in out
 step("--core2 exit 0", rc == 0)
-step("输出含固件致命路径 + 原文案", has_fatal,
-     "pabt@0x3C" if has_fatal else "缺 '固件致命路径' 或 'before PC-0000003C!'")
+step("输出含固件致命路径 + 原文案（E48 更正后的 C Core 文案）", has_fatal,
+     "pabt@0x3C" if has_fatal else "缺 '固件致命路径' 或 'C Core Prefech Abort before PC-00000040!'")
 
-print("== 4. 第二核诊断模式：不该出现 fatal ==")
+print("== 4. 第二核致命处理器真的被执行（E48）==")
+rc, out = run(["run_demo.py", "--core2-fatal"])
+has_exec = ("【E48 实测】" in out
+            and "C Core Prefech Abort before PC-00000040!" in out
+            and "0x0000376C" in out)
+step("--core2-fatal exit 0", rc == 0)
+step("输出含 E48 实测块 + 固件真实输出 + 停在 0x376C", has_exec)
+
+print("== 5. 第二核诊断模式：不该出现 fatal ==")
 rc, out = run(["run_demo.py", "--core2-diag"])
 step("--core2-diag exit 0", rc == 0)
 step("诊断模式无致命路径", "固件致命路径" not in out)
 
-print("== 5. 界面自检（三种屏幕源 + 标注非空 + 字形统计）==")
+print("== 6. 界面自检（三种屏幕源 + 标注非空 + 字形统计）==")
 rc, out = run(["run_ui.py", "--selfcheck"])
 step("--selfcheck exit 0", rc == 0)
 step("自检含字形缓存统计行", "字形缓存：" in out)

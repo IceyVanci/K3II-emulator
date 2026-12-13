@@ -8,12 +8,15 @@
 > 0. **要快速接手，先读两份表**：
 >    [缺失项总表](docs/PENTAX-K3II-缺失项总表-2026-12-05.md)（已确认正常 W1–W6 / 已确认缺失 E1–E5、S1–S2、D1–D4、C1 / 六条已撤回判断）
 >    与 [下一阶段方案 v7.0](docs/PENTAX-K3II-下一阶段方案-v7.0-2026-12-05.md)（三条路线 + 里程碑 M1–M4）。
-> 1. **系统 Python 3.13 已损坏**（py -c 'pass' 都崩 0xC0000005）。一律用内置 Python：
->    $PY = 'C:\Users\16454\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+> 1. **项目解释器 = 系统 Python 3.13**（`C:\Users\16454\AppData\Local\Programs\Python\Python313\python.exe`，3.13.12；
+>    unicorn 2.1.4 / pytest 9.0.2 / capstone 5.0.7 都在这个解释器里）。**DSH 运行时 python 3.12 没有 unicorn/pytest，跑不了本项目。**
+>    （2026-12-14 03:2x 实测：DSH python `import unicorn` 失败；`py -c pass` 与 python313 各 3 次全部 exit 0 ——
+>    旧说明「系统 Python 3.13 已损坏、要用 DSH python」是**反的**，已更正。）
+>    $PY = '`C:\Users\16454\AppData\Local\Programs\Python\Python313\python.exe`'
 > 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动，`--screen` 走旁路出帧，`--bringup` 走「固件自己的 API 上电 -> 上传 -> 出帧」，需检查点）。
 > 3. 改任何东西之后跑四项检查（应当全部通过）：
 >    & $PY -u _analysis/check_all.py --fast        # 约 30 秒
->    & $PY -m pytest tests -q                     # 测试 **434 项**（1 项按环境跳过）
+>    & $PY -m pytest tests -q                     # 测试 **439 项**（1 项按环境跳过）
 >
 > **当前状态（2026-12-13 更新，最新）**
 >
@@ -39,15 +42,26 @@
 >   ② 卡在 「0x3C」 的原因查明：第 **16,480** 条固件自己 「mcr p15,0,r1,c1,c0,0」 写 SCTLR=0x00C5127F（**打开 MMU**，
 >   TTBR=0x40000000），页表里 「0x0-0xFFFFF」 是 **AP=2（仅特权）**；第 **59,312** 条由 「subs pc,lr,#4」 进 User 模式，
 >   第 **418,334** 条在 User 模式下 「b 0x3C」 ⇒ **必然 prefetch abort（真机同样如此）**。
->   **而且固件根本不打算恢复**：低端 ITCM 的 pabt stub 尾跳 `0x020B5284`，把格式串
->   `...Fatal... before PC-%08X!\n` 交给 vsnprintf 家族（`0x02027610`），然后 `b .` **永久死循环**（E46：三条串直读 ROM）。
->   所以真机上这次 abort 的结果是「打印 fatal 文本 + 停住」，不是「自己解掉」。
+>   **而且固件根本不打算恢复**：pabt 向量 `0x0C -> 0x3764`，尾跳打印链 `0x0100F7F8 -> 0x020B5278`，
+>   把格式串交给 vsnprintf 家族（`0x02027610`），然后 `b .` **永久死循环**。
+>   **E48 更正**（2026-12-14 实测）：镜像里**没有** "Fatal Error" 字样（全镜像搜 `Fatal` 0 命中）；
+>   三条串是 `C Core Undefined Instruction` / `C Core Prefech Abort` / `C Core Data Abort before PC-%08X!\n`
+>   （`Prefech` 是固件自己的拼写），与向量**没有错位**，打印值是 **LR = 故障地址 + 4 = 0x40**，不是故障地址。
+>   所以真机上这次 abort 的结果是「打印固件自己的文本 + 停住」，不是「自己解掉」。
 >   **严格模式现在把这条路径如实报出来**（E47）：`run_demo.py --core2` 会打印
->   「固件致命路径：prefetch abort @ 0x0000003C（来自 0x0100F3A8，mode=0x10）」+ 固件会打印的文案 + 「b . 永久停住」。
->   我们**不执行**那个 fatal 处理器（Unicorn 的 MMU 无法执行 AP=2 页），所以这是**如实建模**，不是执行结果。
+>   「固件致命路径：prefetch abort @ 0x0000003C（来自 0x0100F3A8，mode=0x10）」+ 固件原文 + 「b . 永久停住」。
+>   **`run_demo.py --core2-fatal` 会真的执行那个处理器**（E48）：按 ARM 语义投递到 0x0C →
+>   实测输出 `C Core Prefech Abort before PC-00000040!`、42 次 UART 半字写、停在 `0x376C` 的 `b .`。
+>   执行它需要两处**显式标注的宿主辅助**（运行期清页表 XN 位、补 UART TX-ready；镜像零改动）；
+>   默认 `--core2` 不执行，只如实报告。（旧说法「Unicorn 无法执行 AP=2 页」经 m31d 矩阵证伪：
+>   阻塞点是该段页表项的 **XN=1**，不是 AP；只清 XN 一位即可执行。）
 >   因此 「run_demo.py --core2」 如实报这个卡点；「--core2-diag」 是**明确标注的诊断模式**（跳过那次 SCTLR 写），
 >   可越过该路径继续跑（实测 2,000,000 条、零非 SVC 异常、走通 thunk→0x3C→0x40→代码 SRAM），**不是真机语义**。
-> * **门禁**：`pytest tests -q` **433 过 / 1 跳过**（共 **434** 项；2026-12-13：333 → 405 → 429 → 434）、
+> * **门禁**：`pytest tests -q` **438 过 / 1 跳过**（共 **439 项**；2026-12-13：333 → 405 → 429 → 434；2026-12-14：+3 E48、+2 E49 → 439）、
+> * **pytest 偶发 0xC0000005 已定位并修复（E49）**：不是用例失败 —— 解释器退出时释放 Uc，而 `k3ii-session` 守护线程
+>   还在 unicorn `emu_start` 里（minidump：unicorn.dll 读已释放地址）。修法：`session.close()` 置停止标志 +
+>   `run` 分片（10 万条/片）+ `run_ui` 兜底 `os._exit`。A/B 实测：正规 API **8/8 干净**，
+>   绕过分片的对照 **4/4 崩**（`_analysis/m32_crash_fix_verify.py`）。套件侧 2/24 的具体触发链仍未钉死。
 >   `check_all --fast` 四项全绿、`run_demo.py` 三模式退出码 0/0/0、`run_ui.py --selfcheck` 退出 0。
 > * **两张真截图**（`--screenshot` 直出，不是合成）：
 >   [检查点路线](docs/images/k3ii-ui-window.png)（744×602）、[冷启动路线](docs/images/k3ii-ui-cold.png)（658×602）；

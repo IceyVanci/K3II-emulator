@@ -138,6 +138,71 @@ def test_checkpoint_loader_reports_missing_files(tmp_path):
         sess.load_cold_machine(tmp_path / "no.bin")
 
 
+# ---- E49：close() 必须能让长 run 在分片边界返回并真正 join ----
+class SlowMachine(FakeMachine):
+    """每次 resume 慢一点，模拟「一条 resume 要跑很久」的真机器。"""
+
+    def __init__(self, sleep=0.002, **kw):
+        super().__init__(**kw)
+        self.sleep = float(sleep)
+
+    def resume(self, target):
+        import time
+        time.sleep(self.sleep)
+        return super().resume(target)
+
+
+def test_close_stops_a_long_run_and_joins_cleanly():
+    """E49 修复：close() 置停止标志 ⇒ 长 run 在分片边界返回，工作线程真的 join 成功。
+
+    修复前：run(10**9) 一条 resume 跑到底，close(timeout) 必然超时；
+    解释器退出时释放 Uc 而工作线程还在 unicorn emu_start 里 → 0xC0000005（已用 minidump 复现）。
+    """
+    import time
+
+    s, m = make_session(SlowMachine(sleep=0.002))
+    s.boot("cold")
+    out = {}
+
+    def hot():
+        try:
+            out["state"] = s.run(10 ** 9)
+        except BaseException as exc:      # 正常路径不该走到这里
+            out["error"] = exc
+
+    t = threading.Thread(target=hot, name="hot-runner")
+    t.start()
+    deadline = time.time() + 5.0
+    while m.ins < 1000 + 100_000 and time.time() < deadline:   # 等它进到至少一个分片
+        time.sleep(0.005)
+    s.close(timeout=2.0)
+    t.join(2.0)
+    assert not s._thread.is_alive(), "close 之后工作线程必须已经退出"
+    assert not t.is_alive(), "run 必须在分片边界返回"
+    assert out.get("error") is None, out.get("error")
+    assert out["state"]["ins"] < 10 ** 9, "run 应该是提前返回，而不是跑完 10 亿条"
+    assert s.thread_alive_after_close is False
+
+
+def test_close_records_flag_when_thread_cannot_stop():
+    "若工作线程在一次不可分割的 resume 里（假机器 sleep 很久），close 要如实记录而不是假装成功。"
+    import time
+
+    s, _m = make_session(SlowMachine(sleep=0.5))
+    s.boot("cold")
+    out = {}
+
+    def hot():
+        out["state"] = s.run(10 ** 9)
+
+    t = threading.Thread(target=hot, name="hot-runner-2")
+    t.start()
+    time.sleep(0.05)
+    s.close(timeout=0.01)          # 故意比一次 resume 短
+    assert s.thread_alive_after_close is True
+    t.join(5.0)                    # 收尾：等它自然结束，避免留下线程
+
+
 # ---- R03：describe() 必须把固件字段带出来（假内存，不需要模拟器）----
 class _FakeMu:
     def __init__(self, tick=1234, byte5=0xEF):

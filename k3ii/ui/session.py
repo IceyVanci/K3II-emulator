@@ -121,6 +121,11 @@ class EmulatorSession:
         self._thread = None
         self._closed = False
         self._boot_kind = None
+        # 【E49 修复】可协作的停止标志：close() 置位后，run 在下一个分片边界返回，
+        # 这样工作线程能真正 join 成功；否则解释器退出时 finalize 会释放仍在 emu_start 里的 Uc
+        # （2026-12-14 已用 minidump 复现：unicorn.dll 读已释放地址 → 0xC0000005）。
+        self._stop = threading.Event()
+        self.thread_alive_after_close = False
 
     # ---- 生命周期 ------------------------------------------------
     def start(self):
@@ -129,6 +134,7 @@ class EmulatorSession:
             raise SessionError("会话已关闭")
         if self._thread is not None and self._thread.is_alive():
             return self
+        self._stop.clear()
         self._thread = threading.Thread(target=self._loop, name="k3ii-session", daemon=True)
         self._thread.start()
         return self
@@ -139,10 +145,13 @@ class EmulatorSession:
             self._closed = True
             return
         if self._closed and not self._thread.is_alive():
+            self.thread_alive_after_close = False
             return
         self._closed = True
+        self._stop.set()                 # 让长 run 在分片边界返回
         self._q.put(None)
         self._thread.join(timeout)
+        self.thread_alive_after_close = self._thread.is_alive()
 
     def __enter__(self):
         return self.start()
@@ -215,8 +224,18 @@ class EmulatorSession:
 
     def _run_worker(self, ins):
         self._machine._stop_reason = ""
-        advance(self._machine, ins)
+        # 分片推进：close() 的停止标志最多在一个分片后被看到（默认 10 万条 ≈ 0.1–0.3 s）
+        target = int(self._machine.ins) + int(ins)
+        while int(self._machine.ins) < target:
+            if self._stop.is_set():
+                break
+            step = min(self.RUN_CHUNK, target - int(self._machine.ins))
+            if step <= 0:
+                break
+            advance(self._machine, step)
         return describe(self._machine)
+
+    RUN_CHUNK = 100_000
 
     def state(self):
         """只读查询（也走工作线程，保证绝不与 run 并发）。"""

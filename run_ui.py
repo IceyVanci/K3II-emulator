@@ -22,6 +22,8 @@ import os
 import pathlib
 import sys
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # 管道/重定向时也输出 UTF-8
+
 ROOT = pathlib.Path(__file__).resolve().parent
 IMAGE = ROOT / "_analysis" / "p0_image.bin"
 CHECKPOINT = ROOT / "_checkpoints" / "boot.k3s"
@@ -125,12 +127,12 @@ def main(argv=None):
         session.boot("checkpoint" if have_ckpt else "cold")
     except SessionError as exc:
         print("启动失败：%s" % exc)
-        session.close()
+        _close_session(session)
         return 3
 
     if args.selfcheck:
         ok = _selfcheck(session)
-        session.close()
+        _close_session(session)
         return 0 if ok else 4
 
     bridge = InputBridge(session)
@@ -164,7 +166,7 @@ def main(argv=None):
         # 不开交互：起窗口 -> 让界面把第一帧画完 -> 截**客户区** -> 关掉
         ok = _screenshot(app, args.screenshot)
         app.close()
-        session.close()
+        _close_session(session)
         return 0 if ok else 5
 
     print("已打开虚拟界面（%s）；关闭窗口即退出。" % mode)
@@ -172,7 +174,25 @@ def main(argv=None):
         app.run()
     finally:
         app.close()
+        _close_session(session)
     return 0
+
+
+def _close_session(session):
+    """关会话；若工作线程仍卡在 emu_start 里，直接 os._exit 跳过 finalize。
+
+    为什么（E49，2026-12-14 用 minidump 定位）：解释器退出时 CPython 会释放 Uc（uc_close），
+    而 k3ii-session 守护线程可能还在 unicorn 的 emu_start 里 → unicorn.dll 读已释放内存 → 0xC0000005。
+    session.close() 现在会让长 run 在分片边界返回；这里再兜一层：线程真没停下来就硬退出。
+    """
+    session.close()
+    if getattr(session, "thread_alive_after_close", False):
+        try:
+            sys.stdout.flush()
+            sys.stderr.flush()
+        except Exception:
+            pass
+        os._exit(0)
 
 
 def _screenshot(app, path, seconds=6.0):
