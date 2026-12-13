@@ -61,3 +61,38 @@ def test_runs_well_past_the_copy(result):
     "过了拷贝里程碑之后还要继续跑一段（说明不是撞到预算就停）。"
     assert result["ins"] > 100_000
     assert result["milestones"][0x020214FC] < result["ins"]
+
+
+@need_machine
+def test_mmu_modes_declared():
+    "两种 MMU 模式都必须显式声明（strict=真机语义 / off=诊断），拼错要报错。"
+    assert core2boot.MMU_MODES == ("strict", "off")
+    assert core2boot.SCTLR_WRITE == 0x020B4D44
+    assert core2boot.SCTLR_NEXT == 0x020B4D48
+    with pytest.raises(ValueError):
+        core2boot.boot(None, mmu="bogus")
+
+
+@need_machine
+def test_diag_mode_skips_exactly_one_sctlr_write():
+    "诊断模式（mmu=off）必须且只能跳过第 16,480 条那次 SCTLR 写，并因此能过 C 启动里程碑。"
+    from k3ii.engine.cpu import Cpu
+
+    cpu = Cpu(IMAGE.read_bytes())
+    cpu.timer_enable = False
+    res = core2boot.boot(cpu, max_ins=30_000, mmu="off")
+    assert res["mmu"] == "off"
+    assert res["skipped_sctlr"] == 1, "跳过的 SCTLR 写次数应为 1，实际 %r" % (res["skipped_sctlr"],)
+    assert 0x020214FC in res["milestones"], "诊断模式没走到 C 启动里程碑"
+
+
+@need_machine
+def test_strict_mode_does_not_skip_anything():
+    "严格模式不许跳过任何指令（跳过会改变真机语义）。"
+    from k3ii.engine.cpu import Cpu
+
+    cpu = Cpu(IMAGE.read_bytes())
+    cpu.timer_enable = False
+    res = core2boot.boot(cpu, max_ins=30_000, mmu="strict")
+    assert res["mmu"] == "strict"
+    assert res["skipped_sctlr"] == 0

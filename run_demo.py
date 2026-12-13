@@ -113,16 +113,25 @@ def run_bringup():
     return True
 
 
-def run_core2(cpu):
+def run_core2(cpu, mmu="strict"):
     """第二核按固件自己的协议启动（入口 0x02000200），打印里程碑与 16 KiB 拷贝校验。"""
     from k3ii.host import core2boot
 
-    result = core2boot.boot(cpu)
+    result = core2boot.boot(cpu, mmu=mmu)
     for line in core2boot.describe(result):
         print("  " + line)
     if result.get("copy_equal"):
         print("  结论：按协议启动 → 装载链跑通（init 表 10 项）→ 16 KiB 拷贝字节全等")
-        print("        缺口：ITCM 开头 0x00100000-0x001027FF 无装载来源（详见 _analysis/m24_core1_report.md）")
+        if result.get("mmu") == "off":
+            print("  **诊断模式**：已跳过第 16,480 条的 SCTLR 写（MMU 不开），第二核因此越过 418,334 那条路径继续跑")
+            print("  （实测 2,000,000 条、零非 SVC 异常、走通 thunk -> 0x3C -> 0x40 -> 代码 SRAM）。")
+            print("  这不是真机语义（真机 MMU 是开的），只用于定位与对照。")
+        else:
+            print("        卡点（2026-12-13 18:1x 实测，已结案）：第 16,480 条固件自己打开 MMU（SCTLR=0x00C5127F，")
+            print("        TTBR=0x40000000），页表里 0x0-0xFFFFF 是 AP=2（仅特权）；第 418,334 条它在 User 模式调 0x3C，")
+            print("        必然 prefetch abort（真机同）。想看它越过这条路径继续跑，用 --core2-diag（诊断模式，非真机语义）。")
+        print("        注：v15.0 曾写的「ITCM 开头 0x00100000-0x001027FF 无装载来源」已被推翻 —— 那块是零初始化栈区，")
+        print("            全镜像只有 1 张装载表、A9 跑满 3,539,094 条对它 0 写 0 读（_analysis/m25_loader_report.md）。")
     else:
         print("  注意：16 KiB 拷贝校验不相等，需重新核对")
     return result
@@ -136,6 +145,9 @@ def main(argv=None):
                     help="基线启动 + 显示全程上电（需 _checkpoints/boot.k3s）")
     ap.add_argument("--core2", action="store_true",
                     help="基线启动 + 第二核按固件协议启动（入口 0x02000200，不需要检查点）")
+    ap.add_argument("--core2-diag", action="store_true",
+                    help="同上，但用**诊断模式**：跳过第二核第 16,480 条的 SCTLR 写（MMU 不开），"
+                         "看它越过 418,334 那条路径继续跑（非真机语义，仅供定位）")
     args = ap.parse_args(argv)
 
     if not IMAGE.exists():
@@ -152,10 +164,11 @@ def main(argv=None):
     print("=== 1. A9 冻结点启动 ===")
     cpu = boot_baseline()
 
-    if args.core2:
+    if args.core2 or args.core2_diag:
         print("")
-        print("=== 2. 第二核按固件自己的协议启动（入口 0x02000200）===")
-        run_core2(cpu)
+        print("=== 2. 第二核按固件自己的协议启动（入口 0x02000200）%s ==="
+              % ("【诊断模式：MMU 不开】" if args.core2_diag else ""))
+        run_core2(cpu, mmu="off" if args.core2_diag else "strict")
     elif args.bringup:
         print("")
         print("=== 2. 显示全程：固件自己的 API 上电 -> 上传 -> 出帧 ===")
@@ -181,7 +194,9 @@ def main(argv=None):
     print("  不能: 屏显的自然帧 —— 帧内容来自 UI/取景管线，该管线在本固件状态下未被调度")
     print("  不能: 按键采样位于 C-Core，自然启动跑不到（靠 host 探针驱动）")
     print("  能 : 第二核按固件自己的协议从复位向量 0x02000200 启动（600,000 条、16 KiB 拷贝字节全等）")
-    print("  不能: 第二核装载链全通，但 ITCM 开头 0x00100000-0x001027FF（10 KB）没有来源（有 100+ 指针指向它）")
+    print("  不能: 第二核在 User 模式下调 0x0100F3A8->b 0x3C 会 prefetch abort —— 真机同（第 16,480 条它自己开了 MMU，")
+    print("        页表 0x0-0xFFFFF 是 AP=2 仅特权）；诊断模式 --core2-diag 可越过该路径继续跑（非真机语义）")
+    print("  已核: ITCM 开头 0x00100000-0x001027FF 是零初始化栈区，全镜像无装载者、A9 全线 0 写 0 读（旧的\"缺来源\"已推翻）")
     print("  不能: 116 个服务槽的登记者不在这份镜像里（注册 API 只有 8 处调用点，启动期只执行 4 处）")
     print("")
     print("详见 docs/PENTAX-K3II-缺失项总表-2026-12-05.md 与 docs/PENTAX-K3II-方向评估-v9.0-2026-12-06.md")

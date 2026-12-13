@@ -44,6 +44,17 @@ MILESTONES = (
 )
 COPY_SRC, COPY_DST, COPY_BYTES = 0x020CC000, 0x40000000, 0x4000
 
+# 【2026-12-13 18:1x 实测】第 16,480 条：0x020B4D44 用 mcr p15,0,r1,c1,c0,0 把 SCTLR 写成 0x00C5127F（M=1 ⇒ 打开 MMU；
+# TTBR 在 0x020B4CD0 写成 0x40000000）。第二核自己的页表里 0x00000000-0x000FFFFF 那 1 MB 段是 **AP=2（仅特权）**，
+# 而第 418,334 条它在 User 模式（第 59,312 条由 0x020B5158 的 subs pc,lr,#4 进入）调 0x0100F3A8 -> b 0x3C，
+# 于是必然 prefetch abort —— 真机同样如此，不是本模拟器的 bug。
+# "off" 是**明确标注的诊断模式**：跳过这次 SCTLR 写（等价于本模拟器让第二核保持物理寻址），
+# 这样它能继续跑（实测 2,000,000 条、零非 SVC 异常、走通 thunk -> 0x3C -> 0x40 -> 代码 SRAM）。
+# 详见 _analysis/m25_core1_report.md §6 与 m27a_sctlr.py / m27b_pagetable.py。
+SCTLR_WRITE = 0x020B4D44    # mcr p15,0,r1,c1,c0,0
+SCTLR_NEXT = 0x020B4D48     # bx lr（跳过写）
+MMU_MODES = ("strict", "off")
+
 
 def _u32(mu, addr):
     try:
@@ -85,15 +96,23 @@ def host_handoff(host_cpu, max_ins=700_000, magic=0xA55A5AA5):
     return got.get("value") or _u32(host_cpu.mu, HANDOFF)
 
 
-def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2):
-    """按协议启动第二核，返回一份可打印/可断言的结果字典。"""
+def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict"):
+    """按协议启动第二核，返回一份可打印/可断言的结果字典。
+
+    mmu="strict"（默认）：完全照固件语义跑 —— 它会在第 16,480 条打开 MMU，
+        之后 User 模式调"仅特权页"里的函数必然 prefetch abort（真机同）。
+    mmu="off"：诊断模式 —— 跳过那次 SCTLR 写，第二核保持物理寻址，
+        可以越过 418,334 那条路径继续跑（实测 2,000,000 条、零非 SVC 异常）。
+    """
+    if mmu not in MMU_MODES:
+        raise ValueError("mmu 只能是 %r，收到 %r" % (MMU_MODES, mmu))
     value = host_handoff(host_cpu)
     if value is None:
         return {"ok": False, "reason": "宿主没有写出交班字", "milestones": {}}
 
     sc = SC2.SecondCore(host_cpu, entry=ENTRY, sp=0xC0008000, svc_entry="lr_pc")
     uc = sc.uc
-    st = {"n": 0, "spin": 0, "delivered": False,
+    st = {"n": 0, "spin": 0, "delivered": False, "skipped_sctlr": 0,
           "ms": {}, "ms_order": [], "hot": collections.Counter()}
 
     def on_code(u, address, size, user):
@@ -108,6 +127,10 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2):
             if address not in st["ms"]:
                 st["ms"][address] = st["n"]
                 st["ms_order"].append(address)
+        if mmu == "off" and address == SCTLR_WRITE:
+            st["skipped_sctlr"] += 1
+            u.reg_write(UC_ARM_REG_PC, SCTLR_NEXT)   # 只跳过 SCTLR 写，下一条照常执行
+            return
 
     uc.hook_add(UC_HOOK_CODE, on_code)
     sc.reset()
@@ -127,6 +150,8 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2):
     dst = bytes(uc.mem_read(COPY_DST, COPY_BYTES))
     return {
         "ok": 0x020214FC in st["ms"],
+        "mmu": mmu,
+        "skipped_sctlr": st["skipped_sctlr"],
         "handoff": value,
         "ins": st["n"],
         "spin": st["spin"],
@@ -155,5 +180,11 @@ def describe(result):
     lines.append("共 %d 条；SVC=%r；跳过 %d；末 pc=0x%08X；停因 %r"
                  % (result["ins"], result["svc"], result["skips"],
                     result["final_pc"], result["reason"]))
+    if result.get("mmu") == "off":
+        lines.append("MMU：**诊断模式（宿主跳过第 16,480 条的 SCTLR 写，跳过 %d 次）** —— 物理寻址，非真机语义"
+                     % result.get("skipped_sctlr", 0))
+    else:
+        lines.append("MMU：严格模式（第 16,480 条 SCTLR=0x00C5127F 打开 MMU；页表 0x0-0xFFFFF 是 AP=2 仅特权，"
+                     "User 模式调 0x3C 会 prefetch abort，真机同）")
     lines.append("16 KiB 拷贝校验：%s" % ("整段字节相等" if result["copy_equal"] else "**不相等**"))
     return lines
