@@ -308,6 +308,9 @@ ARMv7 里段描述符 XN=1 ⇒ **任何模式**都不许取指。所以真机上
 * `atlas_status = {"ok","reason","entries","primed","path","load_ms"}`；`run_ui.py --selfcheck` 会打印一行「字形图集：…」；
 * 图集文件 `_analysis/atlas/glyphs.bin` **不进 git**（`*.bin` 已忽略）；干净克隆/换镜像/换渲染器 → 指纹不符 → 自动回退（正确但慢）；
 * 重建：`python _analysis/atlas/atlas_build.py`（约 28 s）；A/B 复测：`python _analysis/atlas/atlas_bench.py --samples 3`（约 70 s）。
+* **重建的确定性口径（2026-12-14 05:13 实测）**：文件头带 `built_at`，所以**整文件哈希每次不同**；
+  **payload（721 条位图集合）是确定性的** —— 两次构建 payload sha16 都是 `7547c12c7a4fb0d7`。
+  复现脚本：`_analysis/m39_atlas_determinism.py`。
 
 ### 12.5 证据与测试
 
@@ -361,15 +364,20 @@ _analysis/m34_cache_svc.py + _analysis/m34_result.json + _analysis/m34_report.md
 > E37–E39 写的「页表 AP=2（仅特权）+ User 模式 ⇒ 必然 abort」是**真机语义推理**，
 > 不是模拟器的实测归因。本轮用三组对照把它分开。
 
-### 14.1 三组对照（同一宿主、470,000 条预算，_analysis/m36_mode_at_0x3c.py）
+### 14.1 User 模式下的 XN × AP 全矩阵（同一宿主、470,000 条预算）
 
-| 组 | XN 位 | SVC 投递 | 0x3C 是否被执行 | 执行时 CPSR | 结果 |
-|---|---|---|---|---|---|
-| A | **1（原样）** | 直投 | **否** | — | pabt @0x3C，ins 停 420,915 |
-| B | **0（运行期清）** | 直投 | **是**（ins=418,335） | **0x20000010 = User** | 无异常，跑到 470,000 |
-| C | 0 | 固件向量（E52） | **是**（ins=428,773） | **0x20000010 = User** | 无异常，跑到 470,000 |
+脚本：_analysis/m36_mode_at_0x3c.py（前三行）与 _analysis/m38_xn_vs_ap_user.py（全矩阵）。
 
-⇒ **User 模式下、XN=0 时取指 0x3C 成功**；本模拟器对取指只执行 XN 判定，没有按 AP=2 + User 拒绝。
+| 组 | L1[0] | AP | XN | SVC 投递 | 0x3C 是否被执行 | 执行时 CPSR | 结果 |
+|---|---|---|---|---|---|---|---|
+| A | 0x912（原样） | 2 | **1** | 直投 | **否** | — | pabt @0x3C（intr (3,0x3C)/(3,0x40)），ins 停 420,915 |
+| B | 0x902 | 2 | **0** | 直投 | **是**（ins=418,335） | **0x20000010 = User** | 无异常，跑到 470,000 |
+| C | 0xD12 | **3** | **1** | 直投 | **否** | — | **AP 放开也没用**：XN=1 仍阻止 |
+| D | 0xD02 | **3** | **0** | 直投 | **是**（ins=418,335） | User | 无异常 |
+| E | 清 XN | 2 | 0 | 固件向量（E52） | **是**（ins=428,773） | User | 无异常 |
+
+⇒ **模拟器对取指只看 XN**：无论 AP=2 还是 AP=3，XN=1 一律拒绝、XN=0 一律放行；
+AP=2 的「仅特权」在 Unicorn 里**没有参与取指判定**（E48 的 abort 模式矩阵 + 本表 User 模式，两边一致）。
 
 ### 14.2 结论（模拟器 vs 真机必须分开写）
 
