@@ -15,7 +15,7 @@
 
 ---
 
-## 1. 今晚新增的结论（证据 E36–E45，接 v15.0 的 E1–E35）
+## 1. 今晚新增的结论（证据 **E36–E46**，接 v15.0 的 E1–E35）
 
 | # | 结论 | 关键数字 | 脚本/报告 |
 |---|---|---|---|
@@ -28,8 +28,8 @@
 | **E42** | 触发 = 宿主 | 两个窗口里 100 个函数 / **258** 个调用点命中 **全 0**（正控 SVC 3,641 次） | `_analysis/m25_draw_report.md` |
 | **E43** | 推帧 = 宿主 | `0x026FEB30` = 单例 getter（0 store）；`0x026FEBAC` → `0x0272C628` = D-cache 清+无效化（0 store）；DPU 窗口写 **0 次** | 同上 |
 | **E44** | 字形级缓存：换页提速且**像素不变** | 17 行整页换页 **5802.4 ms → 3.8 ms（1523×）**；两页 **1,253,376 字节逐字节相同**；冷填充 89 组合 2536 ms；命中率 95.6% | `_analysis/m25_glyph_e2e.py` |
-| **E46** | **固件把 pabt/svc/reset 异常设计成 fatal 报告 + 死循环**（真机不会恢复） | 低端三个 stub 尾跳 `0x020B52xx` → 三条格式串 `...Fatal... before PC-%08X!\n` → `b .` | `_analysis/m28a_low_vectors.py` / `m28e_handler_strings2.py` |
 | **E45** | 按键矩阵 **24/24** 可寻址（进回归） | 3 组 × 8 位全枚举；S1+KEY91 → byte5=0x6F；AF+S2 → 0xFC；tick 与 byte5 同一次 run | `tests/test_keypad_matrix.py` |
+| **E46** | **固件把 pabt/svc/reset 异常设计成 fatal 报告 + 死循环**（真机不会恢复） | 低端三个 stub 尾跳 `0x020B52xx` → 三条格式串 `...Fatal... before PC-%08X!\n` → `b .` | `_analysis/m28a_low_vectors.py` / `m28e_handler_strings2.py` |
 
 ---
 
