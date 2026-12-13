@@ -195,6 +195,30 @@ class GlyphCache:
         self._cells[key] = cell
         return cell
 
+    def seed(self, cells):
+        """把外部准备好的位图灌进缓存（只补空缺，不覆盖已经画过的格子），返回灌入条数。
+
+        外部 = 跨会话字形图集（k3ii/ui/glyph_atlas.py）：每个字节都是固件 draw_string
+        画出来的，这里只是搬运，不改变像素来源、也不改任何标注。
+        校验严格：键必须是 (字符, 前景, 背景)，位图长度必须等于 cell_bytes；不合格就抛，
+        绝不把半张位图混进缓存（宁可不复用，也不改变像素）。
+        """
+        if not isinstance(cells, dict):
+            raise TypeError("seed() 需要一个 {(字符,前景,背景): 位图} 字典，收到 %s"
+                            % type(cells).__name__)
+        added = 0
+        for key, cell in cells.items():
+            if not isinstance(key, tuple) or len(key) != 3:
+                raise ValueError("seed() 的键必须是 (字符, 前景, 背景)，收到 %r" % (key,))
+            cell = bytes(cell)
+            if len(cell) != self.cell_bytes:
+                raise ValueError("seed() 位图长度 %d != %d（键 %r）"
+                                 % (len(cell), self.cell_bytes, key))
+            if key not in self._cells:
+                self._cells[key] = cell
+                added += 1
+        return added
+
     def blit(self, page, x, y, ch, fg, bg, stride=None):
         """把一格贴到页缓冲的像素坐标 (x, y)（列 col 的 x = col_x(col)，行 line 的 y = 48*line）。
 

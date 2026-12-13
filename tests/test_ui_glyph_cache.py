@@ -289,3 +289,48 @@ def test_warm_row_harvests_cells_and_then_hits():
     cell = cache.render_char("A", fg, bg)
     assert cache.draws == 0 and cache.hits == 1
     assert cell[0] == ord("A")
+
+# ---- E51：seed()（跨会话字形图集的官方接口，2026-12-14 新增）----
+def test_seed_fills_missing_and_returns_count():
+    cache, r = make()
+    cell = FakeRender()("A", 0, 0)
+    added = cache.seed({("A", 0, 0): cell})
+    assert added == 1
+    assert cache.render_char("A", 0, 0) == cell
+    assert r.calls == [], "seed 进来的格子命中后不该再调固件"
+
+
+def test_seed_does_not_overwrite_existing_cell():
+    cache, _r = make()
+    drawn = cache.render_char("A", 0, 0)          # 先让「固件」画一次
+    fake = bytes([0x11]) * CELL_BYTES
+    added = cache.seed({("A", 0, 0): fake})
+    assert added == 0
+    assert cache.render_char("A", 0, 0) == drawn, "已画过的格子不许被图集覆盖"
+
+
+def test_seed_rejects_bad_cell_or_key():
+    cache, _r = make()
+    with pytest.raises(ValueError):
+        cache.seed({("A", 0, 0): b"\x00" * (CELL_BYTES - 1)})
+    with pytest.raises(ValueError):
+        cache.seed({"A": b"\x00" * CELL_BYTES})
+    with pytest.raises(TypeError):
+        cache.seed([("A", 0, 0)])
+
+
+def test_atlas_prime_prefers_glyph_cache_seed():
+    "GlyphAtlas.prime 优先走 GlyphCache.seed（官方 API），不再直接碰 _cells。"
+    from k3ii.ui.glyph_atlas import GlyphAtlas
+    cache, _r = make()
+    seen = {}
+    real_seed = cache.seed
+
+    def spy(cells):
+        seen["n"] = len(cells)
+        return real_seed(cells)
+
+    cache.seed = spy
+    atlas = GlyphAtlas(cells={("A", 0, 0): bytes([1]) * CELL_BYTES})
+    added = atlas.prime(cache)
+    assert seen.get("n") == 1 and added == 1

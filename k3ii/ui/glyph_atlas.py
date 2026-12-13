@@ -311,9 +311,12 @@ class GlyphAtlas:
     def prime(self, cache):
         """把图集条目灌进一个 GlyphCache（只补空缺，不覆盖已经画过的），返回新灌入条数。
 
-        接触点只有 GlyphCache 的 _cells 字典（glyph_cache.py 文件头已写明它的键/值形状）；
-        本模块不改 glyph_cache.py。cell 尺寸不一致时直接拒绝，不赌"差不多"。
+        优先走 GlyphCache.seed()（2026-12-14 起是官方 API）；老缓存没有 seed() 时才回退到
+        直接填 _cells（形状见 glyph_cache.py 文件头）。cell 尺寸不一致直接拒绝，不赌"差不多"。
         """
+        seed = getattr(cache, "seed", None)
+        if callable(seed):
+            return int(seed(self.cells))
         cells = getattr(cache, "_cells", None)
         if not isinstance(cells, dict):
             raise TypeError("prime() 需要一个 GlyphCache（带 _cells 字典）；收到 %s"

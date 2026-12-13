@@ -213,7 +213,7 @@ python _analysis/check_all.py --fast
 | 打印故障地址（`PC-0000003C`） | 打印 **LR = 故障地址 + 4 = `00000040`**（处理器第一条就是 `mov r0,lr`） |
 
 代码/测试已按实测改：`k3ii/host/core2boot.py` 的 `firmware_says`、`run_demo.py --core2-fatal`、
-`verify_evening.py` 第 3/4 步、`tests/test_host_core2boot.py`（434 → **462** 项，后 22 项是字形图集）。
+`verify_evening.py` 第 3/4 步、`tests/test_host_core2boot.py`（434 → **466** 项，后 22 项是字形图集、+4 是 GlyphCache.seed）。
 
 ### 10.5 真机语义（比 E47 更准的一句）
 
@@ -313,9 +313,43 @@ ARMv7 里段描述符 XN=1 ⇒ **任何模式**都不许取指。所以真机上
 
 * 报告：`_analysis/atlas/REPORT-2026-12-14.md`（354 行）；脚本：`atlas_build.py` / `atlas_bench.py` / `atlas_wired_check.py`；
 * 测试：`tests/test_ui_glyph_atlas.py` **22 条**（含 1 条真固件，1.7 s，**保留默认套件**）；
-* 收集数 **440 → 462**；`pytest tests/test_ui_glyph_atlas.py tests/test_ui_glyph_cache.py -q` = 37 passed / 2.44 s。
+* 收集数 **440 → 466**（22 图集 + 4 seed）；`pytest tests/test_ui_glyph_atlas.py tests/test_ui_glyph_cache.py -q` = 41 passed。
 
 ### 12.6 诚实边界（追加第 12、13 条）
 
 12. 图集收益只在「图集已建好且指纹匹配」时成立；新环境/换镜像/换渲染器都会回退到 1.6 s 量级；
 13. 图集是**宿主持久化缓存**，不是固件能力；它只搬运固件画的像素，标注与原像素都不变。
+
+---
+
+## 13. 2026-12-14 凌晨：E52 补语义后，固件自己的 SVC 向量也跑通了
+
+> E50 的负结论被推翻一半：不是固件向量路径有问题，是缺了 CP15 c7 的「完成」语义。
+
+### 13.1 做法
+
+在运行期给两个 CP15 c7 等待循环补「已完成」：命中 0x381C / 0x3834 时跳过 mrc p15,0,apsr,c7,...
+并置 CPSR.Z=1（使紧随的 bne 不跳）；同时保留 E48 的「运行期清页表 XN 位」。两处都只改运行期内存/寄存器，镜像零改动。
+
+### 13.2 结果（同一宿主、同一 520,000 条预算）
+
+| 项 | 直投（对照） | 固件向量 + 补语义 |
+|---|---|---|
+| SVC 次数 | 1175 | **1104** |
+| 投递方式 | 直接到 0x020B4EC4 | **全部经 0x08 → 0x377C**（重定向 1104 次） |
+| 固件 SVC 入口 0x377C 命中 | 0 | **1104** |
+| 共享分派器 0x020B4EC4 命中 | 1175 | **1103**（SVC 0..5 经 0x38F8 → 0x0100F800 过去） |
+| cache 等待补语义 | 0 | **1 次**（0x381C，约第 14,364 条） |
+| 里程碑 | 9/9 | **9/9（完全相同）** |
+| 异常 / unknown_intr | 0 / None | **0 / None** |
+
+⇒ **直投不是语义必需**，只是省事的捷径；固件自己的 SVC 分派链在本环境可执行，且结果与直投一致。
+
+### 13.3 诚实边界（追加第 14 条）
+
+14. 真机上 cache 维护会**真的耗时**；本模拟器是「立即完成」。所以真机的 SVC 时序与本模拟器不同——
+    不能因为「跑通了」就说等价，只能说**分派语义**等价。
+
+### 13.4 证据
+
+_analysis/m34_cache_svc.py + _analysis/m34_result.json + _analysis/m34_report.md。
