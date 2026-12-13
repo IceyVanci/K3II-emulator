@@ -96,3 +96,27 @@ def test_strict_mode_does_not_skip_anything():
     res = core2boot.boot(cpu, max_ins=30_000, mmu="strict")
     assert res["mmu"] == "strict"
     assert res["skipped_sctlr"] == 0
+
+
+@need_machine
+def test_strict_mode_reports_the_firmware_fatal_path(result):
+    "严格模式必须把固件的致命路径如实报出来（E46/E47）：pabt @0x3C，来自 0x0100F3A8，User 模式。"
+    f = result.get("fatal")
+    assert f, "严格模式应记录 fatal（固件 pabt 路径），实际 %r" % (f,)
+    assert f["kind"] == "prefetch_abort"
+    assert f["pc"] == 0x0000003C, "致命点应是 0x3C，实际 0x%08X" % f["pc"]
+    assert f["from_pc"] == 0x0100F3A8, "应记录来自哪条指令，实际 0x%08X" % f["from_pc"]
+    assert f["mode"] == 0x10, "当时是 User 模式，实际 0x%02X" % f["mode"]
+    assert "before PC-0000003C!" in f["firmware_says"], f["firmware_says"]
+    assert "错位" in (f.get("note") or ""), "必须注明固件文案与向量错位（E46）"
+
+
+@need_machine
+def test_diag_mode_has_no_fatal_path():
+    "诊断模式（MMU 不开）不该出现 fatal：它本来就绕过了那条路径。"
+    from k3ii.engine.cpu import Cpu
+
+    cpu = Cpu(IMAGE.read_bytes())
+    cpu.timer_enable = False
+    res = core2boot.boot(cpu, max_ins=30_000, mmu="off")
+    assert res.get("fatal") is None, "诊断模式不应记录 fatal，实际 %r" % (res.get("fatal"),)

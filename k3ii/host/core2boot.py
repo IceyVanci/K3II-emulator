@@ -148,7 +148,23 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict")
 
     src = bytes(uc.mem_read(COPY_SRC, COPY_BYTES))
     dst = bytes(uc.mem_read(COPY_DST, COPY_BYTES))
+    # 【E46/E47】固件把 pabt 设计成「打印 Fatal Error … + b . 死循环」；
+    # 本模拟器（Unicorn 的 MMU）**无法执行 AP=2 页**，所以不去跑那个处理器，
+    # 而是把"固件会说什么"如实报出来 —— 这是**建模**，不是执行结果。
+    fatal = None
+    ui = getattr(sc, "unknown_intr", None)
+    if ui:
+        intno, pc, last_pc, cpsr, sp = ui
+        if intno == 3:
+            # 文案按**实际向量链**取：pabt 向量 0x0C -> stub 0x3770 -> 0x020B534C 的格式串。
+            # 固件这三条文案与向量序号**错位一格**（E46 实测：0x0 的 stub 写 Undefined Instruction、
+            # 0x8 的写 Prefech Abort、0xC 的写 Data Abort），所以这里原样报出并加注，不替它"纠正"。
+            fatal = {"kind": "prefetch_abort", "pc": pc & 0xFFFFFFFF,
+                     "from_pc": last_pc & 0xFFFFFFFF, "mode": cpsr & 0x1F,
+                     "firmware_says": "Fatal Error: Data Abort before PC-%08X!" % (pc & 0xFFFFFFFF),
+                     "note": "固件 pabt 向量(0x0C) 指向的 stub 文案写的是 Data Abort（三条文案与向量错位一格，见 E46）"}
     return {
+        "fatal": fatal,
         "ok": 0x020214FC in st["ms"],
         "mmu": mmu,
         "skipped_sctlr": st["skipped_sctlr"],
@@ -180,6 +196,14 @@ def describe(result):
     lines.append("共 %d 条；SVC=%r；跳过 %d；末 pc=0x%08X；停因 %r"
                  % (result["ins"], result["svc"], result["skips"],
                     result["final_pc"], result["reason"]))
+    f = result.get("fatal")
+    if f:
+        lines.append("固件致命路径（E46/E47）：prefetch abort @ 0x%08X（来自 0x%08X，mode=0x%02X）"
+                     % (f["pc"], f["from_pc"], f["mode"]))
+        lines.append("  固件会打印：%r，然后 b . 永久停住（本模拟器不执行该处理器，只如实报告）"
+                     % (f["firmware_says"],))
+        if f.get("note"):
+            lines.append("  注：%s" % f["note"])
     if result.get("mmu") == "off":
         lines.append("MMU：**诊断模式（宿主跳过第 16,480 条的 SCTLR 写，跳过 %d 次）** —— 物理寻址，非真机语义"
                      % result.get("skipped_sctlr", 0))
