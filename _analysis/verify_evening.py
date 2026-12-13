@@ -80,6 +80,12 @@ child = (
 rc, out = run(["-c", child])
 step("E49 兜底形态 exit 0", rc == 0, (out.strip().splitlines()[-1] if out.strip() else "")[:80])
 
+print("== 8. E52：SVC 走固件自己的向量（0x08 -> 0x377C）==")
+rc, out = run(["run_demo.py", "--core2-svc-fw"])
+step("--core2-svc-fw exit 0", rc == 0)
+step("输出含 E52 块 + 固件向量路径",
+     "【E52】" in out and "0x08 -> 0x377C" in out and "重定向" in out)
+
 print()
 print("结论：" + ("全部通过" if not fails else "有 %d 项失败: %s" % (len(fails), fails)))
 sys.exit(0 if not fails else 1)

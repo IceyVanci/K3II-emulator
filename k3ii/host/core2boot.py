@@ -45,10 +45,13 @@ MILESTONES = (
 )
 COPY_SRC, COPY_DST, COPY_BYTES = 0x020CC000, 0x40000000, 0x4000
 
-# 【2026-12-13 18:1x 实测】第 16,480 条：0x020B4D44 用 mcr p15,0,r1,c1,c0,0 把 SCTLR 写成 0x00C5127F（M=1 ⇒ 打开 MMU；
-# TTBR 在 0x020B4CD0 写成 0x40000000）。第二核自己的页表里 0x00000000-0x000FFFFF 那 1 MB 段是 **AP=2（仅特权）**，
-# 而第 418,334 条它在 User 模式（第 59,312 条由 0x020B5158 的 subs pc,lr,#4 进入）调 0x0100F3A8 -> b 0x3C，
-# 于是必然 prefetch abort —— 真机同样如此，不是本模拟器的 bug。
+# 【2026-12-13 18:1x 实测；2026-12-14 E53 更正归因】第 16,480 条：0x020B4D44 用 mcr p15,0,r1,c1,c0,0 把 SCTLR
+# 写成 0x00C5127F（M=1 ⇒ 打开 MMU；TTBR 在 0x020B4CD0 写成 0x40000000）。第二核自己的页表里
+# 0x00000000-0x000FFFFF 那 1 MB 段的描述符是 0x912 = **AP=2 + XN=1（execute-never）**；
+# 第 418,334 条它调 0x0100F3A8 -> b 0x3C，于是 prefetch abort。
+# **模拟器实测的阻塞是 XN（m36：User 模式下 XN=0 就能取指 0x3C；XN=1 则任何模式都不行）**，
+# 不是 AP=2 —— 旧说法「AP=2 + User 模式」是真机语义推理，不是本模拟器的实测归因（E53）。
+# 真机上 XN=1 已经足以致命（任何模式），所以「真机同样 fault」的结论不变。
 # "off" 是**明确标注的诊断模式**：跳过这次 SCTLR 写（等价于本模拟器让第二核保持物理寻址），
 # 这样它能继续跑（实测 2,000,000 条、零非 SVC 异常、走通 thunk -> 0x3C -> 0x40 -> 代码 SRAM）。
 # 详见 _analysis/m25_core1_report.md §6 与 m27a_sctlr.py / m27b_pagetable.py。
@@ -98,7 +101,7 @@ def host_handoff(host_cpu, max_ins=700_000, magic=0xA55A5AA5):
 
 
 def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
-         fatal_exec=False):
+         fatal_exec=False, svc_mode="direct"):
     """按协议启动第二核，返回一份可打印/可断言的结果字典。
 
     mmu="strict"（默认）：完全照固件语义跑 —— 它会在第 16,480 条打开 MMU，
@@ -121,6 +124,10 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
         raise ValueError("mmu 只能是 %r，收到 %r" % (MMU_MODES, mmu))
     if fatal_exec and mmu != "strict":
         raise ValueError("fatal_exec 只支持 mmu='strict'（诊断模式不经过 pabt 路径）")
+    if svc_mode not in ("direct", "firmware"):
+        raise ValueError("svc_mode 只能是 ('direct', 'firmware')，收到 %r" % (svc_mode,))
+    if svc_mode == "firmware" and mmu != "strict":
+        raise ValueError("svc_mode='firmware' 只支持 mmu='strict'（本模式要复现真机的向量取指条件）")
     value = host_handoff(host_cpu)
     if value is None:
         return {"ok": False, "reason": "宿主没有写出交班字", "milestones": {}}
@@ -136,6 +143,16 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
     fx = {"on": bool(fatal_exec), "done": False, "delivered": False,
           "text": "", "uart": [], "loop_pc": None, "post_ins": 0,
           "assists": [], "fault": None, "visits": 0}
+    # 【E52】svc_mode="firmware"：让 SVC 走固件自己的向量（0x08 -> 0x377C），
+    # 并补两条运行期语义（清页表 XN 位 / 补 CP15 c7 的"维护已完成"）。
+    SVC_VECTOR = 0x00000008
+    SVC_HANDLER = 0x0000377C
+    SVC_DISPATCH = 0x020B4EC4
+    WAIT_LOOPS = (0x381C, 0x3834)
+    Z_BIT = 0x40000000
+    sv = {"on": svc_mode == "firmware", "redirected": 0, "handler_hits": 0,
+          "dispatch_hits": 0, "waits": collections.Counter(), "xn_cleared": False,
+          "copy_equal": None}
 
     def on_code(u, address, size, user):
         st["n"] += 1
@@ -170,6 +187,26 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
             elif fx["post_ins"] >= 20_000:
                 fx["done"] = True
                 u.emu_stop()
+        if sv["on"]:
+            if address == SCTLR_NEXT and not sv["xn_cleared"]:
+                # 与 fatal_exec 同理：16 KiB 拷贝的目的地就是页表，校验必须在打补丁之前取
+                try:
+                    sv["copy_equal"] = (bytes(u.mem_read(COPY_SRC, COPY_BYTES))
+                                        == bytes(u.mem_read(COPY_DST, COPY_BYTES)))
+                except Exception:
+                    sv["copy_equal"] = None
+                e0 = _u32(u, 0x40000000)
+                if e0 is not None:
+                    u.mem_write(0x40000000, (e0 & ~0x10).to_bytes(4, "little"))
+                    sv["xn_cleared"] = True
+            elif address in WAIT_LOOPS:
+                u.reg_write(UC_ARM_REG_CPSR, u.reg_read(UC_ARM_REG_CPSR) | Z_BIT)
+                u.reg_write(UC_ARM_REG_PC, address + 4)
+                sv["waits"][address] += 1
+            elif address == SVC_HANDLER:
+                sv["handler_hits"] += 1
+            elif address == SVC_DISPATCH:
+                sv["dispatch_hits"] += 1
 
     def on_intr(u, intno, user):
         "把第一次 prefetch abort 按 ARM 语义投递给第二核自己的向量（仅 fatal_exec）。"
@@ -212,6 +249,15 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
 
         uc.hook_add(UC_HOOK_MEM_WRITE, on_uart, 1, 0, UART_DATA, UART_DATA + 2)
         uc.hook_add(UC_HOOK_INTR, on_intr)
+    if sv["on"]:
+        def on_svc_intr(u, intno, user):
+            "把 SVC 改投到固件自己的向量入口（engine 的 lr_pc 分支已写好 CPSR/SPSR/LR）。"
+            if intno != 2:
+                return
+            u.reg_write(UC_ARM_REG_PC, SVC_VECTOR)
+            sv["redirected"] += 1
+
+        uc.hook_add(UC_HOOK_INTR, on_svc_intr)
 
     uc.hook_add(UC_HOOK_CODE, on_code)
     sc.reset()
@@ -236,6 +282,9 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
     if fx["on"] and fx["copy_equal"] is not None:
         # fatal_exec 会改页表首字（0x40000000 正是 16 KiB 拷贝的目的地），所以用补丁前的结论
         copy_equal = fx["copy_equal"]
+    elif sv["on"] and sv.get("copy_equal") is not None:
+        # svc_mode="firmware" 同样会改页表首字（清 XN），同上
+        copy_equal = sv["copy_equal"]
     # 【E46/E47】固件把 pabt 设计成「打印 Fatal Error … + b . 死循环」；
     # 本模拟器（Unicorn 的 MMU）**无法执行 AP=2 页**，所以不去跑那个处理器，
     # 而是把"固件会说什么"如实报出来 —— 这是**建模**，不是执行结果。
@@ -265,9 +314,24 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
             "assists": fx["assists"],
             "entry": "0x0C -> 0x3764 -> bl 0x0100F7F8 -> 0x020B5278（格式串）-> b 0x376C",
         }
+    sv_res = None
+    if sv["on"]:
+        sv_res = {
+            "redirected": sv["redirected"],
+            "handler_hits": sv["handler_hits"],
+            "dispatch_hits": sv["dispatch_hits"],
+            "waits": {("0x%04X" % k): v for k, v in sv["waits"].items()},
+            "xn_cleared": sv["xn_cleared"],
+            "assists": [
+                "L1[0] 的 XN 位：运行期清掉（镜像零改动）",
+                "CP15 c7 维护：0x381C / 0x3834 的等待循环按「已完成」处理（真实耗时未建模）",
+            ],
+            "entry": "0x08 -> 0x377C -> 0x38F8/跳转表 -> 0x0100F800 -> 0x020B4EC4",
+        }
     return {
         "fatal": fatal,
         "fatal_exec": fexec_res,
+        "svc_firmware": sv_res,
         "ok": 0x020214FC in st["ms"],
         "mmu": mmu,
         "skipped_sctlr": st["skipped_sctlr"],
@@ -319,11 +383,22 @@ def describe(result):
             lines.append("  宿主辅助：%s" % a)
         lines.append("  说明：两次宿主辅助都只改运行期内存（页表 XN 位、UART ready 位），"
                      "镜像零改动；默认 --core2 不会执行该处理器，只如实报告。")
+    sv = result.get("svc_firmware")
+    if sv:
+        lines.append("")
+        lines.append("【E52】SVC 走固件自己的向量（0x08 -> 0x377C）：")
+        lines.append("  重定向 %d 次；固件 SVC 入口命中 %d；共享分派器命中 %d；等待循环补语义 %r"
+                     % (sv["redirected"], sv["handler_hits"], sv["dispatch_hits"], sv["waits"]))
+        lines.append("  路径：%s；XN 已清=%s" % (sv["entry"], sv["xn_cleared"]))
+        for a in sv.get("assists") or ():
+            lines.append("  宿主辅助：%s" % a)
+        lines.append("  结论：直投不是语义必需（里程碑与直投一致）；但真机 cache 维护会真的耗时，"
+                     "本模拟器是「立即完成」→ 分派语义等价、时序不等价。")
     if result.get("mmu") == "off":
         lines.append("MMU：**诊断模式（宿主跳过第 16,480 条的 SCTLR 写，跳过 %d 次）** —— 物理寻址，非真机语义"
                      % result.get("skipped_sctlr", 0))
     else:
-        lines.append("MMU：严格模式（第 16,480 条 SCTLR=0x00C5127F 打开 MMU；页表 0x0-0xFFFFF 是 AP=2 仅特权，"
-                     "User 模式调 0x3C 会 prefetch abort，真机同）")
+        lines.append("MMU：严格模式（第 16,480 条 SCTLR=0x00C5127F 打开 MMU；段描述符 0x912 = AP=2 + XN=1；"
+                     "模拟器实测由 XN 阻止取指（E53），真机两条都阻止）")
     lines.append("16 KiB 拷贝校验：%s" % ("整段字节相等" if result["copy_equal"] else "**不相等**"))
     return lines

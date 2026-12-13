@@ -152,6 +152,39 @@ def test_fatal_exec_rejects_diag_mode():
 
 
 @need_machine
+def test_svc_firmware_mode_routes_svc_through_the_firmware_vector():
+    """E52：SVC 走固件自己的向量（0x08 -> 0x377C），里程碑必须与直投一致。
+
+    需要两处显式标注的宿主辅助：运行期清页表 XN 位、补 CP15 c7 维护完成语义。
+    """
+    from k3ii.engine.cpu import Cpu
+
+    cpu = Cpu(IMAGE.read_bytes())
+    cpu.timer_enable = False
+    res = core2boot.boot(cpu, max_ins=600_000, mmu="strict", svc_mode="firmware")
+    sv = res.get("svc_firmware")
+    assert sv, "svc_mode='firmware' 应返回统计"
+    assert sv["redirected"] > 1_000, "应有一千多次 SVC 被改投到向量"
+    assert sv["handler_hits"] == sv["redirected"], "每次改投都应进固件 SVC 入口 0x377C"
+    assert sv["dispatch_hits"] > 900, "SVC 0..5 应继续走到共享分派器"
+    assert sum(sv["waits"].values()) >= 1, "至少应遇到一次 cache 维护等待循环"
+    assert sv["xn_cleared"] is True
+    assert 0x020214FC in res["milestones"], "里程碑应与直投一致（C 启动）"
+    # 【E53 实测】清 XN 后 0x3C 在 User 模式也能取指（Unicorn 不按 AP 判取指）——
+    # 所以本模式在整个 600k 预算内不再出现 pabt，fatal 必须为 None。
+    # 这是与 direct 的**显式差异**，不能当成"掉了一条断言"。
+    assert res["fatal"] is None, "svc_mode='firmware' 已清 XN，不该再报 pabt：%r" % (res["fatal"],)
+
+
+@need_machine
+def test_svc_mode_rejects_bad_values():
+    with pytest.raises(ValueError):
+        core2boot.boot(None, svc_mode="bogus")
+    with pytest.raises(ValueError):
+        core2boot.boot(None, mmu="off", svc_mode="firmware")
+
+
+@need_machine
 def test_diag_mode_has_no_fatal_path():
     "诊断模式（MMU 不开）不该出现 fatal：它本来就绕过了那条路径。"
     from k3ii.engine.cpu import Cpu
