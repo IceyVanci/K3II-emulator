@@ -316,7 +316,7 @@ ARMv7 里段描述符 XN=1 ⇒ **任何模式**都不许取指。所以真机上
 
 * 报告：`_analysis/atlas/REPORT-2026-12-14.md`（354 行）；脚本：`atlas_build.py` / `atlas_bench.py` / `atlas_wired_check.py`；
 * 测试：`tests/test_ui_glyph_atlas.py` **22 条**（含 1 条真固件，1.7 s，**保留默认套件**）；
-* 收集数 **440 → 466**（22 图集 + 4 seed）；`pytest tests/test_ui_glyph_atlas.py tests/test_ui_glyph_cache.py -q` = 41 passed。
+* 收集数 **440 → 468**（图集 22 + seed 4 + SVC 模式 2）；`pytest tests/test_ui_glyph_atlas.py tests/test_ui_glyph_cache.py -q` = 41 passed。
 
 ### 12.6 诚实边界（追加第 12、13 条）
 
@@ -441,7 +441,7 @@ fatal 处理器 = **真的执行**（E48）；冷填充 = **图集落地**（E51
 | 一条命令复核 | `verify_evening.py` **8 段 13 项全 [OK]** |
 | 图集 | 首访 **1602.5 → 7.3 ms（−99.5%，n=3）**；端到端 3069 → 1402 ms（−54.3%）；像素 721/721 格 0 差异 |
 | E49 | 正规 API **A 8/8 干净**、绕过分片对照 **B 4/4 崩 0xC0000005** |
-| E52 | 600k 预算下 **1418 次 SVC 全经 0x08→0x377C**；520k 探针 1104 次；里程碑 9/9 |
+| E52 | 600k 预算下 **1418 次 SVC 全经 0x08→0x377C**；520k 探针 1104 次（历史口径）；里程碑 9/9 |
 | E53 | User 模式 XN×AP 全矩阵：**AP=3 + XN=1 仍被拒**；XN=0 时 418,335 处执行 |
 | 演示 | 7 模式 `run_demo` 全 exit 0；`run_ui --selfcheck` exit 0（图集 ok=721/primed=721）；`--camera --screenshot` exit 0 |
 
