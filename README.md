@@ -13,7 +13,7 @@
 > 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动，`--screen` 走旁路出帧，`--bringup` 走「固件自己的 API 上电 -> 上传 -> 出帧」，需检查点）。
 > 3. 改任何东西之后跑四项检查（应当全部通过）：
 >    & $PY -u _analysis/check_all.py --fast        # 约 30 秒
->    & $PY -m pytest tests -q                     # 测试 **405 项**（1 项按环境跳过）
+>    & $PY -m pytest tests -q                     # 测试 **429 项**（1 项按环境跳过）
 >
 > **当前状态（2026-12-13 更新，最新）**
 >
@@ -41,7 +41,7 @@
 >   第 **418,334** 条在 User 模式下 「b 0x3C」 ⇒ **必然 prefetch abort（真机同样如此）**。
 >   因此 「run_demo.py --core2」 如实报这个卡点；「--core2-diag」 是**明确标注的诊断模式**（跳过那次 SCTLR 写），
 >   可越过该路径继续跑（实测 2,000,000 条、零非 SVC 异常、走通 thunk→0x3C→0x40→代码 SRAM），**不是真机语义**。
-> * **门禁**：`pytest tests -q` **404 过 / 1 跳过**（共 **405** 项；2026-12-13：333 → 405）、
+> * **门禁**：`pytest tests -q` **428 过 / 1 跳过**（共 **429** 项；2026-12-13：333 → 405 → 429）、
 >   `check_all --fast` 四项全绿、`run_demo.py` 三模式退出码 0/0/0、`run_ui.py --selfcheck` 退出 0。
 > * **两张真截图**（`--screenshot` 直出，不是合成）：
 >   [检查点路线](docs/images/k3ii-ui-window.png)（744×602）、[冷启动路线](docs/images/k3ii-ui-cold.png)（658×602）；
