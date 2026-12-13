@@ -220,6 +220,40 @@ class GlyphCache:
             page[dst:dst + nbytes] = cell[src:src + nbytes]
         return (py1 - py0) * n
 
+    def has_row(self, text, fg, bg):
+        "这一行的每个字是否都已在缓存里（全命中就只要贴图）。"
+        palette = self.palette
+        for ch in str(text):
+            key = (ch, self._colour(fg), self._colour(bg))
+            if key not in self._cells:
+                return False
+        return True
+
+    def missing_in_row(self, text, fg, bg):
+        "这一行还有几个格子没缓存（用来决定「逐字画」还是「整行画一次再收割」）。"
+        n = 0
+        for ch in str(text):
+            key = (ch, self._colour(fg), self._colour(bg))
+            if key not in self._cells:
+                n += 1
+        return n
+
+    def warm_row(self, buf, text, fg, bg, stride=None):
+        """从**已经由固件画好的整行像素**里收割每个字的格子（省掉逐字再画一次）。
+
+        调用方保证 buf 是这一行按固件排版画出来的（列起点 x=24*(i+1)、行高 48）。
+        返回新收割了几个格子。
+        """
+        stride = self._stride(stride)
+        added = 0
+        for i, ch in enumerate(str(text)):
+            key = (ch, self._colour(fg), self._colour(bg))
+            if key in self._cells:
+                continue
+            self._cells[key] = crop_cell(buf, stride, col_x(i), self.cell_w, self.cell_h, self.bpp)
+            added += 1
+        return added
+
     def blit_text(self, page, col, line, text, fg, bg, stride=None):
         """把一行 text 贴到第 col 列、第 line 行：第 i 个字符落在 x=24*(col+i+1)、y=48*line。
 

@@ -41,6 +41,8 @@ class PageFrameCache:
         self.drawn = 0                 # 累计"真的调用固件画了几行"
         self.hits = 0                  # 累计"复用了几行"
         self.glyph_cache = glyph_cache # 可选：逐字贴图代替整行 draw_string
+        # 一行里"没缓存的格子数"超过这个值，就整行画一次再收割（比逐字各画一次便宜）
+        self.glyph_warm_threshold = 6
 
     # ---- 内部 ------------------------------------------------------
     def _paint_row(self, drawer, text, fg, bg):
@@ -51,12 +53,22 @@ class PageFrameCache:
             color, back = palette.get(fg, fg), palette.get(bg, bg)
         else:
             color, back = fg, bg
-        if self.glyph_cache is not None:
-            # 逐字贴：每个不同的 (字符, 前景, 背景) 只让固件画一次（命中即纯拷贝）。
+        plain = lambda: drawer.draw(text, 0, 0, lines=1, color=color, bg=back, clear=True)
+        if self.glyph_cache is None:
+            return plain()
+        # 全命中：只要逐格贴（纯拷贝）
+        if self.glyph_cache.has_row(text, color, back):
             buf = bytearray(self.row_bytes)
             self.glyph_cache.blit_text(buf, 0, 0, text, color, back, stride=self.stride)
             return bytes(buf)
-        return drawer.draw(text, 0, 0, lines=1, color=color, bg=back, clear=True)
+        # 冷行且缺口多：整行画一次（固件排版），顺手把这一行的格子收进缓存 —— 比逐字各画一次便宜
+        if self.glyph_cache.missing_in_row(text, color, back) > self.glyph_warm_threshold:
+            row = plain()
+            self.glyph_cache.warm_row(row, text, color, back, stride=self.stride)
+            return row
+        buf = bytearray(self.row_bytes)
+        self.glyph_cache.blit_text(buf, 0, 0, text, color, back, stride=self.stride)
+        return bytes(buf)
 
     # ---- 对外 ------------------------------------------------------
     def render(self, drawer, rows, page_key=None):

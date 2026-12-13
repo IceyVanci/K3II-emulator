@@ -265,3 +265,27 @@ def test_crop_cell_window_must_fit_inside_stride():
     assert len(crop_cell(buf, 48, x0=24)) == CELL_BYTES, "24+24=48 刚好贴到右边，合法"
     with pytest.raises(ValueError):
         crop_cell(buf, 48, x0=30), "30+24=54 > 48，必须报错"
+
+
+def test_warm_row_harvests_cells_and_then_hits():
+    "整行已经由固件画过时，warm_row 把每个字的格子收进缓存，之后 render_char 命中、不再调固件。"
+    STRIDE, CW, CH, BPP = 384, 24, 48, 4
+    drawn = []
+    cache = GlyphCache(render_cb=lambda ch, fg, bg: (drawn.append(ch), bytes([7]) * (CW * CH * BPP))[1],
+                       stride=STRIDE)
+    text, fg, bg = "AB", 7, 0
+    row = bytearray(STRIDE * CH * BPP)
+    for i, ch in enumerate(text):
+        x0 = 24 * (i + 1)
+        val = ord(ch)
+        for y in range(CH):
+            lo = (y * STRIDE + x0) * BPP
+            row[lo:lo + CW * BPP] = bytes([val]) * (CW * BPP)
+    added = cache.warm_row(row, text, fg, bg, stride=STRIDE)
+    assert added == 2, "应收割 2 个格子，实际 %r" % (added,)
+    assert cache.draws == 0, "收割不应该反过来调固件"
+    assert cache.has_row(text, fg, bg) is True
+    assert cache.missing_in_row("ABC", fg, bg) == 1
+    cell = cache.render_char("A", fg, bg)
+    assert cache.draws == 0 and cache.hits == 1
+    assert cell[0] == ord("A")

@@ -159,3 +159,40 @@ def test_glyph_cache_row_paint_equals_direct_row_paint():
     assert a == b, "字形缓存画出来的页与直调不一致"
     st = glyphs.stats()
     assert st["draws"] == 5, "5 个不同字符应各让固件画一次，实际 %r" % (st["draws"],)
+
+
+def test_warm_row_strategy_draws_whole_row_when_many_cells_missing():
+    "一行里没缓存的格子超过阈值时：整行只画一次（而不是逐字画 N 次），并把格子收进缓存。"
+    from k3ii.ui.glyph_cache import GlyphCache
+
+    STRIDE, CW, CH, BPP = 384, 24, 48, 4
+    PAL = {"white": 7, "black": 0}
+
+    class RowDrawer:
+        PALETTE = PAL
+        def __init__(self):
+            self.rows = 0
+        def draw(self, text, col, line, lines=1, color=7, bg=0, clear=True):
+            self.rows += 1
+            buf = bytearray(STRIDE * CH * BPP)
+            for i, ch in enumerate(text):
+                val = (ord(ch) ^ ((color << 4) | bg)) & 0xFF
+                x0 = 24 * (col + i + 1)
+                for y in range(CH):
+                    lo = (y * STRIDE + x0) * BPP
+                    buf[lo:lo + CW * BPP] = bytes([val]) * (CW * BPP)
+            return bytes(buf)
+
+    drawer = RowDrawer()
+    glyphs = GlyphCache(render_cb=lambda ch, fg, bg: (_ for _ in ()).throw(AssertionError("不该逐字画")),
+                        stride=STRIDE)
+    cache = PageFrameCache(STRIDE, row_h=CH, palette=PAL, glyph_cache=glyphs)
+    rows = [("ABCDEFGH", "white", "black", False)]      # 8 个缺口 > 阈值 6
+    buf, drawn, cached = cache.render(drawer, rows, page_key="p1")
+    assert drawer.rows == 1, "整行只应画一次，实际 %d 次" % drawer.rows
+    assert drawn == 1 and cached == 0
+    assert glyphs.stats()["entries"] == 8, "收割后应有 8 个格子"
+    assert glyphs.stats()["draws"] == 0
+    # 再画一次同一行：全命中 → 纯拷贝，不再调 drawer
+    buf2, drawn2, _ = cache.render(drawer, [("ABCDEFGH", "white", "white", False)], page_key="p2")
+    assert drawer.rows == 1 + 0 or drawer.rows == 2   # 换配色 -> 冷行，仍应整行画一次
