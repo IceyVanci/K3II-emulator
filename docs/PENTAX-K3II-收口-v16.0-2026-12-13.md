@@ -210,7 +210,7 @@ python _analysis/check_all.py --fast
 | 打印故障地址（`PC-0000003C`） | 打印 **LR = 故障地址 + 4 = `00000040`**（处理器第一条就是 `mov r0,lr`） |
 
 代码/测试已按实测改：`k3ii/host/core2boot.py` 的 `firmware_says`、`run_demo.py --core2-fatal`、
-`verify_evening.py` 第 3/4 步、`tests/test_host_core2boot.py`（434 → **437** 项）。
+`verify_evening.py` 第 3/4 步、`tests/test_host_core2boot.py`（434 → **440** 项）。
 
 ### 10.5 真机语义（比 E47 更准的一句）
 
@@ -244,7 +244,7 @@ ARMv7 里段描述符 XN=1 ⇒ **任何模式**都不许取指。所以真机上
 
 1. `k3ii/ui/session.py`：`close()` 置停止标志；`_run_worker` 分片推进（10 万条/片），close 后在片边界返回；`thread_alive_after_close` 如实记录；
 2. `run_ui.py`：`_close_session()` 兜底 —— 线程没停就 `os._exit(0)` 跳过 finalize；
-3. 测试 +2（长 run 被 close 打断并 join / 停不下来时如实置位）。
+3. 测试 +3（长 run 被 close 打断并 join / 停不下来时如实置位 / atexit 守卫）。
 
 ### 11.3 A/B 验证（`_analysis/m32_crash_fix_verify.py`，03:51 实测）
 

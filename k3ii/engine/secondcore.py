@@ -82,7 +82,12 @@ class SecondCore:
                  svc_entry: str = "lr_pc") -> None:
         """svc_entry="direct"（默认，历史行为）：直接把 PC 设到分派器。
 
-        svc_entry="vector"：把 PC 设到 C-Core 自己的 SVC 向量（0x08），
+        svc_entry="vector"：把 PC 设到 C-Core 自己的 SVC 向量（0x08）。
+        【2026-12-14 E50 警告】vector 模式的 LR 是 pc+4（此时 pc 已越过 SVC 指令），
+        比真机多 4 —— 固件读 [lr-4] 会拿到 SVC **后面**那条指令，分派出错。要实验固件向量路径，
+        请用「svc_entry="lr_pc" + 自己在 UC_HOOK_INTR 里把 PC 改到 0x08」的写法（_analysis/m33b）。
+        另外实测：清 XN 后向量路径能进 0x377C，但 SVC 6..0x10 的 cache 维护会卡在 0x381C 的等待循环
+        （Unicorn 的 mrc p15,0,r0,c7,c10,3 不置完成位）—— 详见 _analysis/m33_report.md。
         让**固件自己的入口代码**去建异常帧。
 
         为什么加这个开关（2026-12-05 实测）：跑飞点 0x020B5158 的 `subs pc,lr,#4`
