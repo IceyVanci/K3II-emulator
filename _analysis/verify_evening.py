@@ -62,6 +62,7 @@ print("== 6. 界面自检（三种屏幕源 + 标注非空 + 字形统计）==")
 rc, out = run(["run_ui.py", "--selfcheck"])
 step("--selfcheck exit 0", rc == 0)
 step("自检含字形缓存统计行", "字形缓存：" in out)
+step("自检含字形图集状态行（E51 接线）", "字形图集：" in out)
 
 print("== 7. E49：会话关闭不再与 Uc 释放竞争（子进程 exit 0）==")
 child = (
