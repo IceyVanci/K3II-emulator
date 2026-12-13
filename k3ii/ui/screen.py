@@ -277,11 +277,16 @@ class FirmwareMenuSource(FirmwareTextSource):
         rows = self.model.page(hint=hint)
         buf, drawn, cached = self._frame.render(drawer, rows, page_key=self._page_key())
         self.png_path.parent.mkdir(parents=True, exist_ok=True)
-        drawer.save_png(self.png_path, buf, lines=len(rows))
+        # 2026-12-13 20:4x 实测：save_png 占 capture 的 42 ms（describe 是 0 ms）。
+        # 一帧里"一行都没重画"说明像素与上一帧完全相同 —— 那就别重编码 PNG，直接复用旧文件。
+        reused = (drawn == 0 and self.png_path.exists())
+        if not reused:
+            drawer.save_png(self.png_path, buf, lines=len(rows))
         self.captures += 1
         info = dict(st)
         info["drawn_rows"] = drawn
         info["cached_rows"] = cached
+        info["png_reused"] = bool(reused)   # True = 这一帧像素没变，PNG 没重编码
         if self._glyphs is not None:
             g = self._glyphs.stats()
             info["glyph_hits"] = g["hits"]
