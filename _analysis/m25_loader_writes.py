@@ -11,7 +11,8 @@
 主统计窗口 [0x00100000,0x00102800)；对照窗口 [0x00102800,0x00103800)。
 只读镜像；不写 k3ii/。
 """
-import collections, json, os, sys, time
+import sys, os
+import collections, json, time
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -163,8 +164,14 @@ stC = {"n": 0, "spin": 0, "del": False, "w": 0, "wc": 0, "first": [], "pcw": col
        "mode": collections.Counter(), "top_mode": collections.Counter()}
 
 
+stC["sites"] = collections.Counter()
+SITE_KIND = {k: v["kind"] for k, v in SITES.items()}
+
+
 def on_code_c(u, address, size, user):
     stC["n"] += 1
+    if address in SITE_KIND:
+        stC["sites"][address] += 1
     if address == 0x02000424:
         stC["spin"] += 1
         if not stC["del"] and stC["spin"] >= 2:
@@ -246,6 +253,9 @@ if stC["first"]:
     print("  写者 PC 分布：%s" % [(("0x%08X" % p), c) for p, c in stC["pcw"].most_common(8)])
     print("  其中 pc 是拷贝助手（0x02021540/0x02021568）的写：%d 次"
           % sum(c for p, c in stC["pcw"].items() if p in COPY_FNS))
+print("  C-Core 执行到的静态字面量站点：%d / %d 个" % (len(stC["sites"]), len(SITES)))
+for p, c in stC["sites"].most_common(10):
+    print("     0x%08X 执行 %d 次  静态类=%s" % (p, c, SITE_KIND[p]))
 
 print()
 print("=" * 84)

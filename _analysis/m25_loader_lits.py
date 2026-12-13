@@ -10,7 +10,8 @@ CP15 配置 / SP 建立 / 其它（含未使用、被覆盖）。
 目标区间主判 [0x00100000,0x00102800)；[0x00102800,0x00110000) 只作对照。
 只读镜像；不写 k3ii/。
 """
-import array, os, struct, sys
+import sys, os
+import array, struct
 from collections import Counter, defaultdict
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -274,6 +275,18 @@ for k in sorted(mcnt):
 # ---- TCM 区域寄存器（CP15 c9,c1,0/1）的所有写入点：谁在配置 ITCM 基址 ----
 print()
 print("  附：全镜像里写 ITCM/DTCM 区域寄存器（mcr p15,0,rX,c9,c1,0 / c9,c1,1）的站点")
+# 宽扫：任意 op1/op2/CRm、只要 cond=1110 + coproc=15 + CRn=9 + bit4=1，再用 capstone 复核
+wide = []
+for i in range(NW):
+    w = arr[i]
+    if (w & 0xFF0F0F10) == 0xEE090F10:
+        a = BASE + i * 4
+        got = dec(a, 1)
+        if got and got[0].mnemonic in ("mcr", "mrc") and "p15" in got[0].op_str and "c9" in got[0].op_str:
+            wide.append((a, got[0].mnemonic, got[0].op_str))
+print("  宽扫（op1/op2/CRm 全放开 + capstone 复核）共 %d 处：" % len(wide))
+for a, m, o in wide:
+    print("     0x%08X  %-4s %s" % (a, m, o))
 for pat, tag in ((0xEE000F11, "ITCM c9,c1,0 (mcr)"), (0xEE000F31, "DTCM c9,c1,1 (mcr)"),
                  (0xEE100F11, "ITCM c9,c1,0 (mrc 读)"), (0xEE100F31, "DTCM c9,c1,1 (mrc 读)")):
     hits = [BASE + i * 4 for i in range(NW) if (arr[i] & 0xFFF0FFFF) == pat]

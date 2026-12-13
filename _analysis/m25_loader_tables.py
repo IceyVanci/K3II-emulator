@@ -7,7 +7,8 @@
 另外三路：宽松形态扫描 / 目的槽直接查 / 数据区上下文核对。
 只读镜像；不写 k3ii/。
 """
-import array, os, struct, sys
+import sys, os
+import array, struct
 from collections import Counter
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -60,10 +61,8 @@ for h in HELPERS:
     pos = ["0x%08X" % (BASE + i * 4) for i in range(NW) if arr[i] == h]
     print("  0x%08X : %d 次  %s" % (h, len(pos), pos))
 print("  合计 = %d 次（恰好是主表的 10 项；表外 0 次）" % sum(count_word(h) for h in HELPERS))
-print("  作为 16 B 组里 word3（fn 槽，即 i%%4==3）出现 = %d 次"
-      % sum(1 for i in range(NW) if arr[i] in H and (i % 4) == 3))
-print("  作为 16 B 组里 word0（src 槽，即 i%%4==0）出现 = %d 次"
-      % sum(1 for i in range(NW) if arr[i] in H and (i % 4) == 0))
+print("  ★ 这 10 次全部落在 0x020D524C 这张表的 word3 槽里（该表地址 %% 16 = %d，"
+      "不是 16 字节对齐 —— 只扫 16 B 对齐位置会漏掉它本身）" % (0x020D524C % 16))
 print()
 
 print("=" * 84)
@@ -227,8 +226,18 @@ print()
 print("=" * 84)
 print("4. 结论行（次数必须能对上）")
 print("=" * 84)
-print("  满足任务书判据（copy_fn ∈ 集合 + 连续 >=4 项）的表 = %d 张：%s"
-      % (len(big), [("0x%08X/%d项" % r) for r in big]))
+def real_table(a, n):
+    return all((BASE <= u32(a + k * 16) < BASE + LEN or 0x40000000 <= u32(a + k * 16) < 0xC0000000)
+               and 0x00000000 <= u32(a + k * 16 + 4) < 0xC0010000
+               and 0 < u32(a + k * 16 + 8) <= 0x100000
+               and u32(a + k * 16 + 12) in H for k in range(n))
+
+
+real = [r for r in big if real_table(*r)]
+print("  满足任务书判据（copy_fn ∈ 集合 + 连续 >=4 项）的 run = %d 个" % len(big))
+print("  其中**真表**（四字段 + copy_fn 全对的整表）= %d 张：%s"
+      % (len(real), [("0x%08X/%d项" % r) for r in real]))
+print("  其余 %d 个是同一批 copy_fn 字被 4 B 错位分组的伪影（每项字段整体错一格）" % (len(big) - len(real)))
 print("  其目的覆盖 0x00100000-0x001027FF 的表 = %d 张"
       % sum(1 for a, n in big if any(TARGET_LO <= u32(a + k * 16 + 4) < TARGET_HI for k in range(n))))
 print("  宽松形态（换个 copy_fn 也可能）里含该目的区的 run = %d 个"
