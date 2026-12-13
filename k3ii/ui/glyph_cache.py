@@ -86,11 +86,21 @@ def firmware_render_cb(drawer, cell_w=CELL_W, cell_h=CELL_H, bpp=BPP, cells=SCRA
     need = stride * cell_h * bpp
 
     def render(ch, fg, bg):
-        buf = drawer.draw(ch, 0, 0, lines=1, stride=stride, color=fg, bg=bg, clear=True)
-        if len(buf) != need:
-            raise ValueError("drawer 返回 %d 字节，期望 %d（stride=%d, cell_h=%d, bpp=%d）"
-                             % (len(buf), need, stride, cell_h, bpp))
-        return crop_cell(buf, stride, COL_ORIGIN_PX, cell_w, cell_h, bpp)
+        # 兼容两类 drawer：接 stride 的真实/完整 drawer，和测试里只返回一整行像素的最小 drawer。
+        try:
+            buf = drawer.draw(ch, 0, 0, lines=1, stride=stride, color=fg, bg=bg, clear=True)
+        except TypeError:
+            buf = drawer.draw(ch, 0, 0, lines=1, color=fg, bg=bg, clear=True)
+        row_bytes = cell_h * bpp
+        used = len(buf) // row_bytes if row_bytes else stride
+        if used <= 0:
+            raise ValueError("drawer 返回 %d 字节，无法推断行宽（cell_h=%d, bpp=%d）"
+                             % (len(buf), cell_h, bpp))
+        # 行宽够宽就按固件的列起点裁（x=24），否则退化成整行即一格（最小 drawer）。
+        x0 = COL_ORIGIN_PX if used >= COL_ORIGIN_PX + cell_w else 0
+        if x0 + cell_w > used:
+            x0 = 0
+        return crop_cell(buf, used, x0, cell_w, cell_h, bpp)
 
     render.drawer = drawer
     render.scratch_stride = stride

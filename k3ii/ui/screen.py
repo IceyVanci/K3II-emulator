@@ -238,6 +238,7 @@ class FirmwareMenuSource(FirmwareTextSource):
         from .fwmenu import palette as _fw_palette
         from .frame_cache import PageFrameCache
         self._frame = PageFrameCache(self.stride, palette=_fw_palette())
+        self._glyphs = None      # 懒创建：等 drawer 存在后挂上（k3ii/ui/glyph_cache.py）
         self.total_ms = 0.0
 
     def _page_key(self):
@@ -260,6 +261,11 @@ class FirmwareMenuSource(FirmwareTextSource):
         if self._drawer is None:
             self._drawer = self._factory(machine)
         drawer = self._drawer
+        if self._glyphs is None:
+            # R4：字形级缓存（逐字 24x48，像素仍由固件画；命中只是拷贝）。
+            from .glyph_cache import GlyphCache
+            self._glyphs = GlyphCache.with_drawer(drawer, stride=self.stride)
+            self._frame.glyph_cache = self._glyphs
         st = describe(machine)
         st["boot"] = self.session.boot_kind
         import time as _time
@@ -276,6 +282,11 @@ class FirmwareMenuSource(FirmwareTextSource):
         info = dict(st)
         info["drawn_rows"] = drawn
         info["cached_rows"] = cached
+        if self._glyphs is not None:
+            g = self._glyphs.stats()
+            info["glyph_hits"] = g["hits"]
+            info["glyph_misses"] = g["misses"]
+            info["glyph_draws"] = g["draws"]
         # R06：把这一帧的真实渲染耗时记下来（不缓存、不美化，只记录）
         _ms = (_time.perf_counter() - _t0) * 1000.0
         self.total_ms = getattr(self, "total_ms", 0.0) + _ms

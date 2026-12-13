@@ -120,3 +120,42 @@ def test_none_page_key_still_invalidates_on_row_change():
              ("One", "black", "white", True)]
     _, drawn, cached = cache.render(drawer, other, page_key=None)
     assert drawn == 2 and cached == 1, "只有第 2/3 行的文本换了"
+
+
+def test_glyph_cache_row_paint_equals_direct_row_paint():
+    "挂上字形缓存后，逐字贴出来的行必须与整行直调逐字节相同（接线验收，不是近似）。"
+    from k3ii.ui.glyph_cache import GlyphCache
+
+    STRIDE, CELL_W, CELL_H, BPP = 384, 24, 48, 4
+    PAL = {"white": 7, "black": 0, "cyan": 6}
+
+    def byte_for(ch, color, bg):
+        return (ord(ch) ^ ((int(color) << 4) | int(bg))) & 0xFF
+
+    class RowDrawer:
+        PALETTE = PAL
+
+        def draw(self, text, col, line, lines=1, color=7, bg=0, clear=True):
+            buf = bytearray(STRIDE * CELL_H * BPP)
+            for i, ch in enumerate(text):
+                b = byte_for(ch, color, bg)
+                x0 = 24 * (col + i + 1)
+                for y in range(CELL_H):
+                    lo = (y * STRIDE + x0) * BPP
+                    buf[lo:lo + CELL_W * BPP] = bytes([b]) * (CELL_W * BPP)
+            return bytes(buf)
+
+    def render_cb(ch, color, bg):
+        return bytes([byte_for(ch, color, bg)]) * (CELL_W * CELL_H * BPP)
+
+    drawer = RowDrawer()
+    glyphs = GlyphCache(render_cb=render_cb, stride=STRIDE)
+    rows = [("AB", "white", "black", False), ("CDE", "cyan", "black", True)]
+
+    plain = PageFrameCache(STRIDE, row_h=CELL_H)
+    a = plain.render(drawer, rows, page_key="p1")[0]
+    cached = PageFrameCache(STRIDE, row_h=CELL_H, palette=PAL, glyph_cache=glyphs)
+    b = cached.render(drawer, rows, page_key="p1")[0]
+    assert a == b, "字形缓存画出来的页与直调不一致"
+    st = glyphs.stats()
+    assert st["draws"] == 5, "5 个不同字符应各让固件画一次，实际 %r" % (st["draws"],)

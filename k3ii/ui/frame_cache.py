@@ -20,7 +20,15 @@ DEFAULT_BPP = 4
 
 
 class PageFrameCache:
-    def __init__(self, stride, row_h=DEFAULT_ROW_H, bpp=DEFAULT_BPP, palette=None):
+    """行级帧缓存。可选挂一个字形缓存（k3ii/ui/glyph_cache.py）：
+
+    glyph_cache 不为空时，**需要重画的那一行**改由"逐字贴 24x48 字形"完成，
+    而不再调一次整行 draw_string。像素验收：_analysis/m25_glyph_bench.py §1 与
+    tests/test_ui_frame_cache.py::test_glyph_cache_row_paint_equals_direct_row_paint。
+    """
+
+    def __init__(self, stride, row_h=DEFAULT_ROW_H, bpp=DEFAULT_BPP, palette=None,
+                 glyph_cache=None):
         self.stride = int(stride)
         self.row_h = int(row_h)
         self.bpp = int(bpp)
@@ -32,6 +40,7 @@ class PageFrameCache:
         self.page_key = None
         self.drawn = 0                 # 累计"真的调用固件画了几行"
         self.hits = 0                  # 累计"复用了几行"
+        self.glyph_cache = glyph_cache # 可选：逐字贴图代替整行 draw_string
 
     # ---- 内部 ------------------------------------------------------
     def _paint_row(self, drawer, text, fg, bg):
@@ -42,6 +51,11 @@ class PageFrameCache:
             color, back = palette.get(fg, fg), palette.get(bg, bg)
         else:
             color, back = fg, bg
+        if self.glyph_cache is not None:
+            # 逐字贴：每个不同的 (字符, 前景, 背景) 只让固件画一次（命中即纯拷贝）。
+            buf = bytearray(self.row_bytes)
+            self.glyph_cache.blit_text(buf, 0, 0, text, color, back, stride=self.stride)
+            return bytes(buf)
         return drawer.draw(text, 0, 0, lines=1, color=color, bg=back, clear=True)
 
     # ---- 对外 ------------------------------------------------------
