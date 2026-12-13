@@ -203,6 +203,27 @@ def test_close_records_flag_when_thread_cannot_stop():
     t.join(5.0)                    # 收尾：等它自然结束，避免留下线程
 
 
+def test_atexit_guard_stops_live_sessions():
+    """E49 兜底：脚本忘了 close() 时，解释器退出钩子会把活会话停掉并 join。"""
+    import time
+
+    s, m = make_session(SlowMachine(sleep=0.002))
+    s.boot("cold")
+    out = {}
+
+    def hot():
+        out["state"] = s.run(10 ** 9)
+
+    t = threading.Thread(target=hot, name="hot-runner-3")
+    t.start()
+    time.sleep(0.05)
+    sess._stop_live_sessions()          # 模拟 atexit：不等脚本自己 close
+    t.join(3.0)
+    assert not t.is_alive(), "退出钩子之后 run 必须返回"
+    assert not s._thread.is_alive(), "退出钩子之后工作线程必须退出"
+    assert out["state"]["ins"] < 10 ** 9
+
+
 # ---- R03：describe() 必须把固件字段带出来（假内存，不需要模拟器）----
 class _FakeMu:
     def __init__(self, tick=1234, byte5=0xEF):

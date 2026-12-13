@@ -20,6 +20,8 @@ import os
 import pathlib
 import queue
 import threading
+import weakref
+import atexit
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 DEFAULT_IMAGE = ROOT / "_analysis" / "p0_image.bin"
@@ -28,6 +30,20 @@ DEFAULT_CKPT = ROOT / "_checkpoints" / "boot.k3s"
 
 class SessionError(RuntimeError):
     """会话层的可预期错误（缺文件、未启动、线程已死）。"""
+
+
+# 【E49 兜底】所有活着的会话在这里登记；解释器退出时统一置停止标志并尝试 join。
+# 这样即使某个脚本忘了 close()，也不会出现"uc_close 释放时工作线程还在 emu_start"的竞争。
+_LIVE = weakref.WeakSet()
+
+
+@atexit.register
+def _stop_live_sessions():
+    for s in list(_LIVE):
+        try:
+            s.close(timeout=1.0)
+        except Exception:
+            pass
 
 
 def describe(machine):
@@ -126,6 +142,7 @@ class EmulatorSession:
         # （2026-12-14 已用 minidump 复现：unicorn.dll 读已释放地址 → 0xC0000005）。
         self._stop = threading.Event()
         self.thread_alive_after_close = False
+        _LIVE.add(self)
 
     # ---- 生命周期 ------------------------------------------------
     def start(self):
