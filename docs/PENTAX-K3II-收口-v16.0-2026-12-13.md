@@ -114,6 +114,32 @@
 
 ---
 
+---
+
+## 9. 五条命令复现今晚的关键结果（都在本机跑通）
+
+```powershell
+# ① 第二核：严格（真机语义，如实报 418,334 的 prefetch abort） / 诊断（MMU 不开，继续跑）
+python run_demo.py --core2
+python run_demo.py --core2-diag
+
+# ② 装载链裁决：全镜像 1 张装载表、282 静态站点 0 个写基址、A9 全启动 0 写 0 读
+python _analysis/m25_loader_writes.py
+
+# ③ 卡点根因：SCTLR/TTBR、页表 AP 位、User 模式进入点
+python _analysis/m27a_sctlr.py
+python _analysis/m27b_pagetable.py
+python _analysis/m27c_ttbr_mode.py
+
+# ④ 字形缓存：像素逐字节相同 + 换页 5802.4→3.8 ms；界面级首访/再次访问
+python _analysis/m25_glyph_e2e.py
+python _analysis/m25_ui_glyph_measure.py
+
+# ⑤ 门禁：测试 + 四项检查（建议连跑两次，见诚实边界第 9 条）
+python -m pytest tests -q
+python _analysis/check_all.py --fast
+```
+
 ## 8. 方法论：本场五条教训（比结论更值得带走）
 
 1. **观测假象 ≠ 控制流。** "PC 出现在 `0x00100000`" 之所以被当成"跳进了未装载的 ITCM"，
