@@ -72,6 +72,11 @@ def _selfcheck(session):
               % ("OK" if good else "FAIL", name, dt, kind, size, note))
         if caption:
             print("         界面标注：%s" % caption)
+        info = cap.get("info") or {}
+        if "glyph_hits" in info:
+            print("         字形缓存：hit=%d miss=%d draw=%d（命中=纯拷贝，像素仍由固件画）"
+                  % (info.get("glyph_hits", 0), info.get("glyph_misses", 0),
+                     info.get("glyph_draws", 0)))
     print("自检标注：背屏=%r；肩屏=%r" % (LABEL_FW_TEXT, "肩屏：宿主绘制（非固件像素）"))
     print("自检结果：%s" % ("全部通过" if ok else "有失败项"))
     return ok
