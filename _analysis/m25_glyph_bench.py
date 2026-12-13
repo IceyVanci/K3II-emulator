@@ -2,7 +2,7 @@
 """R4：字形缓存基准 —— 全直调 vs 字形缓存渲染一页（5 行 × 15 列，各 3 次取中位数）。
 
 【口径先说清楚，别把"重画"读成"首帧"】
-  * 全直调：一页 5 行 = 5 次 draw_string（固件按行排版，本机约 350 ms/行）；
+  * 全直调：一页 5 行 = 5 次 draw_string（固件按行排版，本机约 330–350 ms/行）；
   * 字形缓存：**第一次**要把每个不同的 (字符, 前景, 背景) 各画一次 —— 冷填充比直调还贵；
     之后同一页重画只是字节拷贝。所以这里的"倍数"比的是**重画**这一侧，
     冷填充成本与回本帧数单独打印，不把"首帧变慢"藏起来。
@@ -142,8 +142,9 @@ def main():
              after["draws"] - before["draws"]))
     print("   累计：hits %d / misses %d / draws %d / entries %d（唯一组合 %d）"
           % (after["hits"], after["misses"], after["draws"], after["entries"], unique))
-    print("   固件 draw_string 总调用 %d 次（含全直调样本 %d 次/页 × %d 页）"
-          % (ft.calls, len(ROWS), 1 + SAMPLES + 1))
+    direct_pages = 1 + SAMPLES          # 像素验收 1 页 + 计时样本 3 页
+    print("   固件 draw_string 总调用 %d 次（全直调 %d 次/页 × %d 页 + 字形冷填充 %d 次）"
+          % (ft.calls, len(ROWS), direct_pages, unique))
     if diff != 0:
         print("\n失败：字形缓存拼出来的页与现画不一致（见上），不接受任何加速结论。")
         return 1
