@@ -358,21 +358,33 @@ def test_menu_source_s1_without_submenu_returns_false(tmp_path):
 
 
 def test_menu_source_render_calls_follow_page_size(tmp_path):
-    """R06 帧缓存之后：每一行单独画（lines=1），换页时整页重画。"""
+    """R06 帧缓存 + R4 字形缓存之后：行数由帧缓存决定，像素仍由固件逐字画。
+
+    2026-12-13 19:2x 改：字形缓存接进 `PageFrameCache.glyph_cache` 后，
+    "行" 这一级的记账在 `last_info["drawn_rows"]/["cached_rows"]`，
+    而 `drawer.draw` 变成**逐字**调用（每个 (字符,前景,背景) 一次，命中后 0 次）。
+    所以这里断言的是：① 行级记账正确；② 固件确实被调到（逐字、lines=1）；
+    ③ 子页面包屑的每个字符都被画过。
+    """
     stack = default_stack()
     src, drawer = _menu_source(tmp_path, stack)
     src.capture()
     root_rows = 1 + len(DEFAULT_ITEMS) + 1        # 标题 + 条目 + 提示行
-    assert len(drawer.drawn) == root_rows, "首帧每一行都要画"
-    assert all(d["lines"] == 1 for d in drawer.drawn), "缓存按行工作，每次只画一行"
-    assert src.last_info["drawn_rows"] == root_rows and src.last_info["cached_rows"] == 0
+    assert src.last_info["drawn_rows"] == root_rows and src.last_info["cached_rows"] == 0, \
+        "首帧每一行都要重画（行级记账）"
+    calls = list(drawer.drawn)
+    assert calls and all(d["lines"] == 1 for d in calls), "缓存按行取像素，每次只画一行"
+    assert len(calls) >= root_rows, "首帧至少要按字符画满每一行"
+    # 字形缓存真的挂上了（首帧必有未命中 = 真的调了固件）
+    assert src.last_info.get("glyph_misses", 0) > 0, "首帧应有字形未命中（= 固件被调用）"
+
     assert src.handle_key("S1") is True
     src.capture()
     sub_rows = 1 + len(SUBMENU_ITEMS[DEFAULT_ITEMS[0]]) + 1
-    assert len(drawer.drawn) == root_rows + sub_rows, "换页后按新页行数重画"
-    assert src.last_info["cached_rows"] == 0, "换页不能命中缓存"
-    assert drawer.drawn[root_rows]["text"] == stack.breadcrumb(), \
-        "子页第一笔（标题行）画的是面包屑"
+    assert src.last_info["drawn_rows"] == sub_rows, "换页后按新页行数重画"
+    assert src.last_info["cached_rows"] == 0, "换页不能命中行缓存"
+    drawn_chars = {d["text"] for d in drawer.drawn}
+    assert set(stack.breadcrumb()) <= drawn_chars, "子页面包屑的每个字符都要被画过"
 
 
 def test_key_semantics_are_marked_as_inferred():
