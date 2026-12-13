@@ -133,6 +133,9 @@ def run_core2(cpu, mmu="strict", fatal_exec=False, svc_mode="direct"):
             print("        TTBR=0x40000000）；页表 0x0-0xFFFFF 的段描述符是 AP=2 + **XN=1**。第 418,334 条调 0x3C 时")
             print("        prefetch abort —— 模拟器实测的阻塞是 **XN（execute-never）**，不是 AP；真机上 AP=2 也会挡 User 取指，")
             print("        所以两边都会 fault。想看它越过这条路径继续跑，用 --core2-diag（诊断模式，非真机语义）。")
+            if svc_mode == "firmware":
+                print("        注：本模式在 0x020B4D48 运行期清了页表 XN 位（E52 的宿主辅助），")
+                print("        因此 0x3C 在 User 模式下也能取指（E53 实测），**不会再出现 418,334 那个 pabt**。")
         print("        注：v15.0 曾写的「ITCM 开头 0x00100000-0x001027FF 无装载来源」已被推翻 —— 那块是零初始化栈区，")
         print("            全镜像只有 1 张装载表、A9 跑满 3,539,094 条对它 0 写 0 读（_analysis/m25_loader_report.md）。")
     else:
