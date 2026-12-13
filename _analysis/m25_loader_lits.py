@@ -147,10 +147,10 @@ def classify(site, reg, val):
             return "CALL_OUT", ev
         if ins.mnemonic in ("mov", "movs") and dest_reg(ins) == reg and reg != "sp":
             pass
-        # 该寄存器被后面某条指令覆盖 -> 本次值没被用
+        # 该寄存器被后面某条指令覆盖 -> 本次值没被当基址用
         d = dest_reg(ins)
         if d == reg and ins.mnemonic not in ("add", "sub", "addw", "subw", "orr", "and", "bic", "eor"):
-            return "OVERWRITTEN", ev
+            return ("ADDR_ARITH_ONLY" if saw_arith else "OVERWRITTEN"), ev
     if saw_arith:
         return "ADDR_ARITH_ONLY", ev
     return "OTHER", ev
@@ -274,7 +274,8 @@ for k in sorted(mcnt):
 # ---- TCM 区域寄存器（CP15 c9,c1,0/1）的所有写入点：谁在配置 ITCM 基址 ----
 print()
 print("  附：全镜像里写 ITCM/DTCM 区域寄存器（mcr p15,0,rX,c9,c1,0 / c9,c1,1）的站点")
-for pat, tag in ((0xEE090F11, "ITCM c9,c1,0"), (0xEE090F51, "DTCM c9,c1,1")):
+for pat, tag in ((0xEE000F11, "ITCM c9,c1,0 (mcr)"), (0xEE000F31, "DTCM c9,c1,1 (mcr)"),
+                 (0xEE100F11, "ITCM c9,c1,0 (mrc 读)"), (0xEE100F31, "DTCM c9,c1,1 (mrc 读)")):
     hits = [BASE + i * 4 for i in range(NW) if (arr[i] & 0xFFF0FFFF) == pat]
     print("     %s : %d 处 %s" % (tag, len(hits), ["0x%08X" % h for h in hits]))
     for h in hits[:4]:
