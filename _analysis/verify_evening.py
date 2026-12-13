@@ -63,6 +63,23 @@ rc, out = run(["run_ui.py", "--selfcheck"])
 step("--selfcheck exit 0", rc == 0)
 step("自检含字形缓存统计行", "字形缓存：" in out)
 
+print("== 7. E49：会话关闭不再与 Uc 释放竞争（子进程 exit 0）==")
+child = (
+    "import pathlib, sys, threading, time\n"
+    "ROOT = pathlib.Path(r'%s')\n"
+    "sys.path.insert(0, str(ROOT))\n"
+    "from k3ii.ui.session import EmulatorSession, load_cold_machine\n"
+    "cpu = load_cold_machine(max_ins=300000)\n"
+    "s = EmulatorSession(machine_factory=lambda: cpu)\n"
+    "s.start(); s.boot('cold')\n"
+    "t = threading.Thread(target=lambda: s.run(10**8)); t.start()\n"
+    "time.sleep(0.2)\n"
+    "s.close(timeout=1.0)\n"
+    "print('E49 child ok flag=%%s' %% s.thread_alive_after_close)\n"
+) % ROOT
+rc, out = run(["-c", child])
+step("E49 兜底形态 exit 0", rc == 0, (out.strip().splitlines()[-1] if out.strip() else "")[:80])
+
 print()
 print("结论：" + ("全部通过" if not fails else "有 %d 项失败: %s" % (len(fails), fails)))
 sys.exit(0 if not fails else 1)

@@ -17,7 +17,9 @@ import pathlib
 import pytest
 
 from k3ii.ui.glyph_atlas import (CH_MAX, CH_MIN, PRINTABLE, UI_COLOURS, GlyphAtlas,
-                                 atlas_keys, default_path, diff_fingerprint,
+                                 FONT_TABLE, GLYPH_BLIT, GLYPH_STREAM, PROBE_REGIONS,
+                                 PROBE_BYTES, RENDERER_ENTRY, atlas_keys, default_path,
+                                 diff_fingerprint,
                                  image_digest, make_fingerprint,
                                  renderer_digest_from_memory)
 from k3ii.ui.glyph_cache import BPP, CELL_H, CELL_W, PALETTE_NAMES, GlyphCache, col_x
@@ -301,8 +303,9 @@ def test_default_path_points_at_the_analysis_atlas_dir():
 
 def test_image_and_renderer_digests_are_stable_and_sensitive():
     assert image_digest(b"abc") == hashlib.sha256(b"abc").hexdigest()[:16]
-    mem = {0x0282AC54: b"\x11" * 256, 0x0282A940: b"\x22" * 256,
-           0x029E399C: b"\x33" * 64}
+    # 假内存：四段探测区各 256 字节 + 调色板 64 字节（内容不重要，只要求可分辩）
+    mem = {addr: bytes([0x10 + i]) * n for i, (addr, n) in enumerate(PROBE_REGIONS)}
+    mem[0x029E399C] = b"\x33" * 64
 
     def read(addr, n):
         return mem[addr][:n]
@@ -313,6 +316,11 @@ def test_image_and_renderer_digests_are_stable_and_sensitive():
     mem2[0x029E399C] = b"\x34" * 64
     assert renderer_digest_from_memory(lambda a, n: mem2[a][:n]) != d1, \
         "调色板被改，摘要必须变（否则图集会在错误的配色上被复用）"
+    mem3 = dict(mem)
+    mem3[GLYPH_STREAM] = b"\x55" * PROBE_BYTES
+    assert renderer_digest_from_memory(lambda a, n: mem3[a][:n]) != d1, \
+        "字库命令流被改，摘要必须变（同渲染器换字库的情形）"
+    assert mem[FONT_TABLE] and mem[RENDERER_ENTRY] and mem[GLYPH_BLIT]
 
 
 # ---- 6) 真实固件（缺检查点只跳过）------------------------------------

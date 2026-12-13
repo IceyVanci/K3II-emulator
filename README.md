@@ -16,7 +16,7 @@
 > 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动，`--screen` 走旁路出帧，`--bringup` 走「固件自己的 API 上电 -> 上传 -> 出帧」，需检查点）。
 > 3. 改任何东西之后跑四项检查（应当全部通过）：
 >    & $PY -u _analysis/check_all.py --fast        # 约 30 秒
->    & $PY -m pytest tests -q                     # 测试 **440 项**（1 项按环境跳过）
+>    & $PY -m pytest tests -q                     # 测试 **462 项**（1 项按环境跳过）
 >
 > **当前状态（2026-12-13 更新，最新）**
 >
@@ -57,11 +57,16 @@
 >   阻塞点是该段页表项的 **XN=1**，不是 AP；只清 XN 一位即可执行。）
 >   因此 「run_demo.py --core2」 如实报这个卡点；「--core2-diag」 是**明确标注的诊断模式**（跳过那次 SCTLR 写），
 >   可越过该路径继续跑（实测 2,000,000 条、零非 SVC 异常、走通 thunk→0x3C→0x40→代码 SRAM），**不是真机语义**。
-> * **门禁**：`pytest tests -q` **439 过 / 1 跳过**（共 **440 项**；2026-12-13：333 → 405 → 429 → 434；2026-12-14：+3 E48、+3 E49 → 440）、
+> * **门禁**：`pytest tests -q` **461 过 / 1 跳过**（共 **462 项**；2026-12-13：333 → 405 → 429 → 434；2026-12-14：+3 E48、+3 E49、+22 字形图集 → 462）、
 > * **pytest 偶发 0xC0000005 已定位并修复（E49）**：不是用例失败 —— 解释器退出时释放 Uc，而 `k3ii-session` 守护线程
 >   还在 unicorn `emu_start` 里（minidump：unicorn.dll 读已释放地址）。修法：`session.close()` 置停止标志 +
 >   `run` 分片（10 万条/片）+ `run_ui` 兜底 `os._exit`。A/B 实测：正规 API **8/8 干净**，
 >   绕过分片的对照 **4/4 崩**（`_analysis/m32_crash_fix_verify.py`）。套件侧 2/24 的具体触发链仍未钉死。
+> * **跨会话字形图集（E51）**：固件画的 24×48 字形按 `(字符,前景,背景)` 落盘复用，冷启动首访根页
+>   **1602.5 → 7.3 ms（−99.5%，n=3）**、端到端（含建机器）**3069 → 1402 ms（−54.3%）**；像素逐字节相同
+>   （721/721 格 0 差异、整页差异字节 0）。图集不进库（`_analysis/atlas/glyphs.bin`），
+>   重建 `python _analysis/atlas/atlas_build.py`（28 s）；缺失/指纹不符自动回退现状。
+>   自检 `python run_ui.py --selfcheck` 会打印「字形图集：ok=… entries=…」。
 >   `check_all --fast` 四项全绿、`run_demo.py` 三模式退出码 0/0/0、`run_ui.py --selfcheck` 退出 0。
 > * **两张真截图**（`--screenshot` 直出，不是合成）：
 >   [检查点路线](docs/images/k3ii-ui-window.png)（744×602）、[冷启动路线](docs/images/k3ii-ui-cold.png)（658×602）；

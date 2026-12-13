@@ -19,9 +19,10 @@
     image_sha16       镜像 SHA-256 的前 16 个 hex（_analysis/p0_image.bin）
     renderer_entry    draw_string 入口地址（0x0282AC54）
     glyph_blit        glyph_blit 入口地址（0x0282A940）
-    renderer_digest   从**已加载的镜像**读 draw_string 前 256 字节 + glyph_blit 前 256 字节
-                      + 调色板前 16 个 32 位色的 SHA-256 前 16 hex —— 只读 528 字节，
-                      比"整包哈希"更贴近真正决定像素的那段代码
+    renderer_digest   从**已加载的镜像**读四段各 256 字节（draw_string / glyph_blit /
+                      字库偏移表 0x029E1170 / 字库命令流 0x029E1314）+ 调色板前 16 个
+                      32 位色，拼起来取 SHA-256 前 16 hex —— 共 1,088 字节，约 0.1 ms。
+                      比"整包哈希"更贴近真正决定像素的那段代码，也覆盖"渲染器相同但字库不同"
     cell_w/cell_h/bpp/col_origin_px   单元几何（24×48×4，列起点 24 px）
 
 【文件格式（小端；同样内容 -> 同样字节，便于比对与复现）】
@@ -65,9 +66,17 @@ COMPRESS_LEVEL = 6           # zlib 级别：6 是"体积/耗时"折中，解压
 # 与 k3ii/host/fwtext.py 的实测常量同源；这里**不 import 它**，本模块可脱离模拟器单测。
 RENDERER_ENTRY = 0x0282AC54      # draw_string（固件文本渲染入口）
 GLYPH_BLIT = 0x0282A940          # glyph_blit（2bpp 命令流 -> 32bpp 像素）
+FONT_TABLE = 0x029E1170          # 字库偏移表（glyph -> 命令流地址）
+GLYPH_STREAM = 0x029E1314        # 字库 2bpp 命令流（fwtext 文件头实测地址）
 PALETTE_TABLE = 0x029E399C       # 调色板（索引 -> 0xFE00RRGG 这类 32 位值）
 PROBE_BYTES = 0x100              # 指纹探测窗口（每个函数入口读取的字节数）
 PALETTE_PROBE_WORDS = 16         # 调色板探测词数
+PROBE_REGIONS = (                # 渲染器指纹读的四段：代码两段 + 字库两段
+    (RENDERER_ENTRY, PROBE_BYTES),
+    (GLYPH_BLIT, PROBE_BYTES),
+    (FONT_TABLE, PROBE_BYTES),
+    (GLYPH_STREAM, PROBE_BYTES),
+)
 
 CELL_W, CELL_H, BPP = 24, 48, 4  # 单元几何（与 glyph_cache / fwtext 一致）
 COL_ORIGIN_PX = 24               # 列参数 0 对应的像素 x（固件列 1 基）
@@ -106,17 +115,17 @@ def digest_image_file(path, chunk=1 << 20):
     return h.hexdigest()[:16]
 
 
-def renderer_digest_from_memory(mem_read, renderer=RENDERER_ENTRY, blit=GLYPH_BLIT,
-                                palette=PALETTE_TABLE, nbytes=PROBE_BYTES,
-                                words=PALETTE_PROBE_WORDS):
+def renderer_digest_from_memory(mem_read, regions=PROBE_REGIONS,
+                                palette=PALETTE_TABLE, words=PALETTE_PROBE_WORDS):
     """只用 mem_read(addr, n) -> bytes 就能算的渲染器指纹（测试可注入假内存）。
 
-    覆盖面 = draw_string 入口前 nbytes + glyph_blit 入口前 nbytes + 调色板前 words 个 32 位色。
-    这三块正是"字形位图长什么样"的决定因素；任何一块被改，指纹就变。
+    覆盖面 = draw_string 代码 + glyph_blit 代码 + 字库偏移表 + 字库命令流（各 PROBE_BYTES）
+            + 调色板前 words 个 32 位色。
+    这些正是"字形位图长什么样"的决定因素：**换镜像/换字库/换调色板，指纹必然变**。
     """
     h = hashlib.sha256()
-    for addr in (int(renderer), int(blit)):
-        h.update(bytes(mem_read(int(addr), int(nbytes))))
+    for addr, n in regions:
+        h.update(bytes(mem_read(int(addr), int(n))))
     h.update(bytes(mem_read(int(palette), 4 * int(words))))
     return h.hexdigest()[:16]
 

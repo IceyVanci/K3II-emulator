@@ -239,6 +239,11 @@ class FirmwareMenuSource(FirmwareTextSource):
         from .frame_cache import PageFrameCache
         self._frame = PageFrameCache(self.stride, palette=_fw_palette())
         self._glyphs = None      # 懒创建：等 drawer 存在后挂上（k3ii/ui/glyph_cache.py）
+        # R5 跨会话字形图集：状态由 _prime_glyphs_from_atlas 在首次建缓存时填写，
+        # 供 run_ui --selfcheck 复盘（{"ok","reason","entries","primed","path","load_ms"}）。
+        # 默认就是"没用到"，所以任何取属性的地方都不会因为没跑过 capture 而炸。
+        self.atlas_status = {"ok": False, "reason": "not-used", "entries": 0,
+                             "primed": 0, "path": "", "load_ms": 0.0}
         self.total_ms = 0.0
 
     def _page_key(self):
@@ -251,6 +256,44 @@ class FirmwareMenuSource(FirmwareTextSource):
                 pass
         return "%s|%d" % (getattr(self.model, "title", "?"),
                           len(getattr(self.model, "items", ()) or ()))
+
+    def _prime_glyphs_from_atlas(self, machine):
+        """R5 跨会话字形图集：把上次进程落盘的 24×48 字形位图灌进字形缓存。
+
+        【像素来源不变】图集里每一格都是**固件** draw_string 0x0282AC54 + 字库
+        0x029E1170/0x029E1314 画出来的；本方法只搬运。命中时贴的仍是固件画的像素，
+        所以「固件字库渲染 · 宿主触发（非自然调度）」这个标注**不变**，不能改写。
+
+        【失败必须静默回退】图集缺失 / 指纹不符 / 版本或载荷损坏 / 单元尺寸不符 /
+        内存读不到 —— 一律只把原因记进 self.atlas_status，然后退回"现场让固件画"，
+        不抛异常、不改像素、不改标注。status 形状：
+            {"ok": bool, "reason": str, "entries": int, "primed": int,
+             "path": str, "load_ms": float}
+        reason 取值：ok / not-used（还没跑过 capture） / missing（文件不存在） /
+          fingerprint（镜像或渲染器指纹不符） / truncated、magic、version、header、
+          payload、payload-sha、entries、cell-size（文件坏了） / error: …（其它异常）。
+        """
+        status = {"ok": False, "reason": "error: unknown", "entries": 0, "primed": 0,
+                  "path": "", "load_ms": 0.0}
+        try:
+            from .glyph_atlas import (GlyphAtlas, default_path, make_fingerprint,
+                                      renderer_digest)
+
+            status["path"] = str(default_path())
+            # 指纹只读 1,088 字节（渲染器 + 字库 + 调色板），不需要整包镜像哈希。
+            expect = make_fingerprint(renderer_digest=renderer_digest(machine))
+            res = GlyphAtlas.load(status["path"], expect=expect)
+            status["load_ms"] = round(float(res.load_ms), 2)
+            status["reason"] = res.reason
+            if res.ok:
+                status["entries"] = len(res.atlas)
+                status["primed"] = res.atlas.prime(self._glyphs)
+                status["ok"] = True
+        except Exception as exc:          # 图集坏了不该拖垮界面
+            status["reason"] = "error: %s" % (exc,)
+            status["ok"] = False
+        self.atlas_status = status
+        return status
 
     def _worker(self):
         from .fwmenu import LABEL_MENU, render_page
@@ -265,6 +308,9 @@ class FirmwareMenuSource(FirmwareTextSource):
             # R4：字形级缓存（逐字 24x48，像素仍由固件画；命中只是拷贝）。
             from .glyph_cache import GlyphCache
             self._glyphs = GlyphCache.with_drawer(drawer, stride=self.stride)
+            # R5：跨会话字形图集 —— 把上次进程里固件画好的 24×48 位图灌进来，
+            # 冷启动首访就不必让固件逐字重画。失败只回退，不抛异常（见该方法）。
+            self._prime_glyphs_from_atlas(machine)
             self._frame.glyph_cache = self._glyphs
         st = describe(machine)
         st["boot"] = self.session.boot_kind
