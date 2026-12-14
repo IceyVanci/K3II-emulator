@@ -2,6 +2,9 @@
 _research/
 _ghidra/
 *.bin
+# [2026-12-15 v17.0 G3] 图集是固件画出的 24x48 位图缓存（41,824 B / 721 条，确定性、指纹 fail-closed），
+# 入库后干净克隆也能拿到「首访 1602.5 -> 7.3 ms」的路径；镜像 p0_image.bin 仍不入库。
+!_analysis/atlas/glyphs.bin
 *.zip
 *.k3s
 _checkpoints/
