@@ -63,6 +63,8 @@ DEFAULT_OUT = pathlib.Path(__file__).resolve().parent
 
 SCHEMA = "soak-v1"
 TAIL_LINES = 25
+# 续跑会改写自身入库账本；它属于 _analysis/soak 的产物，不算「源码脏」。
+SOAK_SELF_TRACKED = ("_analysis/soak/soak_result.json",)
 
 PYTEST_ARGS_TEMPLATE = [
     "-X", "faulthandler",
@@ -328,7 +330,7 @@ def git_snapshot():
     rc_h, head, err_h = _run_cmd(["git", "rev-parse", "--short", "HEAD"])
     rc_s, status, err_s = _run_cmd(["git", "status", "--porcelain"])
     lines = [ln for ln in normalize_text(status).split("\n") if ln.strip()] if rc_s == 0 else []
-    tracked, untracked_soak, untracked_other, untracked_analysis = [], [], [], []
+    tracked, tracked_soak, untracked_soak, untracked_other, untracked_analysis = [], [], [], [], []
     for ln in lines:
         path = ln[3:].strip() if len(ln) > 3 else ln.strip()
         if ln.startswith("??"):
@@ -338,6 +340,8 @@ def git_snapshot():
                 untracked_analysis.append(path)      # R1/R3 等的分析产物（pytest 不 import）
             else:
                 untracked_other.append(path)         # k3ii/tests/根目录新文件 → 可能影响测试
+        elif path.replace("\\", "/") in SOAK_SELF_TRACKED:
+            tracked_soak.append(ln.strip())         # 自己的账本被续跑改写：记录但不计 source_dirty
         else:
             tracked.append(ln.strip())
     snap = {
@@ -346,10 +350,12 @@ def git_snapshot():
         "dirty": bool(lines),
         "status_porcelain": lines[:80],
         "dirty_tracked": tracked[:80],
+        "dirty_tracked_soak": tracked_soak[:80],
         "dirty_untracked_soak": bool(untracked_soak),
         "dirty_untracked_analysis": untracked_analysis[:80],
         "dirty_untracked_other": untracked_other[:80],
-        # source_dirty = 被跟踪文件有改动，或 _analysis/ 之外出现新文件（可能影响 pytest）
+        # source_dirty = 被跟踪源码有改动，或 _analysis/ 之外出现新文件（可能影响 pytest）；
+        # 不含 soak 自己的账本（SOAK_SELF_TRACKED）。
         "source_dirty": bool(tracked) or bool(untracked_other),
     }
     return snap
@@ -583,6 +589,8 @@ def execute_one(run_no, planned, args, out_dir, python_exe):
         "source_dirty_end": git_after.get("source_dirty"),
         "dirty_tracked_start": git_before.get("dirty_tracked"),
         "dirty_tracked_end": git_after.get("dirty_tracked"),
+        "dirty_tracked_soak_start": git_before.get("dirty_tracked_soak"),
+        "dirty_tracked_soak_end": git_after.get("dirty_tracked_soak"),
         "untracked_other_start": git_before.get("dirty_untracked_other"),
         "untracked_other_end": git_after.get("dirty_untracked_other"),
         "untracked_analysis_start": git_before.get("dirty_untracked_analysis"),
