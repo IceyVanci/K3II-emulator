@@ -16,7 +16,7 @@
 | **E57**（`3c8bcc4`，02:15:16） | ✅ 可选加固：`hard_exit_if_thread_alive()`（session.py）；`run_ui._close_session` 与 **`TkApp.close()`** 共用；+5 测试 |
 | **m43**（`819ef5a`） | ✅ 回读探针：旧 SCTLR 实测 **0x00C50078**（确认 m42 反推）；新 0x00C5127F；pabt handler 入口 **CPSR=0x20000197 / SPSR=0x20000010 / LR=0x40** |
 | 测试 | 481 → **490**（+4 `tests/test_exception_entry.py`；+5 `tests/test_exit_hardening.py`；`test_host_core2boot.py` 加断言） |
-| soak | v17.1 10/10（00:53，前一场）→ **e57 3/3 exit 0**（490×3；352.2/356.6/339.6 s；`source_dirty_runs` 空）；**E49 修复后累计 32/32 exit 0** |
+| soak | v17.1 10/10（00:53，前一场）→ **e57 3/3** → **e58 3/3** → **e59 3/3**（各 490×3；`source_dirty_runs` 空）；**E49 修复后累计 38/38 exit 0** |
 | 门禁 | `verify_evening` 9 段 16 项全 OK（含新 E56 断言）；`check_all --fast` 30.6 s 四绿；doc audit 162/162/**0**；consistency 一致；`run_demo --core2-fatal` exit 0 |
 | 事故 | e56 soak run 01 `test_failure`（跑动中改源码竞态，非代码错）已归档；**02:33–05:26 中断 2h53m** |
 
@@ -45,7 +45,10 @@
 | 05:33:00 | e57 **3/3 exit 0**（run 03 339.6 s） |
 | 05:35–05:40 | E57 后门禁：verify_evening 全过（含 E56 断言）；check_all --fast 30.6 s 四绿；doc audit 162/162/0；consistency 一致 |
 | 05:40–06:00 | 写 v17.1 收口 / 当前入口-12-16 / README / 记录 |
-| 06:00 / 07:00 | 整点检查（见 `自主推进-2026-12-16` §3–§4） |
+| 06:00:19 | **06:00 整点检查**（HEAD `f71cfc2` clean）→ 提交 `53ee74f`（记录 §4）→ e58 soak 起（06:00:31） |
+| 06:17:48 | e58 **3/3 exit 0**（346.8/351.4/338.8 s）→ 提交 `7f2295d` → e59 soak 起（06:19:08） |
+| 06:36:11 | e59 **3/3 exit 0**（340.4/342.5/340.2 s）→ 累计 38/38 |
+| 07:00 | 07:00 整点检查 → 收尾 |
 | 07:00–07:30 | 收尾门禁 + 最终提交 + 总结 |
 
 ---
@@ -76,8 +79,9 @@
 ### 2.4 soak / 门禁
 
 - **e57 soak**（HEAD `3c8bcc4`，`--runs 3 --out _analysis/soak/e57 --label e57-postfix`）：run01 352.2 s / run02 356.6 s / run03 339.6 s（02:33 中断后 05:27 续完）；**3/3 ok**；每次 490 收集（489 passed / 1 skipped）；`source_dirty_runs` 空。
+- **e58 / e59 soak**（06:00 后追加累积；`--out _analysis/soak/e58|e59`）：e58（06:00:31 起，HEAD 53ee74f）346.8/351.4/338.8 s（mean 345.65，total 1036.94）；e59（06:19:08 起，HEAD 7f2295d）340.4/342.5/340.2 s（mean 341.02，total 1023.06）；各 **3/3 ok**、490×3、`source_dirty_runs` 空。
 - **e56 race**（归档、不计入）：run 01 `test_failure` 1 failed/483 passed/1 skipped（跑动中改 run_ui.py → 旧断言读到新文本）。
-- 修复后累计：**32/32 exit 0**（12-14 的 17 + 16:xx 的 2 + v17.1 的 10 + e57 的 3）；另有 2 次非引擎 test_failure 归档（12-15 23:34 testbug、12-16 02:12 edit-race）。
+- 修复后累计：**38/38 exit 0**（12-14 的 17 + 16:xx 的 2 + v17.1 的 10 + e57/e58/e59 的 9）；另有 2 次非引擎 test_failure 归档（12-15 23:34 testbug、12-16 02:12 edit-race）。
 - 门禁：`verify_evening` **9 段 16 项全 OK**（E48 段新增 E56 断言 `CPSR=0x20000197`）；`check_all --fast` **30.6 s 四绿**；`m41_doc_audit` 162 命中/162 已解释/**0 未解释**；`consistency_check` 全部一致。
 
 ---
@@ -87,8 +91,8 @@
 | 项 | 值 |
 |---|---|
 | 测试 | 481 → **490**（+4 E56、+5 E57） |
-| e57 soak | 3/3 ok；352.2/356.6/339.6 s；mean 349.48 s；total 1048.45 s；490×3；source_dirty_runs 空 |
-| 累计 | 32/32 exit 0（17+2+10+3） |
+| e57/e58/e59 soak | 各 3/3 ok；e57 352.2/356.6/339.6 s（mean 349.48）；e58 346.8/351.4/338.8（mean 345.65）；e59 340.4/342.5/340.2（mean 341.02）；490×3；source_dirty_runs 空 |
+| 累计 | 38/38 exit 0（17+2+10+3+3+3） |
 | E56 值 | pabt 0x20000197（旧 0x200000D7）；SVC 只置 I；FIQ mask 0x1C0；IRQ 0x180；FIQ 目标 0x3754 |
 | m43 | 旧 SCTLR 0x00C50078；新 0x00C5127F；handler SPSR 0x20000010；CPSR 0x20000197；LR 0x40 |
 | verify / check_all | 9 段 16 项全 OK；30.6 s 四绿 |
@@ -104,6 +108,7 @@
 33. Unicorn 2.1.4 的 `C1_C0_2` 回读恒为 0 → **SCTLR bit9(R) 写入后是否存住仍未验证**（旧 SCTLR bit9=0 已回读；新值 r1=0x00C5127F 已见）。
 34. e57 soak 的 3 次是 `3c8bcc4`（E57）上的；E56 后 E57 前没有独立整轮 soak（e56 的 run01 被竞态打断）→ 但 e57 的 3 次已覆盖 E56+E57 的最终代码（跑的是 `3c8bcc4`，含 E56 的改动）。
 35. 12-16 的「7:30 前持续」：实际执行 = 02:00–02:33（33 min）+ 05:26–07:30（约 2h）→ 因中断只做了约 2.5h；**不是完整的 5.5h**。
+36. e58/e59 是 06:00 之后追加的 soak（HEAD 53ee74f / 7f2295d）；只累积样本，没有改代码。
 
 ---
 
@@ -112,7 +117,7 @@
 1. **ARM ARM 原文**：QEMU/Linux 引用已足；DDI0406C 原文本轮未全取到（部分 via documentation-service）→ 可补。
 2. **SCTLR bit9 存住**（Unicorn 回读=0 不可作证）；可换别的探针（如读内存/TLB 行为）或标「未知」。
 3. 可选：把 m43 回读字段（旧 SCTLR、handler SPSR）并入 core2boot 结果常驻（当前是独立探针）。
-4. 可选：e57 后再跑几轮 soak 累积（当前 e57 3/3、累计 32/32）。
+4. ~~可选：e57 后再跑几轮 soak 累积~~ → ✅ e58/e59 各 3/3 → 累计 38/38。
 5. 不重开：P0 / 排版 / 图标 / 触发 / 推帧 / 按键采样 / 事件消费 / 设备中断建模（已结案）；cache 时序不建模。
 
 ---

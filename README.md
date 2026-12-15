@@ -3,7 +3,7 @@
 > 本目录 = 本项目今后唯一的工作区。
 >
 > **下一轮从这里开始（2026-12-16 05:5x 更新）**：先读 [当前入口-2026-12-16](docs/PENTAX-K3II-当前入口-2026-12-16.md) 与 [收口 v17.1](docs/PENTAX-K3II-收口-v17.1-2026-12-16.md)
-> （**12-16 凌晨场**：E56 = E55-5/E55-6 落地；E57 可选加固；m43 回读；测试 490；e57 soak 3/3；**02:33–05:26 中断 2h53m** 入账）。
+> （**12-16 凌晨场**：E56 = E55-5/E55-6 落地；E57 可选加固；m43 回读；测试 490；e57/e58/e59 soak 各 3/3；**02:33–05:26 中断 2h53m** 入账）。
 > 12-15 的 [收口 v17.0](docs/PENTAX-K3II-收口-v17.0-2026-12-15.md) / [当前入口-2026-12-15](docs/PENTAX-K3II-当前入口-2026-12-15.md) 仍可读（异常终止 13h17m、E54、图集、m42、soak v17.1 10/10）。
 > **E54 更正**（[_analysis/m41_report.md](_analysis/m41_report.md)，已落地 `fceb68f`）：**AP=2 是"用户只读/特权读写"不是"仅特权"**；0x3C 取指**只由 XN=1** 挡；
 > Unicorn 同时判 AP/XN/domain；「真机两条都阻止」「只看 XN」「清 XN 顺带放松 AP」与**诚实边界第 15 条作废**；固件 DACR 实为 `0x5555FFFF`。
@@ -33,7 +33,7 @@
 >
 > * **E54 已落地**（`fceb68f`，18 文件 +423/−58）：ARMv7 权限语义更正 —— AP=2=用户只读/特权读写；0x3C **只由 XN=1** 挡；Unicorn 同时判 AP/XN/domain；DACR=0x5555FFFF；边界 15 作废；m31d/m31e 更正。详见 [收口 v17.0](docs/PENTAX-K3II-收口-v17.0-2026-12-15.md) / [当前入口-2026-12-15](docs/PENTAX-K3II-当前入口-2026-12-15.md) / [_analysis/m41_report.md](_analysis/m41_report.md)。
 > * **图集已入库**（`2f7f3ac`；41,824 B / 721 条）：干净检出 `ok=True reason=ok entries=721 primed=721`（读盘 5.37 ms，菜单 0.08 s）／无图集回退 `ok=False reason=missing`（菜单 1.74 s）；确定性 10/10；复测根页 **1439.5/1414.2 → 7.3/6.8 ms**、端到端 **2803/2725 → 1350/1342 ms**（n=3×2）；像素 0 差异。详见 [_analysis/atlas/REPORT-2026-12-15.md](_analysis/atlas/REPORT-2026-12-15.md)。
-> * **12-16 凌晨场（v17.1）**：**E56** = E55-5/E55-6 落地（pabt 入口 CPSR **0x20000197**；SVC 只置 I；`EXC_TABLE` EXCP 键 5=irq/6=fiq/7=bkpt）；**E57** = `hard_exit_if_thread_alive()` 公共兜底（app.close 与 run_ui 共用）；**m43** 回读（旧 SCTLR **0x00C50078**、pabt handler SPSR **0x20000010**）；测试 **490 项**（489 passed / 1 skipped）；e57 soak **3/3**；累计 **32/32** exit 0；`verify_evening` 9 段 16 项；`check_all --fast` 30.6 s 四绿。
+> * **12-16 凌晨场（v17.1）**：**E56** = E55-5/E55-6 落地（pabt 入口 CPSR **0x20000197**；SVC 只置 I；`EXC_TABLE` EXCP 键 5=irq/6=fiq/7=bkpt）；**E57** = `hard_exit_if_thread_alive()` 公共兜底（app.close 与 run_ui 共用）；**m43** 回读（旧 SCTLR **0x00C50078**、pabt handler SPSR **0x20000010**）；测试 **490 项**（489 passed / 1 skipped）；e57/e58/e59 soak 各 **3/3**；累计 **38/38** exit 0；`verify_evening` 9 段 16 项；`check_all --fast` 30.6 s 四绿。
 > * **中断事实**：12-15 **03:05 异常终止 13h17m**（07:30 目标未达成）→ 16:23 恢复 → 23:17–00:59 补课（G4 m42 / soak 10/10 / 测试 481）→ **12-16 02:33–05:26 中断 2h53m**（03/04/05 整点未执行）→ 05:26 恢复 → 07:00–07:30 收尾。详见 [收口 v17.1](docs/PENTAX-K3II-收口-v17.1-2026-12-16.md) / [推进记录-2026-12-16](docs/PENTAX-K3II-自主推进-2026-12-16.md) / [收口 v17.0 §10](docs/PENTAX-K3II-收口-v17.0-2026-12-15.md)。
 >
 > **历史状态（2026-12-13 / 12-14，保留）**
