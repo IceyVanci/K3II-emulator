@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""一条命令复核 2026-12-13/14 的关键结论（E36–E48）。
+"""一条命令复核 2026-12-13/14/15 的关键结论（E36–E54）。
 
 用法： & "<python>" _analysis/verify_evening.py
 返回码：0 = 全部通过；1 = 有失败项。
@@ -86,6 +86,18 @@ rc, out = run(["run_demo.py", "--core2-svc-fw"])
 step("--core2-svc-fw exit 0", rc == 0)
 step("输出含 E52 块 + 固件向量路径",
      "【E52】" in out and "0x08 -> 0x377C" in out and "重定向" in out)
+
+print("== 9. E54：ARMv7 权限语义（AP=2 用户只读 / XN=1 唯一阻塞 / DACR 0x5555FFFF）==")
+rc, out = run(["-u", "_analysis/m41_armv7_perms.py"])
+step("m41_armv7_perms.py exit 0", rc == 0, (out.strip().splitlines()[-1] if out.strip() else "")[:80])
+ok_e54 = (
+    "0x00000912" in out and "AP=2(URO_SRW(用户只读))" in out and "XN=1 dom=8" in out
+    and "AP1 XN0 dom8 (0x502)" in out and "0x3C=False" in out
+    and "AP2 XN0 dom8 (0x902)" in out and "0x3C=True" in out
+    and "AP0 XN1 dom0 manager (0x012)" in out and "0x3C=True" in out
+    and "DACR 0x5555FFFF" in out
+)
+step("矩阵：AP=1 User 拒 / AP=2 XN0 放行 / XN1 拒 / dom0 manager 放行 + DACR 0x5555FFFF", ok_e54)
 
 print()
 print("结论：" + ("全部通过" if not fails else "有 %d 项失败: %s" % (len(fails), fails)))

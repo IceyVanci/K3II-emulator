@@ -2,6 +2,12 @@
 # -*- coding: utf-8 -*-
 """m31e: 用合成环境弄清 Unicorn 2.1.4 的 MMU 取指判定 —— 这对解释 m31b/m31c 至关重要。
 
+【E54 更正 · 2026-12-15 —— 本探针无效，不得再引用】
+  本脚本把 DACR 设成 0xFFFFFFFF 并称「全 client」，但 0xFFFFFFFF 实际是**全 manager**（每个 domain=0b11）；
+  manager 域跳过 AP/XN 检查，所以下面所有变体都会「执行了 0x0」，矩阵没有判别力。
+  另外「AP=2（仅特权）」是误读：AP=2=URO_SRW（用户只读/特权读写），仅特权是 AP=1。
+  正确的合成矩阵（DACR=0x5555FFFF：dom0-7 manager / dom8-15 client）与真核对照见 _analysis/m41_report.md / m41_armv7_perms.py。
+
 问题：第二核在 prefetch abort 后（abort 模式 = 特权），取指 0x3764 仍然 prefetch abort。
 ARM 语义上，AP=2（仅特权）不阻止特权模式的取指；XN=1 才会阻止一切取指。
 必须先搞清 Unicorn 到底实现了哪一条，否则会把"模拟器限制"写成"硬件语义"。

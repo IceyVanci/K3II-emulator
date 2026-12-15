@@ -170,7 +170,8 @@ def test_svc_firmware_mode_routes_svc_through_the_firmware_vector():
     assert sum(sv["waits"].values()) >= 1, "至少应遇到一次 cache 维护等待循环"
     assert sv["xn_cleared"] is True
     assert 0x020214FC in res["milestones"], "里程碑应与直投一致（C 启动）"
-    # 【E53 实测】清 XN 后 0x3C 在 User 模式也能取指（Unicorn 不按 AP 判取指）——
+    # 【E53 实测；E54 更正】清 XN 后 0x3C 在 User 模式也能取指：AP=2 是「用户只读/特权读写」，
+    # 不挡 User 取指（Unicorn 与真机一致；E54 实测 AP=1+XN=0 在 User 下会被拒，所以不是「不按 AP 判」）——
     # 所以本模式在整个 600k 预算内不再出现 pabt，fatal 必须为 None。
     # 这是与 direct 的**显式差异**，不能当成"掉了一条断言"。
     assert res["fatal"] is None, "svc_mode='firmware' 已清 XN，不该再报 pabt：%r" % (res["fatal"],)
@@ -193,3 +194,59 @@ def test_diag_mode_has_no_fatal_path():
     cpu.timer_enable = False
     res = core2boot.boot(cpu, max_ins=30_000, mmu="off")
     assert res.get("fatal") is None, "诊断模式不应记录 fatal，实际 %r" % (res.get("fatal"),)
+
+# ---- E54：ARMv7 short-descriptor 权限解码（2026-12-15；见 _analysis/m41_report.md）----
+def test_decode_section_low_1mb_is_user_readonly_and_xn():
+    "E54：0x912 = dom8(client) + AP=2(用户只读/特权读写) + XN=1；不是「AP=2 仅特权」。"
+    d = core2boot.decode_section(0x00000912)
+    assert d["is_section"] and d["pa"] == 0
+    assert d["ap"] == 2 and "URO_SRW" in d["ap_name"] and "用户只读" in d["ap_name"]
+    assert d["xn"] == 1
+    assert d["domain"] == 8 and d["domain_mode"] == "client"
+
+
+def test_decode_section_high_sections_are_manager():
+    "E54：ITCM/SRAM/ROM/DRAM 的段是 dom0(manager) + AP=3 + XN=1 → AP/XN 被跳过（MMU 开后仍可执行）。"
+    for desc, pa in ((0x00100C12, 0x00100000), (0x01000C1E, 0x01000000),
+                     (0x02000C1A, 0x02000000), (0x40000C12, 0x40000000)):
+        d = core2boot.decode_section(desc)
+        assert d["is_section"] and d["pa"] == pa
+        assert d["ap"] == 3 and "URW_SRW" in d["ap_name"]
+        assert d["xn"] == 1
+        assert d["domain"] == 0 and d["domain_mode"] == "manager", d
+
+
+def test_decode_dacr_firmware_value_is_manager_then_client():
+    "E54：固件 DACR=0x5555FFFF（dom0-7 manager / dom8-15 client），不是 0xFFFFFFFF。"
+    assert core2boot.DACR_VALUE == 0x5555FFFF
+    doms = core2boot.decode_dacr()
+    assert doms[:8] == ["manager"] * 8
+    assert doms[8:] == ["client"] * 8
+    assert core2boot.decode_dacr(0xFFFFFFFF) == ["manager"] * 16  # 旧说「全 client」实为全 manager
+    assert core2boot.decode_dacr(0) == ["no-access"] * 16
+
+
+def test_ap_names_are_corrected():
+    "E54：AP=1 才是「特权仅」；AP=2 是「用户只读」；AP=3 全权。"
+    assert "特权仅" in core2boot.AP_NAMES[1] and "UNO_SRW" in core2boot.AP_NAMES[1]
+    assert "用户只读" in core2boot.AP_NAMES[2] and "URO_SRW" in core2boot.AP_NAMES[2]
+    assert "全权" in core2boot.AP_NAMES[3] and "URW_SRW" in core2boot.AP_NAMES[3]
+
+
+def test_describe_l1_low_contains_corrected_reading():
+    "E54：报告行必须给出 AP=2(URO_SRW(用户只读))、XN=1 dom=8(client)、DACR=0x5555FFFF。"
+    line = core2boot.describe_l1_low()
+    assert "0x00000912" in line and "AP=2(URO_SRW(用户只读))" in line
+    assert "XN=1 dom=8(client)" in line
+    assert "DACR=0x5555FFFF" in line and "dom0-7 manager" in line
+
+
+@need_machine
+def test_describe_mmu_line_is_corrected(result):
+    "E54：--core2 报告里不再出现「真机两条都阻止 / 只判 XN」；必须写明 AP=2 用户只读、XN=1 唯一阻塞、边界 15 作废。"
+    text = "\n".join(core2boot.describe(result))
+    assert "AP=2(URO_SRW(用户只读))" in text
+    assert "唯一阻塞是 XN=1" in text
+    assert "两条都阻止" not in text
+    assert "边界 15 作废" in text
+

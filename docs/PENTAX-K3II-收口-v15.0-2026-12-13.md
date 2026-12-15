@@ -4,6 +4,8 @@
 > 今日过程记录：[自主推进-2026-12-13](PENTAX-K3II-自主推进-2026-12-13.md)；方法论文档：[直调协议](PENTAX-K3II-直调协议-2026-12-13.md)。
 > 时间一律本机 `Get-Date`。承前启后一句话：**v13.0 证明了"像素是固件的"，v15.0 把"文案、状态、按键位"也交回固件，并把三件事结案。**
 
+> **【E54 更正 · 2026-12-15】** 本文件 §7 P0 注涉及的第二核权限旧说法以 [`_analysis/m41_report.md`](../_analysis/m41_report.md) 为准：`0x912` = dom8(client)+**AP=2（URO_SRW 用户只读/特权读写，不是「仅特权」）**+XN=1；`0x3C` 取指失败**只由 XN=1** 造成（`0x902`=AP2 XN0 在 User 模式下可执行 `0x3C`）；「仅特权」是 AP=1。模拟器与真机均同时判 AP/XN/domain；清 XN（`0x912→0x902`）是单一 XN 改动、不涉及 AP（旧「顺带放松 AP」/边界第 15 条作废）；固件 DACR 实为 `0x5555FFFF`（dom0–7 manager、dom8–15 client），非 `0xFFFFFFFF`（全 manager）。原文保留不改，详见 §7 的【E54 更正】块。
+
 ---
 
 ## 0. 一句话结论
@@ -167,6 +169,8 @@ python run_demo.py --fast|--screen|--bringup|--core2
 > A9 跑满 3,539,094 条对该区 **写 0 读 0 取指 0**、第二核 1,036 次写**全是栈帧**（`_analysis/m25_loader_report.md`）。
 > 真正的卡点是另一件事：第二核在第 16,480 条打开 MMU（SCTLR=0x00C5127F，TTBR=0x40000000），
 > 页表里 `0x0–0xFFFFF` 是 **AP=2（仅特权）**，而第 418,334 条它处于 **User 模式** ⇒ 调 `0x3C` 必然 prefetch abort（真机同）。
+>
+> **【E54 更正 · 2026-12-15】** 本句「AP=2（仅特权）」是误读：`0x912` = dom8(client)+**AP=2（URO_SRW 用户只读/特权读写，不是「仅特权」）**+XN=1；「仅特权」是 AP=1。`0x3C` 取指失败**只由 XN=1** 造成（`0x902`=AP2 XN0 在 User 模式下可执行 `0x3C`）；真机同样会因 XN=1 而 prefetch abort（「真机会 fault」结论不变）。证据见 [`_analysis/m41_report.md`](../_analysis/m41_report.md)。
 
 | 优先级 | 事项 | 状态 |
 |---|---|---|

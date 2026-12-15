@@ -129,13 +129,13 @@ def run_core2(cpu, mmu="strict", fatal_exec=False, svc_mode="direct"):
             print("  （实测 2,000,000 条、零非 SVC 异常、走通 thunk -> 0x3C -> 0x40 -> 代码 SRAM）。")
             print("  这不是真机语义（真机 MMU 是开的），只用于定位与对照。")
         else:
-            print("        卡点（2026-12-13 18:1x 实测，2026-12-14 E53 更正归因）：第 16,480 条固件自己打开 MMU（SCTLR=0x00C5127F，")
-            print("        TTBR=0x40000000）；页表 0x0-0xFFFFF 的段描述符是 AP=2 + **XN=1**。第 418,334 条调 0x3C 时")
-            print("        prefetch abort —— 模拟器实测的阻塞是 **XN（execute-never）**，不是 AP；真机上 AP=2 也会挡 User 取指，")
-            print("        所以两边都会 fault。想看它越过这条路径继续跑，用 --core2-diag（诊断模式，非真机语义）。")
+            print("        卡点（E37–E39；2026-12-14 E53；2026-12-15 E54 更正）：第 16,480 条固件自己打开 MMU（SCTLR=0x00C5127F，")
+            print("        TTBR=0x40000000）；页表 0x0-0xFFFFF 的段描述符 0x912 = dom8(client) + AP=2(用户只读/特权读写) + XN=1。")
+            print("        第 418,334 条在 User 模式调 0x3C：取指被 **XN=1** 拒绝（AP=2 不挡 User 取指；模拟器与真机一致）；")
+            print("        **唯一阻塞是 XN=1**，真机同样因 XN=1 fault。想看它越过这条路径继续跑，用 --core2-diag（诊断模式，非真机语义）。")
             if svc_mode == "firmware":
-                print("        注：本模式在 0x020B4D48 运行期清了页表 XN 位（E52 的宿主辅助），")
-                print("        因此 0x3C 在 User 模式下也能取指（E53 实测），**不会再出现 418,334 那个 pabt**。")
+                print("        注：本模式在 0x020B4D48 运行期清了页表 XN 位（E52 的宿主辅助；E54：只改 XN，AP 仍为 2，不涉及 AP），")
+                print("        因此 0x3C 在 User 模式下也能取指（E53 实测；真机同样允许 AP=2+XN=0 的 User 取指），**不会再出现 418,334 那个 pabt**。")
         print("        注：v15.0 曾写的「ITCM 开头 0x00100000-0x001027FF 无装载来源」已被推翻 —— 那块是零初始化栈区，")
         print("            全镜像只有 1 张装载表、A9 跑满 3,539,094 条对它 0 写 0 读（_analysis/m25_loader_report.md）。")
     else:
@@ -157,10 +157,10 @@ def main(argv=None):
     ap.add_argument("--core2-fatal", action="store_true",
                     help="严格模式 + **真的执行固件的致命处理器**：把 pabt 按 ARM 语义投递到"
                          "第二核自己的向量（0x0C -> 0x3764），并捕获它打印的原文（E48）。"
-                         "含两处显式标注的宿主辅助（运行期清页表 XN 位、补 UART ready），镜像零改动")
+                         "含两处显式标注的宿主辅助（运行期清页表 XN 位——只改 XN、AP 仍为 2，不涉及 AP；补 UART ready），镜像零改动")
     ap.add_argument("--core2-svc-fw", action="store_true",
                     help="严格模式 + **SVC 走固件自己的向量**（0x08 -> 0x377C，E52）："
-                         "含两处显式标注的宿主辅助（运行期清 XN、补 CP15 c7 维护完成语义）。"
+                         "含两处显式标注的宿主辅助（运行期清 XN——只改 XN、AP 仍为 2，不涉及 AP；补 CP15 c7 维护完成语义）。"
                          "里程碑与直投一致；默认 --core2 仍是直投")
     args = ap.parse_args(argv)
 
@@ -212,7 +212,7 @@ def main(argv=None):
     print("  不能: 屏显的自然帧 —— 帧内容来自 UI/取景管线，该管线在本固件状态下未被调度")
     print("  不能: 按键采样位于 C-Core，自然启动跑不到（靠 host 探针驱动）")
     print("  能 : 第二核按固件自己的协议从复位向量 0x02000200 启动（600,000 条、16 KiB 拷贝字节全等）")
-    print("  不能: 第二核调 0x0100F3A8->b 0x3C 会 prefetch abort —— 段描述符 XN=1（模拟器实测唯一阻塞；真机 AP=2 也会挡）；")
+    print("  不能: 第二核调 0x0100F3A8->b 0x3C 会 prefetch abort —— 段描述符 XN=1（模拟器与真机唯一阻塞；E54：AP=2 是用户只读、不挡取指）；")
     print("        诊断模式 --core2-diag 可越过该路径继续跑（非真机语义）")
     print("  能 : --core2-fatal 时，固件的致命处理器**真的执行**并打印它自己的原文（E48：")
     print("        'C Core Prefech Abort before PC-%08X!' + b .；含两处显式标注的宿主辅助）")

@@ -49,8 +49,11 @@
 >   282 个静态站点里可作写基址的 **0 个**、A9 跑满 3,539,094 条对该区 **0 写 0 读 0 取指**、第二核 1,036 次写**全是栈帧**
 >   ⇒ 它是零初始化的栈区，本来就不该被装载（_analysis/m25_loader_report.md）。
 >   ② 卡在 「0x3C」 的原因查明：第 **16,480** 条固件自己 「mcr p15,0,r1,c1,c0,0」 写 SCTLR=0x00C5127F（**打开 MMU**，
->   TTBR=0x40000000），页表里 「0x0-0xFFFFF」 是 **AP=2（仅特权）**；第 **59,312** 条由 「subs pc,lr,#4」 进 User 模式，
->   第 **418,334** 条在 User 模式下 「b 0x3C」 ⇒ **必然 prefetch abort（真机同样如此）**。
+>   TTBR=0x40000000；DACR=0x5555FFFF）；页表里 「0x0-0xFFFFF」 的段描述符 0x912 = **dom8(client) + AP=2（用户只读/特权读写）+ XN=1**；
+>   第 **59,312** 条由 「subs pc,lr,#4」 进 User 模式，第 **418,334** 条在 User 模式下 「b 0x3C」 ⇒ 取指被 **XN=1** 拒绝 ⇒ **prefetch abort（真机同样如此）**。
+>   **E54 更正（2026-12-15）**：AP=2 **不是**「仅特权」（那是 AP=1），不挡 User 取指；**唯一阻塞是 XN=1**；
+>   固件 DACR 实为 **0x5555FFFF**（dom0–7 manager / dom8–15 client，不是 0xFFFFFFFF）；「真机两条都阻止 / 模拟器只看 XN /
+>   清 XN 顺带放松 AP / 诚实边界第 15 条」均**作废**（证据 [_analysis/m41_report.md](_analysis/m41_report.md)）。
 >   **而且固件根本不打算恢复**：pabt 向量 `0x0C -> 0x3764`，尾跳打印链 `0x0100F7F8 -> 0x020B5278`，
 >   把格式串交给 vsnprintf 家族（`0x02027610`），然后 `b .` **永久死循环**。
 >   **E48 更正**（2026-12-14 实测）：镜像里**没有** "Fatal Error" 字样（全镜像搜 `Fatal` 0 命中）；
@@ -63,12 +66,12 @@
 >   实测输出 `C Core Prefech Abort before PC-00000040!`、42 次 UART 半字写、停在 `0x376C` 的 `b .`。
 >   执行它需要两处**显式标注的宿主辅助**（运行期清页表 XN 位、补 UART TX-ready；镜像零改动）；
 >   默认 `--core2` 不执行，只如实报告。（旧说法「Unicorn 无法执行 AP=2 页」经 m31d 矩阵证伪：
->   阻塞点是该段页表项的 **XN=1**，不是 AP；只清 XN 一位即可执行。）
+>   阻塞点是该段页表项的 **XN=1**，不是 AP；只清 XN 一位即可执行。E54：清 XN 是单一 XN 改动、不涉及 AP；
+>   真机同样允许 AP=2+XN=0 的 User 取指。）
 >   因此 「run_demo.py --core2」 如实报这个卡点；「--core2-diag」 是**明确标注的诊断模式**（跳过那次 SCTLR 写），
 >   可越过该路径继续跑（实测 2,000,000 条、零非 SVC 异常、走通 thunk→0x3C→0x40→代码 SRAM），**不是真机语义**。
 >   「--core2-svc-fw」 把 SVC 改走**固件自己的向量**（0x08 → 0x377C，E52）：1104+ 次 SVC 全经固件入口、
->   里程碑与直投一致；同样含两处显式标注的宿主辅助（清 XN、补 CP15 c7 完成语义）。
->   可越过该路径继续跑（实测 2,000,000 条、零非 SVC 异常、走通 thunk→0x3C→0x40→代码 SRAM），**不是真机语义**。
+>   里程碑与直投一致；同样含两处显式标注的宿主辅助（清 XN——只改 XN、不涉及 AP；补 CP15 c7 完成语义）。
 > * **门禁**：`pytest tests -q` **467 过 / 1 跳过**（共 **468 项**；2026-12-13：333 → 405 → 429 → 434；2026-12-14：+3 E48、+3 E49、+22 字形图集、+4 seed、+2 SVC 模式 → 468）、
 > * **pytest 偶发 0xC0000005 已定位并修复（E49）**：不是用例失败 —— 解释器退出时释放 Uc，而 `k3ii-session` 守护线程
 >   还在 unicorn `emu_start` 里（minidump：unicorn.dll 读已释放地址）。修法：`session.close()` 置停止标志 +
@@ -76,8 +79,8 @@
 >   绕过分片的对照 **4/4 崩**（`_analysis/m32_crash_fix_verify.py`）。套件侧 2/24 的具体触发链仍未钉死。
 > * **跨会话字形图集（E51）**：固件画的 24×48 字形按 `(字符,前景,背景)` 落盘复用，冷启动首访根页
 >   **1602.5 → 7.3 ms（−99.5%，n=3）**、端到端（含建机器）**3069 → 1402 ms（−54.3%）**；像素逐字节相同
->   （721/721 格 0 差异、整页差异字节 0）。图集不进库（`_analysis/atlas/glyphs.bin`），
->   重建 `python _analysis/atlas/atlas_build.py`（28 s）；缺失/指纹不符自动回退现状。
+>   （721/721 格 0 差异、整页差异字节 0）。图集**已入库**（`_analysis/atlas/glyphs.bin`，41,824 B / 721 条；2026-12-15 G3），
+>   干净克隆也走 7.3 ms 路径；重建 `python _analysis/atlas/atlas_build.py`（28 s）；缺失/指纹不符自动回退现状。
 >   自检 `python run_ui.py --selfcheck` 会打印「字形图集：ok=… entries=…」。
 >   `check_all --fast` 四项全绿、`run_demo.py` 三模式退出码 0/0/0、`run_ui.py --selfcheck` 退出 0。
 > * **两张真截图**（`--screenshot` 直出，不是合成）：
@@ -156,8 +159,8 @@
 >   SVC 的 `lr_svc` 约定（`LR = pc` 而不是 `pc+4`）与 `intno` 语义（实测 svc=2/bkpt=7/smc=13）。
 >   效果：从「约 42 万条必跑进 DRAM」改善为「**42 万条处干净停机、现场完整**」（unknown_intr 记录）。
 >   **2026-12-13 结案：「pc=0x3C 处的 PrefetchAbort（该页 rwx、内容合法、可读，原因未明）」不再是未解** ——
->   第 16,480 条开了 MMU 之后，「0x0-0xFFFFF」 在第二核自己的页表里是 AP=2（仅特权），
->   而第 418,334 条它在 **User 模式**下 「b 0x3C」 ⇒ 真机同样 abort。详见 _analysis/m25_core1_report.md §6。
+>   第 16,480 条开了 MMU 之后，「0x0-0xFFFFF」 的段描述符 0x912 = dom8(client) + AP=2（用户只读）+ XN=1，
+>   而第 418,334 条它在 **User 模式**下 「b 0x3C」 ⇒ 取指被 XN=1 拒绝 ⇒ 真机同样 abort（E54 更正：AP=2 不是仅特权、不挡 User 取指）。详见 _analysis/m25_core1_report.md §6 与 _analysis/m41_report.md。
 >   按《v7.0》§4.3 的止损条款，**判定为“无真机参照时不可解”，M2 收束**，详见主记录「M3-C」段。
 >   按键的矩阵采样（`0x010026D8`）仍未被自然调用，因此**按键仍靠 host 探针驱动**。
 > * **冻结基线另有一份机器可读副本**：`_analysis/baseline.json`（由 `python _analysis/make_baseline.py` 生成，

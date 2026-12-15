@@ -11,9 +11,14 @@ m31c 清 XN 位无效。这里逐项改 L1[0]（只在运行期内存里，不�
   0x902 AP=2 XN=0 dom8                —— 已知失败（m31c）
   0xD12 AP=3 XN=1 dom8                —— 测 XN 是否被执行
   0xD02 AP=3 XN=0 dom8                —— 测 AP 是否为唯一阻塞
-  0x712 AP=2 XN=1 dom0                —— 测 domain 8 是否 no-access
-  0x702 AP=2 XN=0 dom0
+  0x712 **AP=1** XN=1 dom8            —— 测 AP=1 是否挡（E54 更正：原标「AP=2 dom0」是标错）
+  0x702 **AP=1** XN=0 dom8
 每例记录：投递后 0x3764 是否被执行、执行到哪些地址、内存写、最终 PC。
+
+【E54 更正 · 2026-12-15】原注释把 0x712/0x702 写成「AP=2 dom0」是错的：
+  (0x712 >> 10) & 3 = 1（AP=1 UNO_SRW），(0x712 >> 5) & 0xF = 8（dom8 client）。
+  所以本矩阵没有测到 domain 对照；它只证明「abort 模式（特权）下 AP=1/2/3 都允许特权取指，XN=1 一律拒」。
+  domain manager(dom0)/client(dom8) 与 AP=2=用户只读 的真相见 _analysis/m41_report.md §2–§3。
 """
 import collections
 import json
@@ -39,8 +44,8 @@ VARIANTS = [
     ("AP2 XN0 dom8", 0x902),
     ("AP3 XN1 dom8", 0xD12),
     ("AP3 XN0 dom8", 0xD02),
-    ("AP2 XN1 dom0", 0x712),
-    ("AP2 XN0 dom0", 0x702),
+    ("AP1 XN1 dom8 (E54 更正；原标 AP2 dom0)", 0x712),
+    ("AP1 XN0 dom8 (E54 更正；原标 AP2 dom0)", 0x702),
 ]
 
 

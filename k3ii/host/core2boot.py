@@ -45,19 +45,61 @@ MILESTONES = (
 )
 COPY_SRC, COPY_DST, COPY_BYTES = 0x020CC000, 0x40000000, 0x4000
 
-# 【2026-12-13 18:1x 实测；2026-12-14 E53 更正归因】第 16,480 条：0x020B4D44 用 mcr p15,0,r1,c1,c0,0 把 SCTLR
-# 写成 0x00C5127F（M=1 ⇒ 打开 MMU；TTBR 在 0x020B4CD0 写成 0x40000000）。第二核自己的页表里
-# 0x00000000-0x000FFFFF 那 1 MB 段的描述符是 0x912 = **AP=2 + XN=1（execute-never）**；
-# 第 418,334 条它调 0x0100F3A8 -> b 0x3C，于是 prefetch abort。
-# **模拟器实测的阻塞是 XN（m36：User 模式下 XN=0 就能取指 0x3C；XN=1 则任何模式都不行）**，
-# 不是 AP=2 —— 旧说法「AP=2 + User 模式」是真机语义推理，不是本模拟器的实测归因（E53）。
-# 真机上 XN=1 已经足以致命（任何模式），所以「真机同样 fault」的结论不变。
+# 【2026-12-13 18:1x 实测；2026-12-14 E53；2026-12-15 E54 更正】第 16,480 条：0x020B4D44 用 mcr p15,0,r1,c1,c0,0 把 SCTLR
+# 写成 0x00C5127F（M=1 ⇒ 打开 MMU；TTBR 在 0x020B4CD0 写成 0x40000000；DACR 在 0x020B4CD4..4D18 写成 0x5555FFFF）。
+# 【E54】ARMv7 short-descriptor（Linux hwdef）：bit4=XN；bits[11:10]=AP（1=UNO_SRW 特权仅，2=URO_SRW 用户只读/特权读写，
+# 3=URW_SRW 全权）；bits[8:5]=domain。DACR=0x5555FFFF ⇒ dom0-7=manager（跳过 AP/XN 检查）、dom8-15=client。
+# 低 1MB 描述符 0x912 = dom8(client) + AP=2(用户只读/特权读写) + XN=1；第 418,334 条它调 0x0100F3A8 -> b 0x3C，
+# **取指只被 XN=1 拒绝**（0x902=AP2 XN0 在 User 模式能取指 0x3C；AP=2 不挡 User 取指；Unicorn 也判 AP：0x502 AP1 XN0
+# 在 User 被拒）。其余段（ITCM/SRAM/ROM/DRAM）= dom0 manager ⇒ AP/XN 被跳过，MMU 开后 ROM 仍可执行（符合 ARM 语义）。
+# 真机上 XN=1 同样足以致命（任何模式）→「真机同样 fault」不变；**唯一阻塞是 XN=1**。
+# 旧说法「AP=2 仅特权」「模拟器只看 XN」「真机两条都阻止」「清 XN 顺带放松 AP / 边界 15」均已被 E54 作废
+# （见 _analysis/m41_report.md 与 m41_armv7_perms.py）。
 # "off" 是**明确标注的诊断模式**：跳过这次 SCTLR 写（等价于本模拟器让第二核保持物理寻址），
 # 这样它能继续跑（实测 2,000,000 条、零非 SVC 异常、走通 thunk -> 0x3C -> 0x40 -> 代码 SRAM）。
 # 详见 _analysis/m25_core1_report.md §6 与 m27a_sctlr.py / m27b_pagetable.py。
 SCTLR_WRITE = 0x020B4D44    # mcr p15,0,r1,c1,c0,0
 SCTLR_NEXT = 0x020B4D48     # bx lr（跳过写）
 MMU_MODES = ("strict", "off")
+
+# 【E54 · 2026-12-15】固件第二核的权限常量与解码器（与 Linux arch/arm/include/asm/pgtable-2level-hwdef.h、
+# QEMU target/arm/ptw.c get_phys_addr_v6 对齐；实测见 _analysis/m41_armv7_perms.py / m41_report.md）。
+DACR_VALUE = 0x5555FFFF     # 0x020B4CD4..4D18 的 OR 序列：dom0-7 manager(0b11)、dom8-15 client(0b01)
+L1_LOW_DESC = 0x00000912    # L1[0]：VA 0x0-0xFFFFF，dom8(client) + AP=2(用户只读) + XN=1
+AP_NAMES = {0: "no-access", 1: "UNO_SRW(特权仅)", 2: "URO_SRW(用户只读)", 3: "URW_SRW(全权)"}
+_DACR_NAMES = {0: "no-access", 1: "client", 2: "reserved", 3: "manager"}
+
+
+def decode_dacr(value=DACR_VALUE):
+    """把 DACR 解成 16 个 domain 的访问控制（0=no-access / 1=client / 2=reserved / 3=manager）。"""
+    return [_DACR_NAMES[(value >> (d * 2)) & 3] for d in range(16)]
+
+
+def decode_section(desc):
+    """解码 ARMv7 short-descriptor 一级「段」描述符（1MB section，desc & 3 == 2）。
+
+    返回 dict：type/is_section/pa/ap/ap_name/xn/domain/domain_mode/tex/cacheable/bufferable。
+    domain_mode 按固件实际 DACR=0x5555FFFF 给出（dom0-7 manager / dom8-15 client）。
+    """
+    typ = desc & 3
+    ap = (desc >> 10) & 3
+    dom = (desc >> 5) & 0xF
+    return {
+        "type": typ, "is_section": typ == 2,
+        "pa": desc & 0xFFF00000,
+        "ap": ap, "ap_name": AP_NAMES.get(ap, "?"),
+        "xn": (desc >> 4) & 1,
+        "domain": dom, "domain_mode": _DACR_NAMES[(DACR_VALUE >> (dom * 2)) & 3],
+        "tex": (desc >> 12) & 7,
+        "cacheable": (desc >> 3) & 1, "bufferable": (desc >> 2) & 1,
+    }
+
+
+def describe_l1_low():
+    """低 1MB 段描述符 0x912 的一行解码（供 --core2 报告与测试用；E54）。"""
+    d = decode_section(L1_LOW_DESC)
+    return ("页表 L1[0]=0x%08X：段 PA=0x%08X AP=%d(%s) XN=%d dom=%d(%s)；DACR=0x%08X（dom0-7 manager / dom8-15 client）"
+            % (L1_LOW_DESC, d["pa"], d["ap"], d["ap_name"], d["xn"], d["domain"], d["domain_mode"], DACR_VALUE))
 
 
 def _u32(mu, addr):
@@ -105,17 +147,21 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
     """按协议启动第二核，返回一份可打印/可断言的结果字典。
 
     mmu="strict"（默认）：完全照固件语义跑 —— 它会在第 16,480 条打开 MMU，
-        之后 User 模式调"仅特权页"里的函数必然 prefetch abort（真机同）。
+        之后 User 模式取 XN=1 的 client 页（低 1MB）会 prefetch abort（真机同）。
+        【E54】0x912 = dom8(client) + AP=2(用户只读/特权读写) + XN=1；**阻塞唯一是 XN=1**，
+        AP=2 不挡 User 取指（0x902=AP2 XN0 在 User 模式能取指；真机同样）；
+        其余段（ITCM/SRAM/ROM/DRAM）= dom0 manager ⇒ AP/XN 被跳过，MMU 开后 ROM 仍可执行。
     mmu="off"：诊断模式 —— 跳过那次 SCTLR 写，第二核保持物理寻址，
         可以越过 418,334 那条路径继续跑（实测 2,000,000 条、零非 SVC 异常）。
 
-    fatal_exec=True（只在 strict 下有效，2026-12-14 凌晨新增）：
+    fatal_exec=True（只在 strict 下有效，2026-12-14 新增；E54 更正权限说明）：
         第一次 prefetch abort 时按 ARM 语义把异常投递到第二核自己的向量
         （0x0C -> 0x3764），**真的执行固件的致命处理器**，并捕获它打印的原文。
         两次显式标注的宿主辅助（只改运行期内存，不动镜像）：
-          1) 清 L1[0] 的 XN 位（0x912 -> 0x902）：固件把 0x0-0xFFFFF 标成
-             execute-never，真机在 abort 模式同样取不到向量（m31d 矩阵证明
-             AP/domain 都不是阻塞点，只有 XN 是）；
+          1) 清 L1[0] 的 XN 位（0x912 -> 0x902）：低 1MB 是 client dom8 + AP=2 + XN=1；
+             XN=1 是 0x3C 取指失败的**唯一**阻塞（AP=2 允许用户读/取指，不挡）；
+             清 XN 是单一权限位改动、**不涉及 AP**（E54 更正：旧说「顺带放松 AP /
+             边界 15」作废；真机上 XN=1 同样致命，MMU 开后向量区 XN=1 → 异常双重故障锁死，边界 10 仍成立）；
           2) 补 USIO 0x3008005D 的 TX-ready 位：这颗芯片没建模，不补会卡在轮询。
         实测输出 "C Core Prefech Abort before PC-00000040!\r\n"，随后停在
         0x376C 的 b .（E48；文案与 PC 值按执行结果更正了 E46/E47 的旧说法）。
@@ -236,7 +282,7 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
         fx["delivered"] = True
         fx["fault"] = {"pc": pc, "cpsr": cpsr}
         fx["assists"] = [
-            "L1[0] 0x%08X -> 0x%08X（清 XN 位；只改运行期内存）" % (e0, e1),
+            "L1[0] 0x%08X -> 0x%08X（清 XN 位；只改运行期内存；E54：只改 XN、AP 仍为 2，不涉及 AP）" % (e0, e1),
             "USIO 0x%08X <- 0x04（补 TX-ready；芯片未建模）" % UART_READY,
             "投递：CPSR=0x%08X abort 模式、SPSR=0x%08X、LR=0x%08X、PC=0x0C"
             % ((cpsr & ~0x1F) | 0x17 | 0xC0, cpsr, (pc + 4) & 0xFFFFFFFF),
@@ -285,9 +331,9 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
     elif sv["on"] and sv.get("copy_equal") is not None:
         # svc_mode="firmware" 同样会改页表首字（清 XN），同上
         copy_equal = sv["copy_equal"]
-    # 【E46/E47】固件把 pabt 设计成「打印 Fatal Error … + b . 死循环」；
-    # 本模拟器（Unicorn 的 MMU）**无法执行 AP=2 页**，所以不去跑那个处理器，
-    # 而是把"固件会说什么"如实报出来 —— 这是**建模**，不是执行结果。
+    # 【E46/E48；E54 更正】固件把 pabt 设计成「打印 + b . 死循环」；
+    # 默认严格模式只如实报告「固件会说什么」，不执行处理器（fatal_exec=True 才按 ARM 语义投递并执行）。
+    # 【E54】0x3C 取指失败的阻塞是低 1MB 段 XN=1（client dom8）；AP=2 是用户只读/特权读写、不挡取指。
     fatal = None
     ui = getattr(sc, "unknown_intr", None)
     if ui:
@@ -323,7 +369,7 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
             "waits": {("0x%04X" % k): v for k, v in sv["waits"].items()},
             "xn_cleared": sv["xn_cleared"],
             "assists": [
-                "L1[0] 的 XN 位：运行期清掉（镜像零改动）",
+                "L1[0] 的 XN 位：运行期清掉（镜像零改动；E54：只改 XN、AP 仍为 2，不涉及 AP）",
                 "CP15 c7 维护：0x381C / 0x3834 的等待循环按「已完成」处理（真实耗时未建模）",
             ],
             "entry": "0x08 -> 0x377C -> 0x38F8/跳转表 -> 0x0100F800 -> 0x020B4EC4",
@@ -398,7 +444,8 @@ def describe(result):
         lines.append("MMU：**诊断模式（宿主跳过第 16,480 条的 SCTLR 写，跳过 %d 次）** —— 物理寻址，非真机语义"
                      % result.get("skipped_sctlr", 0))
     else:
-        lines.append("MMU：严格模式（第 16,480 条 SCTLR=0x00C5127F 打开 MMU；段描述符 0x912 = AP=2 + XN=1；"
-                     "模拟器实测由 XN 阻止取指（E53），真机两条都阻止）")
+        lines.append("MMU：严格模式（第 16,480 条 SCTLR=0x00C5127F 打开 MMU；%s）" % describe_l1_low())
+        lines.append("  0x3C 取指失败只由 XN=1 挡住（client dom8；唯一阻塞是 XN=1）；AP=2 是用户只读/特权读写、不挡取指；"
+                     "真机同样因 XN=1 fault（E54 更正 E37–E39/E53；边界 15 作废）")
     lines.append("16 KiB 拷贝校验：%s" % ("整段字节相等" if result["copy_equal"] else "**不相等**"))
     return lines

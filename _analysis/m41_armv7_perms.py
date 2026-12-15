@@ -2,8 +2,8 @@
 """m41: ARMv7 short-descriptor 权限语义 —— AP / XN / domain / 模式 的实测矩阵。
 
 【为什么做这个探针】
-E53 的矩阵只测了 AP=2、AP=3，于是把 0x912（bits[11:10]=2）当成「AP=2（仅特权）」，
-并推出「模拟器只看 XN」「真机 AP=2 也挡 User 取指」「清 XN 顺带放松 AP」。这些都不对：
+E53 的矩阵只测了 AP=2、AP=3，于是把 0x912（bits[11:10]=2）误读成「AP=2（仅特权）」（旧说法，本报告更正），
+并推出「模拟器只看 XN」「真机 AP=2 也挡 User 取指」「清 XN 顺带放松 AP」（旧说法，均作废）。这些都不对：
 ARMv7 short-descriptor 的 AP 编码（Linux arch/arm/include/asm/pgtable-2level-hwdef.h）：
   PMD_SECT_XN = 1<<4 ; PMD_SECT_AP_WRITE = 1<<10 ; PMD_SECT_AP_READ = 1<<11 ; PMD_SECT_APX = 1<<15
   AP[1:0] (bits[11:10])：1=UNO_SRW（特权 RW / 用户无） 2=URO_SRW（特权 RW / 用户只读） 3=URW_SRW（全权）
