@@ -72,8 +72,8 @@
 
 1. ~~**E55-5 代码掩码**~~ → ✅ **2026-12-16 02:xx 已修**（见 §6）：pabt → 0x20000197；SVC → 只置 I；exc 按 EXC 表掩码；测试 +4。
 2. ~~**E55-6 intno 注释/EXC_TABLE**~~ → ✅ **2026-12-16 02:xx 已修**（见 §6）：注释改 EXCP 实表；EXC_TABLE 5=irq/6=fiq/7=bkpt。
-3. SPSR_abt 写入值无实测回读（代码核对 + QEMU 对照）。
-4. 旧 SCTLR 值（0x00C50078）为算术反推；SCTLR bit9(R) 的 v7 行为/是否存住未验。
+3. ~~SPSR_abt 写入值无实测回读~~ → ✅ **2026-12-16 02:2x m43 回读 0x20000010**（0x3764 handler 入口）；见 §6 末 + `_analysis/m43_readback_report.md`。
+4. ~~旧 SCTLR 值（0x00C50078）为算术反推~~ → ✅ **2026-12-16 02:2x m43 实测回读 0x00C50078**（0x020B4D2C r1）；**SCTLR bit9(R) 是否存住仍未验**（C1_C0_2 回读恒 0，不可作证）。
 5. ARM ARM DDI0406C 原文未全取到（web_search 401 / 超时）；规范依据以 QEMU v8.2.0 + Linux v6.6 + Unicorn 2.1.4 为准。
 6. 未在真机验证；B1-10 为规范推导。未复跑 m33/m34/m24 大实验（只重读已存 result JSON + 静态反汇编；新跑 60k trace 1.4 s + <1 s Unicorn 微实验）。
 7. `m27c` 列出的其它 TTBR 写点未逐条反汇编（不在第二核路径）。
@@ -101,3 +101,4 @@
 - 测试：`tests/test_exception_entry.py` **+4**（→ **485** 收集）；`test_host_core2boot.py` 加断言（fatal `entry_cpsr==0x20000197` / assists 文本；SVC 公式 + F 保留）。
 - 实测回执：`run_demo --core2-fatal` 输出 `CPSR=0x20000197 abort 模式（A=1,I=1,F 保留）、SPSR=0x20000010、LR=0x40、PC=0x0C`；exit 0；fatal 仍 42 UART 写 / 2,227 条 / 0x376C。`pytest tests/test_exception_entry.py tests/test_host_core2boot.py` → **25 passed in 23.94s**。
 - 旧数字更正：`m31_report` §3 与 v16 §10.3 的 0x200000D7 均加【E56 更正】；保真度清单 §5 的 E55 行改「已修」。
+- **m43 回读确认（2026-12-16 02:2x）**：`_analysis/m43_readback_probe.py` → 旧 SCTLR 实测 **0x00C50078**（§4-4 反推确认）；pabt handler 入口（0x3764）**SPSR=0x20000010、CPSR=0x20000197、LR=0x40**（§4-3 已回读；E56 掩码在 handler 生效）。见 `_analysis/m43_readback_report.md`。
