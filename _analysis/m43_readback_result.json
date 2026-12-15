@@ -1,0 +1,29 @@
+{
+ "hits": {
+  "old_r1": [
+   12910712
+  ],
+  "new_r1": [
+   12915327
+  ],
+  "after_c1": 0,
+  "handler": [
+   {
+    "cpsr": 536871319,
+    "spsr": 536870928,
+    "lr": 64,
+    "pc": 14180
+   }
+  ]
+ },
+ "fatal": {
+  "kind": "prefetch_abort",
+  "pc": 60,
+  "from_pc": 16839592,
+  "mode": 16,
+  "firmware_says": "C Core Prefech Abort before PC-00000040!\r\n",
+  "firmware_string": "C Core Prefech Abort before PC-%08X!\\n",
+  "note": "固件原文如此（Prefech 是它自己的拼写）；打印值是 LR=pabt+4=00000040。E46 旧说法（Fatal Error / 文案错位一格）已被 E48 执行证据更正。"
+ },
+ "fatal_exec_entry_cpsr": 536871319
+}

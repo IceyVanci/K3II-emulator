@@ -49,9 +49,10 @@ print("== 4. 第二核致命处理器真的被执行（E48）==")
 rc, out = run(["run_demo.py", "--core2-fatal"])
 has_exec = ("【E48 实测】" in out
             and "C Core Prefech Abort before PC-00000040!" in out
-            and "0x0000376C" in out)
+            and "0x0000376C" in out
+            and "CPSR=0x20000197" in out)   # E56：pabt 入口掩码 A|I（F 保留；旧 0x200000D7）
 step("--core2-fatal exit 0", rc == 0)
-step("输出含 E48 实测块 + 固件真实输出 + 停在 0x376C", has_exec)
+step("输出含 E48 实测块 + 固件真实输出 + 停在 0x376C + E56 掩码 0x20000197", has_exec)
 
 print("== 5. 第二核诊断模式：不该出现 fatal ==")
 rc, out = run(["run_demo.py", "--core2-diag"])
