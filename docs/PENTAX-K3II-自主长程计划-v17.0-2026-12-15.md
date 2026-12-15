@@ -169,13 +169,16 @@ P0 第二核卡点（零初始化栈区 + MMU/XN/AP/domain 已判）；116 个�
 | 5 | 异常投递：CPSR→abort 0x17、SPSR=旧 CPSR、LR=pc+4、PC=0x0C、向量 0x0C→0x3764 | E48 代码 | 对照向量表内容与 ARM 异常模型 |
 | 6 | SVC 向量路径：`svc_entry="lr_pc"` 给 LR=pc（已越过 SVC）、SPSR、SVC 模式；0x08→0x377C；`movs pc,lr` 返回 | E52 | 对照 ARM SVC 语义与固件向量入口；明确「直投 vs 向量」偏差 |
 | 7 | cache 维护等待循环 0x381C/0x3834：跳过 + 置 Z=1 等价于"已完成" | E52 | 读出循环原文与被轮询寄存器，说明「分派语义等价、时序不等价」（边界 14） |
-| 8 | User 模式进入：`0x020B5158 subs pc,lr,#4` 使 CPSR=0x20000010 | E39/E53 | 核对 `subs pc,lr,#4`（S 位 → 拷 SPSR）；CPSR 位解码 |
-| 9 | 0x3C/0x40 路径：thunk 0x0100F3A8 → `b 0x3C` → `b 0x40` → 代码 SRAM | E41/E48 | 核对跳转链；0x40 为何在故障+4（LR 语义） |
+| 8 | User 模式进入：`0x020B5158 subs pc,lr,#4` 从 SPSR=0x10 恢复 CPSR → User/ARM（**E55 更正**：直接结果 0x00000010；第 59334 条起 C=1 才是 0x20000010；418,334 时一致） | E39/E53 | 核对 `subs pc,lr,#4`（S 位 → 拷 SPSR）；CPSR 位解码 |
+| 9 | 0x3C/0x40 路径：thunk 0x0100F3A8 → `b 0x3C` → `push` → 0x40 处顺序的 `bl 0x0100F564` → …（**E55 更正**：不是 `b 0x40`） | E41/E48 | 核对跳转链；0x40 为何在故障+4（LR 语义） |
 | 10 | 真机 MMU 开后向量区 XN=1 ⇒ 任何异常双重故障锁死 | E48 §10.5 / 边界 10 | 结合 E54：低 1MB 是 client dom8 + XN=1；成立 |
 | 11 | 固件 pabt 处理器「打印 + b .」不会恢复 | E46/E47/E48 | 已实测；保留；核对 `b .` 与打印链 |
 | 12 | Unicorn `intno` 是 ARM 异常向量号（1=undef,2=svc,3=pabt,4=dabt,6=irq,7=fiq） | `secondcore.py` 注释 | 对 Unicorn/ARM 语义与实测（m3_a1_calib 等）复核；写清单 |
 | 13 | A9 侧 SVC 号段 4..0x1B（0..3 致命转储）；C-Core 号段 0..5 / 6..0x10 | m24/m23 | 已有；抽查结论出处即可 |
 | 14 | 宿主辅助清单：E48 清 XN + UART ready；E52 清 XN + c7 完成；`--core2-diag` 跳过 SCTLR；SVC 直投 | 各报告 | 集中进保真度清单；逐条标「改了什么 / 等价于什么 / 真机是否允许」 |
+
+> **【E55 更正 · 2026-12-15 23:5x 补课】** 本表 8/9 两条已按 `_analysis/m42_semantics_audit.md` 更正（另有：0x0C 处是 `ldr pc,[pc,#0x18]` → 字面量 0x2C = 0x3764，不是「0x0C 处的字是 0x3764」）；并补注「ARMv7-A 无 double-fault 异常，边界 10 实为 pabt 向量取指自循环」。
+> 另：`m25_core1_report` §7.1 向量表整表错位（已加【E55 更正】块）；异常入口 CPSR 掩码的 A/F 位、`intno` 注释/EXC_TABLE 映射 记为遗留（低危，未改代码）。证据见 `_analysis/m42_*`。
 
 **B2. 交付**：`_analysis/m42_semantics_audit.md`（逐条 verdict + 依据；新错误 → 立即修并记 E55+）；`docs/PENTAX-K3II-保真度清单-2026-12-15.md`（宿主辅助 / 模拟器偏离 / 未建模 / 负结论 / 更正，一张表，给每条编号与出处）。
 

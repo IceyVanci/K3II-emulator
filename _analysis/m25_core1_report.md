@@ -159,6 +159,10 @@
 
 ### 7.1 init#00 装进低端 ITCM 的异常向量（`m28a_low_vectors.py`）
 
+> **【E55 更正 · 2026-12-15 23:5x】** 本表 5 行**整表错位**（且漏 0x04 undef / 0x1C FIQ / 0x00 reset）。实测向量表（`p0_image.bin` 0x020D541C 源 + `m31b_result.json` dump + m42 Part A/C 重读）：
+> 0x00→0x02000000(reset)；0x04→0x3758(undef)；0x08→0x377C(svc)；0x0C→0x3764(pabt)；0x10→0x3770(dabt)；0x18→0x3640(IRQ)；0x1C→0x3754(FIQ)；0x14 保留。
+> 原表把 reset/undef/svc/pabt/dabt/irq 整行错配；以本块为准（v16 §10.4 的 undef→0x3758 / pabt→0x3764 / dabt→0x3770 是对的）。原文保留。
+
 | 向量（init#00 写入 `0x0..0x18`） | 目标 | 反汇编 |
 |---|---|---|
 | `0x00` reset | `0x3758` | `mov r0, lr ; bl 0x0100F7F4 ; b .` |
