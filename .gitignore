@@ -35,3 +35,8 @@ _analysis/crashhunt/dumps/
 _analysis/crashhunt/*.txt
 _analysis/crashhunt/*.dmp
 *.dmp
+# ---- 稳定性 soak（2026-12-15）：自测产物与原始日志本地保留，总账 JSON 入库 ----
+_analysis/soak/smoke/
+_analysis/soak/smoke_timeout/
+_analysis/soak/run_*.log
+_analysis/soak/_probe_logs.py

@@ -21,7 +21,7 @@ from k3ii.ui.glyph_atlas import (CH_MAX, CH_MIN, PRINTABLE, UI_COLOURS, GlyphAtl
                                  PROBE_BYTES, RENDERER_ENTRY, atlas_keys, default_path,
                                  diff_fingerprint,
                                  image_digest, make_fingerprint,
-                                 renderer_digest_from_memory)
+                                 renderer_digest, renderer_digest_from_memory)
 from k3ii.ui.glyph_cache import BPP, CELL_H, CELL_W, PALETTE_NAMES, GlyphCache, col_x
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -361,6 +361,27 @@ def test_firmware_atlas_cells_equal_row_crops_and_page_is_identical(machine, tmp
     cache.blit_text(via_atlas, 0, 0, text, fg, bg, stride=STRIDE)
     assert bytes(via_atlas) == row, "图集拼出来的一行必须与固件画的同一行逐字节相同"
 
+# ---- 7) G3：图集入库（2026-12-15）----------------------------------------
+def test_committed_atlas_is_in_repo_and_loads():
+    "G3：图集已入库（_analysis/atlas/glyphs.bin，41,824 B / 721 条），干净克隆也走 7.3 ms 路径；读回须通过校验。"
+    p = default_path()
+    assert p.exists(), "图集应已入库：%s" % p
+    assert p.stat().st_size == 41824, "入库图集大小应为 41,824 B，实际 %d" % p.stat().st_size
+    res = GlyphAtlas.load(p)
+    assert res.ok, "入库图集应可读回并通过校验：%r" % (res.reason,)
+    assert len(res.atlas) == 721
+
+
+@needs_machine
+def test_committed_atlas_fingerprint_matches_real_image(machine):
+    "G3：入库图集的指纹必须与真实镜像 + 渲染器一致（否则干净克隆会 fail-closed 回退）。"
+    expect = make_fingerprint(image_sha16=image_digest(IMAGE.read_bytes()),
+                              renderer_digest=renderer_digest(machine))
+    res = GlyphAtlas.load(default_path(), expect=expect)
+    assert res.ok, "入库图集指纹与真实镜像/渲染器不符：%r %r" % (res.reason, res.detail)
+    assert len(res.atlas) == 721
+
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))
+

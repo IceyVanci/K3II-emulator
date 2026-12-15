@@ -112,7 +112,7 @@ P0 第二核卡点（零初始化栈区 + MMU/XN/AP/domain 已判）；116 个�
 |---|---|---|---|
 | **G1** | **E54 全量落地** | ① `core2boot` 增加 `decode_section()/decode_dacr()`（或等价）并接进 `--core2` 报告；`run_demo --core2/--core2-fatal/--core2-svc-fw` 文案为更正版；② 面向当前读者的文档直接改；历史文档加【E54 更正】块；③ `_analysis/m41_doc_audit.py` grep 审计：错误表述 0 处「未解释命中」；④ 新增 ≥6 测试；⑤ `verify_evening` 增加 E54 步并全 OK；⑥ 全量门禁绿 | 无（确定性更正）。若个别历史文档来不及改 → 必须列为遗留，不许漏 |
 | **G2** | **稳定性实证** | ① `_analysis/soak/soak_pytest.py`：新代码全量 pytest **N≥8（目标 10）次**，记录 exit 码/耗时/测试数/是否崩溃；② 报告 `_analysis/soak/REPORT-2026-12-15.md`：新旧口径（旧 2/24 vs 新 17+ 次 + 本轮 N 次）、崩溃时原始输出与处理、为何套件难复现、下一步需要什么（pageheap/procdump/逐文件二分）；③ 退出路径审计表：所有 `EmulatorSession`/`Uc` 使用点（`run_ui.py`、`app.py`、`_dump_canvas.py`、tests、`_analysis` 脚本）是否 close+join 或有 `os._exit` 兜底；残余风险修掉或写进清单 | 0 崩 → 统计结论 + 边界 11 更新（"新代码 X 次 0 崩；套件侧触发链仍未定位"）；有崩 → 保留现场，能修则修，不能修则给 dump/栈 + 复现命令 |
-| **G3** | **图集入库 + 干净克隆即用** | ① `.gitignore` 放行 `_analysis/atlas/glyphs.bin` 并提交（41,824 B）；② 干净检出（`git archive` 到临时目录 + 放入 `p0_image.bin`）运行 `run_ui.py --selfcheck` 显示 `字形图集：ok=721 primed=721`；③ 缺失/指纹不符回退测试仍绿；④ 首访/端到端复测 n≥3 并写区间；⑤ README/atlas 报告/入口同步；⑥ `atlas_build.py` 重建确定性保持（m39） | 入库引发任何测试/指纹问题 → 回退入库，写原因，保持现状 |
+| **G3** | **图集入库 + 干净克隆即用** | ① `.gitignore` 放行 `_analysis/atlas/glyphs.bin` 并提交（41,824 B）；② 干净检出（`git archive` 到临时目录 + 放入 `p0_image.bin`）运行 `run_ui.py --selfcheck` 显示 `字形图集：ok=True reason=ok entries=721 primed=721`；③ 缺失/指纹不符回退测试仍绿；④ 首访/端到端复测 n≥3 并写区间；⑤ README/atlas 报告/入口同步；⑥ `atlas_build.py` 重建确定性保持（m39） | 入库引发任何测试/指纹问题 → 回退入库，写原因，保持现状 |
 | **G4** | **真机语义审计 + 保真度清单** | ① `_analysis/m42_semantics_audit.md`：≥12 条「真机/ARM 语义」声明逐条给 verdict（已实测 / 与规范一致（引 Linux hwdef / QEMU 行）/ 推断 / 未验证）+ 出处；② 新发现的错当场修正（E55+）或列入遗留；③ `docs/PENTAX-K3II-保真度清单-2026-12-15.md`：所有宿主辅助、模拟器偏离、未建模时序、负结论、更正（含边界 1–14 重述、边界 15 作废）集中一张表 | 证据不足的条目 → 标【推断】/【未验证】，不许含糊 |
 | **G5** | **工程与收口** | ① 测试 **468 → ≥480**（G1 ≥+6；G2/G3/G4 各 +2 左右；实测不足如实写）；② `verify_evening` 9–10 段全 OK；③ `check_all --fast` 四绿；全量 pytest exit 0；`run_demo` 关键模式 exit 0；`run_ui --selfcheck` exit 0；`consistency_check` 一致；④ 文档：`当前入口-2026-12-15`、`收口 v17.0`、`自主推进-2026-12-15`、README 指针；⑤ 工作树干净；每小时 ≥1 提交（`Get-Date` 现算时刻） | 测试数不达标不许谎报；时间不够时保门禁与收口，砍低优项并写清 |
 
@@ -198,7 +198,7 @@ P0 第二核卡点（零初始化栈区 + MMU/XN/AP/domain 已判）；116 个�
 ### D. 图集入库 + 干净克隆 + 性能复测（05:30–07:00）
 
 - **D1**：`.gitignore` 增加 `!_analysis/atlas/glyphs.bin`（放在 `*.bin` 之后）；`git add` 并提交 `glyphs.bin`（41,824 B）；确认 `git ls-files _analysis/atlas` 含它；
-- **D2**：干净检出验证：`git archive HEAD` 到临时目录（或 `git worktree`/`git clone` 本仓库到 temp）→ 复制 `_analysis/p0_image.bin`（它仍不入库；`run_ui` 需要）→ 运行 `run_ui.py --selfcheck`，断言「字形图集：ok=721 primed=721」；再测一次删掉 glyphs.bin 的回退（`ok=False` 或 fallback 原因）仍成立；
+- **D2**：干净检出验证：`git archive HEAD` 到临时目录（或 `git worktree`/`git clone` 本仓库到 temp）→ 复制 `_analysis/p0_image.bin`（它仍不入库；`run_ui` 需要）→ 运行 `run_ui.py --selfcheck`，断言「字形图集：ok=True reason=ok entries=721 primed=721」；再测一次删掉 glyphs.bin 的回退（`ok=False` 或 fallback 原因）仍成立；
 - **D3**：`atlas_build.py` 重建 → 与入库文件逐字节相同（m39 已验证确定性，复跑一次）；重建 28 s 口径保留；
 - **D4**：性能复测：`_analysis/atlas/atlas_bench.py --samples 3`（A/B 交替）；端到端含建机器（`--e2e-samples` 可调）→ 与 1602.5→7.3 ms / 3069→1402 ms 对照，写区间与样本数；
 - **D5**：文档：README「图集不进库」改「图集入库（41,824 B，指纹 fail-closed；重建命令…）」；atlas 报告加 2026-12-15 追记；入口写清；测试若假设「图集不在库」需调整（新增测试：`glyphs.bin` 在 `git ls-files` 中 / 干净检出可用）。
@@ -220,7 +220,7 @@ P0 第二核卡点（零初始化栈区 + MMU/XN/AP/domain 已判）；116 个�
 | **M35** | 02:50–03:50 | E54 全量落地（A1–A4） | grep 审计 0 未解释；decode/输出/文档/测试；check_all + 全量 + verify 绿；提交 |
 | **M36** | 03:50–05:20 | 真机语义审计 + 保真度清单（B；R1 并行） | m42 报告 ≥12 条；清单 v1；新错误修正/入账 |
 | **M37** | 03:50–06:00（后台） | 稳定性 soak 10 次 + 退出路径审计（C；R2） | 10 次 exit 记录；REPORT；审计表；边界 11 更新 |
-| **M38** | 03:00–05:00（并行） | 图集入库 + 干净克隆 + 性能复测（D；root 先入库，R3 验证） | glyphs.bin 入库；干净检出 ok=721；回退仍绿；n≥3 复测；文档 |
+| **M38** | 03:00–05:00（并行） | 图集入库 + 干净克隆 + 性能复测（D；root 已入库 2f7f3ac，R3 验证完成） | glyphs.bin 入库；干净检出 entries=721 primed=721；回退仍绿；n≥3 复测；文档 |
 | **M39** | 05:20–06:50 | 测试 ≥480、verify 扩展、入口/收口草案、README（E1–E3） | 测试达标或如实写；verify 全 OK；文档过 consistency |
 | **M40** | 06:50–07:10 | 第 4 次整点（06:50）+ 收口终值定稿 | 收口 v17.0 数字填死 |
 | **M41** | 07:10–07:30 | 收尾门禁 + 最终提交 + 汇报（E4–E5） | 七项门禁全绿；树干净；07:30 前完成 |
@@ -255,7 +255,7 @@ $PY = 'C:\Users\16454\AppData\Local\Programs\Python\Python313\python.exe'
 # 临时目录；git archive 不含 _analysis/p0_image.bin（*.bin 忽略），需手动复制
 git archive --format=zip -o "$env:TEMP\k3ii_head.zip" HEAD
 # 解压到 $env:TEMP\k3ii_clean；复制 _analysis/p0_image.bin 与 _checkpoints（若测 bringup）
-& $PY run_ui.py --selfcheck    # 期望「字形图集：ok=721 primed=721」
+& $PY run_ui.py --selfcheck    # 期望「字形图集：ok=True reason=ok entries=721 primed=721」
 ```
 
 ### 7.4 探针/证据纪律
