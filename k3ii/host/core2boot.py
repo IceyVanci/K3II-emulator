@@ -188,7 +188,7 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
     UART_READY = 0x3008005D       # USIO 通道 2 状态；bit2=TX ready
     fx = {"on": bool(fatal_exec), "done": False, "delivered": False,
           "text": "", "uart": [], "loop_pc": None, "post_ins": 0,
-          "assists": [], "fault": None, "visits": 0}
+          "assists": [], "fault": None, "visits": 0, "entry_cpsr": None}
     # 【E52】svc_mode="firmware"：让 SVC 走固件自己的向量（0x08 -> 0x377C），
     # 并补两条运行期语义（清页表 XN 位 / 补 CP15 c7 的"维护已完成"）。
     SVC_VECTOR = 0x00000008
@@ -198,7 +198,7 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
     Z_BIT = 0x40000000
     sv = {"on": svc_mode == "firmware", "redirected": 0, "handler_hits": 0,
           "dispatch_hits": 0, "waits": collections.Counter(), "xn_cleared": False,
-          "copy_equal": None}
+          "copy_equal": None, "entry_cpsr": None, "entry_spsr": None}
 
     def on_code(u, address, size, user):
         st["n"] += 1
@@ -272,7 +272,11 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
         e1 = e0 & ~0x10                       # 辅助 1：清 XN（运行期内存，不动镜像）
         u.mem_write(0x40000000, e1.to_bytes(4, "little"))
         u.mem_write(UART_READY, b"\x04")      # 辅助 2：补 TX-ready
-        u.reg_write(UC_ARM_REG_CPSR, (cpsr & ~0x1F) | 0x17 | 0xC0)
+        # E55-5 更正（2026-12-16）：pabt 入口掩码按 QEMU v8.2.0 helper.c:10850–10858 是 CPSR_A|CPSR_I（0x180），
+        # F 保留旧值（不是旧写的 |0xC0 = I+F）。旧 CPSR=0x20000010 → 新 CPSR=0x20000197。
+        new_cpsr = (cpsr & ~0x1F) | 0x17 | 0x180
+        u.reg_write(UC_ARM_REG_CPSR, new_cpsr)
+        fx["entry_cpsr"] = new_cpsr
         try:
             u.reg_write(UC_ARM_REG_SPSR, cpsr)
         except Exception:
@@ -284,8 +288,8 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
         fx["assists"] = [
             "L1[0] 0x%08X -> 0x%08X（清 XN 位；只改运行期内存；E54：只改 XN、AP 仍为 2，不涉及 AP）" % (e0, e1),
             "USIO 0x%08X <- 0x04（补 TX-ready；芯片未建模）" % UART_READY,
-            "投递：CPSR=0x%08X abort 模式、SPSR=0x%08X、LR=0x%08X、PC=0x0C"
-            % ((cpsr & ~0x1F) | 0x17 | 0xC0, cpsr, (pc + 4) & 0xFFFFFFFF),
+            "投递：CPSR=0x%08X abort 模式（A=1,I=1,F 保留）、SPSR=0x%08X、LR=0x%08X、PC=0x0C"
+            % (new_cpsr, cpsr, (pc + 4) & 0xFFFFFFFF),
         ]
 
     if fx["on"]:
@@ -300,6 +304,9 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
             "把 SVC 改投到固件自己的向量入口（engine 的 lr_pc 分支已写好 CPSR/SPSR/LR）。"
             if intno != 2:
                 return
+            if sv.get("entry_cpsr") is None:
+                sv["entry_cpsr"] = u.reg_read(UC_ARM_REG_CPSR) & 0xFFFFFFFF
+                sv["entry_spsr"] = u.reg_read(UC_ARM_REG_SPSR) & 0xFFFFFFFF
             u.reg_write(UC_ARM_REG_PC, SVC_VECTOR)
             sv["redirected"] += 1
 
@@ -358,6 +365,7 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
             "loop_pc": fx["loop_pc"],
             "post_ins": fx["post_ins"],
             "assists": fx["assists"],
+            "entry_cpsr": fx.get("entry_cpsr"),
             "entry": "0x0C -> 0x3764 -> bl 0x0100F7F8 -> 0x020B5278（格式串）-> b 0x376C",
         }
     sv_res = None
@@ -368,6 +376,8 @@ def boot(host_cpu, max_ins=600_000, chunk=100_000, deliver_iter=2, mmu="strict",
             "dispatch_hits": sv["dispatch_hits"],
             "waits": {("0x%04X" % k): v for k, v in sv["waits"].items()},
             "xn_cleared": sv["xn_cleared"],
+            "entry_cpsr": sv.get("entry_cpsr"),
+            "entry_spsr": sv.get("entry_spsr"),
             "assists": [
                 "L1[0] 的 XN 位：运行期清掉（镜像零改动；E54：只改 XN、AP 仍为 2，不涉及 AP）",
                 "CP15 c7 维护：0x381C / 0x3834 的等待循环按「已完成」处理（真实耗时未建模）",

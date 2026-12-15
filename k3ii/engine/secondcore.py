@@ -56,16 +56,34 @@ SVC_DISPATCH = 0x020B4EC4   # SVC 0..5 的分派器
 SVC_VECTOR = 0x00000008     # C-Core 自己的 SVC 向量（它启动早期写入 0xE59FF018 = ldr pc,[pc,#0x18]）
 # A9 分派器 0x020B4EC4 使用的分发表（实测自镜像 0x020B4EDC）：SVC 0..5 的处理器
 SVC_TABLE = (0x020B4FC0, 0x020B4F78, 0x020B516C, 0x020B4EF4, 0x020B4F04, 0x020B4F14)
-# 按异常类型投递的目标（C-Core 自己写的向量表，实测：0x24->0x3758, 0x2C->0x3764, 0x30->0x3770, 0x34->0x3640）
-# 结构：intno -> (名字, 目标模式, 目标地址, LR 增量)
+# 按异常类型投递的目标（C-Core 自己写的向量表，实测：0x04->0x3758, 0x08->0x377C(svc), 0x0C->0x3764,
+# 0x10->0x3770, 0x18->0x3640, 0x1C->0x3754）。
+# **键是 Unicorn/QEMU 的 exception_index（EXCP_*），不是 ARM 异常向量号**（E55-6 更正，2026-12-16）：
+#   1=EXCP_UDEF, 2=EXCP_SWI, 3=EXCP_PREFETCH_ABORT, 4=EXCP_DATA_ABORT, 5=EXCP_IRQ,
+#   6=EXCP_FIQ, 7=EXCP_BKPT, 13=EXCP_SMC。本环境装了 UC_HOOK_INSN_INVALID：1=UDEF 走 INVALID 钩子、不经 INTR。
+# 结构：exception_index -> (名字, 目标模式, 目标地址, LR 增量, 入口 CPSR 掩码)
 #   LR 增量按实测：SVC 触发时 PC 已越过指令（增量 0）；其余按 ARM 惯例 +4 / +8。
+#   掩码对照 QEMU v8.2.0 helper.c:10831–10893：UDEF/SVC → I(0x80)；PABT/DABT → A|I(0x180)；
+#   IRQ → A|I(0x180)；FIQ → A|I|F(0x1C0)；BKPT 走 PREFETCH_ABORT 路径（QEMU fall-through）。
 EXC_TABLE = {
-    1: ("undef", 0x1B, 0x00003758, 4),
-    2: ("svc", 0x13, SVC_DISPATCH, 0),
-    3: ("pabt", 0x17, 0x00003764, 4),
-    4: ("dabt", 0x17, 0x00003770, 8),
-    6: ("irq", 0x12, 0x00003640, 4),
+    1: ("undef", 0x1B, 0x00003758, 4, 0x80),
+    2: ("svc", 0x13, SVC_DISPATCH, 0, 0x80),
+    3: ("pabt", 0x17, 0x00003764, 4, 0x180),
+    4: ("dabt", 0x17, 0x00003770, 8, 0x180),
+    5: ("irq", 0x12, 0x00003640, 4, 0x180),
+    6: ("fiq", 0x11, 0x00003754, 4, 0x1C0),
+    7: ("bkpt", 0x17, 0x00003764, 4, 0x180),
 }
+
+
+def entry_cpsr(old, mode, mask):
+    """异常入口后的 CPSR：清模式位 → 置目标模式 → OR 入口掩码（其它位含旧 F 原样保留）。
+
+    QEMU v8.2.0 take_aarch32_exception：spsr=cpsr_read; cpsr=(cpsr & ~M) | mode; daif |= mask。
+    E55-5 更正：早先 SVC/exc 入口都写 |0xC0（I+F），把 F 多置 1、A 漏置。
+    SVC → mask 0x80；pabt/dabt → 0x180；IRQ → 0x180；FIQ → 0x1C0；UDEF/BKPT → 0x80 / pabt 路径。
+    """
+    return ((old & ~0x1F) | (mode & 0x1F) | mask) & 0xFFFFFFFF
 ITCM_SVC_TABLE = 0x037AC    # SVC 6..0x10 的跳转表（运行期由 C-Core 自己写在 ITCM）
 ROM = (0x02000000, 0x0300F000)
 DRAM = (0x40000000, 0x40C00000)
@@ -201,18 +219,19 @@ class SecondCore:
                     _mem = None
                 self.first_fault = (pc & 0xFFFFFFFF, getattr(self, "last_pc", None),
                                     self.ins, _mem)
-            # 【2026-12-05 重要更正】unicorn 的 intno 是 **ARM 异常向量号**，不是 SVC 立即数：
-            #   1=Undef  2=SVC  3=PrefetchAbort  4=DataAbort  6=IRQ  7=FIQ
-            # 之前把 0..5 一律当成“SVC 号”投到 SVC 分派器，于是 Prefetch/Undef/DataAbort
-            # 全被当成 SVC 处理 —— 实测 C-Core 有 320 万次 intno=3（PrefetchAbort）被这样吞掉。
+            # 【E55-6 更正 · 2026-12-16】unicorn 的 intno 是 QEMU 的 exception_index（EXCP_*），
+            # **不是 ARM 异常向量号**（早先 12-05 的「ARM 异常向量号」说法有误，当时 6/7 也未验证）：
+            #   1=EXCP_UDEF（本环境走 UC_HOOK_INSN_INVALID，不经 INTR）、2=EXCP_SWI、3=EXCP_PREFETCH_ABORT、
+            #   4=EXCP_DATA_ABORT、5=EXCP_IRQ、6=EXCP_FIQ、7=EXCP_BKPT、13=EXCP_SMC。
+            # 实测：svc=2、bkpt=7、smc=13（m3 校准 + m42 Part C）；当前只用 2（SVC）与 3（pabt）。
             # svc_entry="exc" 按异常类型分别投到 C-Core 自己的向量目标（表在 0x20..0x38，实测）。
             if self.svc_entry == "exc":
                 ent = EXC_TABLE.get(intno)
                 if ent:
-                    _name, mode, tgt, lr_delta = ent
+                    _name, mode, tgt, lr_delta, mask = ent
                     old = u.reg_read(UC_ARM_REG_CPSR)
                     try:
-                        u.reg_write(UC_ARM_REG_CPSR, (old & ~0x1F) | mode | 0xC0)
+                        u.reg_write(UC_ARM_REG_CPSR, entry_cpsr(old, mode, mask))
                         u.reg_write(UC_ARM_REG_SPSR, old)
                     except Exception:
                         pass
@@ -220,9 +239,9 @@ class SecondCore:
                     u.reg_write(UC_ARM_REG_PC, tgt)
                     return True
             target = None
-            # 【2026-12-05 校准结果】在本环境的 unicorn 里，`UC_HOOK_INTR` 只会为
-            # **SVC** 报 intno=2（实测：svc #0 / #5 都是 2；udf 与「跳到未映射」
-            # 都不走 intno，而是抛 UC_ERR_INSN_INVALID / UC_ERR_FETCH_UNMAPPED）。
+            # 【E55-6 更正】实际路径里只有 SVC 走 intno=2（校准：svc #0 / #5 都是 2）；
+            # udf 与「跳到未映射」走 UC_ERR_INSN_INVALID / UC_ERR_FETCH_UNMAPPED，不走 intno。
+            # 校准实测 bkpt=7、smc=13 也会进 INTR（m42 Part C）——它们**不是** SVC，不要当 SVC 处理。
             # 因此这里**只把 intno==2 当 SVC**；其它值不再投到 SVC 分派器
             # （之前 `0<=intno<=5` 的做法会把别的内部事件当 SVC，实测导致
             #  “分派器 -> 0x3C -> intno=3 -> 分派器” 的自维持死循环）。
@@ -258,7 +277,7 @@ class SecondCore:
                         # 栈页未映射时不强求；保持与 direct 一致
                         pass
                 old = u.reg_read(UC_ARM_REG_CPSR)
-                u.reg_write(UC_ARM_REG_CPSR, (old & ~0x1F) | 0x13 | 0xC0)
+                u.reg_write(UC_ARM_REG_CPSR, entry_cpsr(old, 0x13, 0x80))   # E55-5：SVC 入口只置 I（不动 F）
                 try:
                     u.reg_write(UC_ARM_REG_SPSR, old)
                 except Exception:

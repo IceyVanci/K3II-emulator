@@ -8,6 +8,8 @@
 > Unicorn/模拟器**同时判 AP、XN、domain**（AP=1+XN=0 在 User 下被拒）；真机 XN=0 时 AP=2 允许 User 取指（**唯一阻塞 XN=1**）；
 > 固件 DACR 实为 **0x5555FFFF**（dom0–7 manager / dom8–15 client），不是 `0xFFFFFFFF`；「清 XN 顺带放松 AP / 边界 15」**作废**，
 > 清 XN 是单一 XN 改动、不涉及 AP；边界 10 仍成立。原文保留、各节加更正块；证据见 `_analysis/m41_report.md`、探针 `m41_armv7_perms.py`。
+>
+> **【E56 更正 · 2026-12-16 02:xx】** 本文 §10.3 表「CPSR→0x200000D7（abort）」为旧掩码实测值：E55-5 后 pabt 入口 = `(cpsr & ~0x1F) | 0x17 | 0x180`（A=1、I=1、F 保留）→ 从旧 CPSR 0x20000010 得 **0x20000197**；SPSR=0x20000010、LR=0x40、PC=0x0C 不变。
 
 ---
 
@@ -209,7 +211,7 @@ python _analysis/check_all.py --fast
 | 项 | 值 |
 |---|---|
 | 故障 | `prefetch abort @ 0x3C`（来自 `0x0100F3A8`，CPSR=0x20000010 = User） |
-| 投递 | CPSR→0x200000D7（abort）、SPSR=0x20000010、LR=0x40、PC=**0x0C** |
+| 投递 | CPSR→0x200000D7（abort；**E56 更正**：现为 0x20000197）、SPSR=0x20000010、LR=0x40、PC=**0x0C** |
 | 路径 | `0x0C → 0x3764 → 0x3768 → 0x0100F7F8 → 0x020B5278 → 0x020B527C → 0x02027610 → …` |
 | UART | 42 次半字写 @ `0x30080054`（状态 `0x3008005D` bit2 = TX ready） |
 | **实测输出** | **`C Core Prefech Abort before PC-00000040!`**（+ CRLF） |

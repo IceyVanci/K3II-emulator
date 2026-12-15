@@ -52,8 +52,8 @@
 | **E55-2** | `m25_core1_report` §7.1 向量表整表错位（0x00→0x3758、0x08→0x3764、0x0C→0x3770、0x10→0x3640、0x18→0x3754）→ 实为 0x00→0x02000000；0x04→0x3758；0x08→0x377C；0x0C→0x3764；0x10→0x3770；0x18→0x3640；0x1C→0x3754 | 文档硬错 | ✅ 已在 §7.1 加【E55 更正】块 |
 | **E55-3** | plan B1-8「subs pc,lr,#4 使 CPSR=0x20000010」→ 直接结果 **0x00000010**（SPSR=0x10）；第 59334 条起 C=1 → 0x20000010（418,334 一致） | 文档措辞 | ✅ 已改 plan 行 + E55 注（60k trace 在 Part B） |
 | **E55-4** | plan B1-9「b 0x40」→ 0x40 是 0x3C push 后顺序的 `bl 0x0100F564`；「0x0C 处的字是 0x3764」→ 0x0C 是 `ldr pc,[pc,#0x18]`，0x2C 字面量=0x3764 | 文档措辞 | ✅ 已改 plan 行 + E55 注 |
-| **E55-5** | 异常入口 CPSR 掩码 A/F 位：`core2boot.py:275` 的 pabt 给 `0x200000D7`（F=1,A=0）；QEMU v8.2.0（helper.c:10850-59,10633-49）应为 A=1,I=1,F 保留 → `0x20000197`；`secondcore.py:261` 的 SVC 入口 `|0xC0` 多置 F（应 0x80）；`secondcore.py:215` 同型 | 代码，低危 | ⏳ **未改代码**（soak 在跑；handler 不读 A/F，输出/停机不变）→ 遗留 ① |
-| **E55-6** | `intno` 注释/`EXC_TABLE`：写「ARM 异常向量号 1=undef,2=svc,3=pabt,4=dabt,6=irq,7=fiq」；实为 Unicorn/QEMU `exception_index`（EXCP）：2=SVC、3=pabt、5=IRQ、6=FIQ、7=BKPT、13=SMC（实测）；1=UDEF 走 INSN_INVALID 不入 INTR；`EXC_TABLE` 的 `6:("irq")` 同错、缺 5 | 代码注释/潜伏表 | ⏳ **未改代码**（当前只用 2/3；`svc_entry="exc"` 才踩）→ 遗留 ② |
+| **E55-5** | 异常入口 CPSR 掩码 A/F 位：`core2boot.py:275` 的 pabt 给 `0x200000D7`（F=1,A=0）；QEMU v8.2.0（helper.c:10850-59,10633-49）应为 A=1,I=1,F 保留 → `0x20000197`；`secondcore.py:261` 的 SVC 入口 `|0xC0` 多置 F（应 0x80）；`secondcore.py:215` 同型 | 代码，低危 | ✅ **2026-12-16 02:xx 已修**（`entry_cpsr()`；pabt → 0x20000197）— 见 §6 |
+| **E55-6** | `intno` 注释/`EXC_TABLE`：写「ARM 异常向量号 1=undef,2=svc,3=pabt,4=dabt,6=irq,7=fiq」；实为 Unicorn/QEMU `exception_index`（EXCP）：2=SVC、3=pabt、5=IRQ、6=FIQ、7=BKPT、13=SMC（实测）；1=UDEF 走 INSN_INVALID 不入 INTR；`EXC_TABLE` 的 `6:("irq")` 同错、缺 5 | 代码注释/潜伏表 | ✅ **2026-12-16 02:xx 已修**（EXCP 键：5=irq / 6=fiq / 7=bkpt）— 见 §6 |
 
 **非 E55 的措辞**：边界 10 的「双重故障」是俗称——ARMv7-A 无该异常，实为 pabt 向量取指 permission fault → pabt 自循环（只能 reset）；v16 §10.5「打印 + b . 只在 MMU 关成立」宜限定「固件原样页表（未清 XN）下」（E48 清 XN 后 MMU 仍开、handler 确实执行）。
 
@@ -70,8 +70,8 @@
 
 ## 4. 未验证 / 遗留
 
-1. **E55-5 代码掩码**（见 §2）：要改 core2boot.py:275（pabt CPSR → `(cpsr&~0x1F)|0x17|0x180`）、secondcore.py:261（SVC → `|0x80`）、:215（exc 同型）；并同步 m31i 期望值/测试/清单 F1。未改（soak 期间不改代码）。
-2. **E55-6 intno 注释/EXC_TABLE**：`secondcore.py:204–205` 注释改 EXCP 实表；`EXC_TABLE` 6→FIQ 标签、补 5=IRQ、7 应为 BKPT。未改（当前 2/3 路径不受影响）。
+1. ~~**E55-5 代码掩码**~~ → ✅ **2026-12-16 02:xx 已修**（见 §6）：pabt → 0x20000197；SVC → 只置 I；exc 按 EXC 表掩码；测试 +4。
+2. ~~**E55-6 intno 注释/EXC_TABLE**~~ → ✅ **2026-12-16 02:xx 已修**（见 §6）：注释改 EXCP 实表；EXC_TABLE 5=irq/6=fiq/7=bkpt。
 3. SPSR_abt 写入值无实测回读（代码核对 + QEMU 对照）。
 4. 旧 SCTLR 值（0x00C50078）为算术反推；SCTLR bit9(R) 的 v7 行为/是否存住未验。
 5. ARM ARM DDI0406C 原文未全取到（web_search 401 / 超时）；规范依据以 QEMU v8.2.0 + Linux v6.6 + Unicorn 2.1.4 为准。
@@ -85,3 +85,19 @@
 - 4 份 part 文件（`_analysis/m42_part_{a,b,c,d}_*.md`）各自含复现命令与外部规范 URL。
 - 重数 E55-1：`& $PY _analysis/m42_e55_wrapper_recount.py` → W0 36 / W1 47 / W2 34 / W3 36 / TOTAL 153。
 - 证据回执：`m31b_result.json`（vector_table）、`m31i_result.json`（fault pc=60/cpsr=0x20000010/LR=0x40/final_pc=0x376C/uart 42）、`m31d_result.json`、`m34_result.json`、`m41_report.md`。
+
+---
+
+## 6. 补记（2026-12-16 02:xx）：E55-5 / E55-6 已落地（E56）
+
+> 触发：2026-12-16 01:58 goal round 重新 armed → 02:00 起续场；首项就是把 §4 的两条代码级遗留修掉。
+
+- `k3ii/engine/secondcore.py`：
+  - 新增 `entry_cpsr(old, mode, mask)`：`(old & ~0x1F) | (mode & 0x1F) | mask`（其它位含旧 F 原样保留）；
+  - `EXC_TABLE` 改 5 元组 + **EXCP 键**：1 undef(0x80)、2 svc(0x80)、3 pabt(0x180)、4 dabt(0x180)、5 **irq** 0x3640(0x180)、6 **fiq** 0x3754(0x1C0)、7 **bkpt** → pabt 0x3764(0x180)（QEMU v8.2.0 helper.c:10831–10893 对照）；
+  - `exc` 分支用表内掩码（旧 `|0xC0`）；SVC 分支 `entry_cpsr(old, 0x13, 0x80)`（旧 `|0xC0`）；
+  - 204–205 注释改为 QEMU `exception_index` 实表（1=UDEF 走 INSN_INVALID、2=SWI、3=PREFETCH_ABORT、4=DATA_ABORT、5=IRQ、6=FIQ、7=BKPT、13=SMC）。
+- `k3ii/host/core2boot.py`：pabt 入口 `new_cpsr = (cpsr & ~0x1F) | 0x17 | 0x180` → 从旧 0x20000010 得 **0x20000197**；assists 文案 `CPSR=0x20000197 abort 模式（A=1,I=1,F 保留）`；`fatal_exec["entry_cpsr"]` 新字段；`svc_firmware["entry_cpsr"/"entry_spsr"]` 新字段（首个 SVC 实测 old=0x600000DF → new=0x600000D3，F 保留）。
+- 测试：`tests/test_exception_entry.py` **+4**（→ **485** 收集）；`test_host_core2boot.py` 加断言（fatal `entry_cpsr==0x20000197` / assists 文本；SVC 公式 + F 保留）。
+- 实测回执：`run_demo --core2-fatal` 输出 `CPSR=0x20000197 abort 模式（A=1,I=1,F 保留）、SPSR=0x20000010、LR=0x40、PC=0x0C`；exit 0；fatal 仍 42 UART 写 / 2,227 条 / 0x376C。`pytest tests/test_exception_entry.py tests/test_host_core2boot.py` → **25 passed in 23.94s**。
+- 旧数字更正：`m31_report` §3 与 v16 §10.3 的 0x200000D7 均加【E56 更正】；保真度清单 §5 的 E55 行改「已修」。

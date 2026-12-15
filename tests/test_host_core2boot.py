@@ -139,6 +139,9 @@ def test_fatal_exec_runs_the_firmware_handler():
     assert len(fe["assists"]) == 3
     assert any("XN" in a for a in fe["assists"]), fe["assists"]
     assert any("TX-ready" in a for a in fe["assists"]), fe["assists"]
+    # E55-5（2026-12-16）：pabt 入口按 QEMU v8.2.0 = CPSR_A|CPSR_I（0x180），F 保留 → 0x20000197
+    assert fe["entry_cpsr"] == 0x20000197, hex(fe["entry_cpsr"])
+    assert any("CPSR=0x20000197" in a for a in fe["assists"]), fe["assists"]
     assert fe["entry"].startswith("0x0C -> 0x3764"), fe["entry"]
     # 同一份宿主仍然要在默认模式下报告原路径（两种模式互不影响）
     assert res["fatal"] and res["fatal"]["pc"] == 0x3C
@@ -170,6 +173,11 @@ def test_svc_firmware_mode_routes_svc_through_the_firmware_vector():
     assert sum(sv["waits"].values()) >= 1, "至少应遇到一次 cache 维护等待循环"
     assert sv["xn_cleared"] is True
     assert 0x020214FC in res["milestones"], "里程碑应与直投一致（C 启动）"
+    # E55-5（2026-12-16）：SVC 入口只置 I、保留旧 F（旧写 |0xC0 会多置 F）
+    assert sv["entry_cpsr"] == (sv["entry_spsr"] & ~0x1F) | 0x13 | 0x80, (
+        hex(sv["entry_spsr"]), hex(sv["entry_cpsr"]))
+    assert sv["entry_cpsr"] & 0x40 == sv["entry_spsr"] & 0x40
+    assert sv["entry_cpsr"] & 0x100 == sv["entry_spsr"] & 0x100   # SVC 不动 A
     # 【E53 实测；E54 更正】清 XN 后 0x3C 在 User 模式也能取指：AP=2 是「用户只读/特权读写」，
     # 不挡 User 取指（Unicorn 与真机一致；E54 实测 AP=1+XN=0 在 User 下会被拒，所以不是「不按 AP 判」）——
     # 所以本模式在整个 600k 预算内不再出现 pabt，fatal 必须为 None。
