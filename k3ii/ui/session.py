@@ -22,6 +22,7 @@ import queue
 import threading
 import weakref
 import atexit
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 DEFAULT_IMAGE = ROOT / "_analysis" / "p0_image.bin"
@@ -44,6 +45,24 @@ def _stop_live_sessions():
             s.close(timeout=1.0)
         except Exception:
             pass
+
+
+def hard_exit_if_thread_alive(session, _exit=os._exit):
+    """E49 公共兜底（2026-12-16 从 run_ui._close_session 提出；app.close 共用）。
+
+    session.close() 之后若工作线程仍卡在 emu_start 里（thread_alive_after_close=True），
+    就 flush 后直接 os._exit(0) 跳过解释器 finalize（CPython 会 uc_close → 0xC0000005，E49）。
+    返回 True = 已走兜底（调用方不会返回）；False = 线程已停，可正常继续。
+    """
+    if not getattr(session, "thread_alive_after_close", False):
+        return False
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except Exception:
+        pass
+    _exit(0)
+    return True
 
 
 def describe(machine):

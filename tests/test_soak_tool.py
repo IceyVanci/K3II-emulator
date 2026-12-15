@@ -105,9 +105,12 @@ def test_soak_ledger_is_self_consistent():
 def test_exit_path_guards_still_wired():
     run_ui = (ROOT / "run_ui.py").read_text(encoding="utf-8")
     assert "def _close_session(session):" in run_ui
-    assert "thread_alive_after_close" in run_ui
-    assert "os._exit(0)" in run_ui
+    assert "hard_exit_if_thread_alive(session)" in run_ui
     session = (ROOT / "k3ii" / "ui" / "session.py").read_text(encoding="utf-8")
     assert "@atexit.register" in session
     assert "thread_alive_after_close" in session
     assert "_LIVE.add(self)" in session
+    assert "def hard_exit_if_thread_alive" in session
+    assert "os._exit(0)" in session
+    app = (ROOT / "k3ii" / "ui" / "app.py").read_text(encoding="utf-8")
+    assert "hard_exit_if_thread_alive(self.session)" in app

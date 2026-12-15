@@ -191,13 +191,8 @@ def _close_session(session):
     session.close() 现在会让长 run 在分片边界返回；这里再兜一层：线程真没停下来就硬退出。
     """
     session.close()
-    if getattr(session, "thread_alive_after_close", False):
-        try:
-            sys.stdout.flush()
-            sys.stderr.flush()
-        except Exception:
-            pass
-        os._exit(0)
+    from k3ii.ui.session import hard_exit_if_thread_alive
+    hard_exit_if_thread_alive(session)   # E57：与 app.close 共用同一个兜底（E49）
 
 
 def _screenshot(app, path, seconds=6.0):

@@ -580,6 +580,11 @@ class TkApp:
             self.session.close()
         except Exception:
             pass
+        # 【E57 · 2026-12-16 可选加固】app.close() 也走 E49 的兜底（与 run_ui._close_session 同一个函数）：
+        # 线程若仍卡在 emu_start 里（thread_alive_after_close）→ flush + os._exit(0)，跳过 finalize。
+        from .session import hard_exit_if_thread_alive
+        if hard_exit_if_thread_alive(self.session):
+            return
         try:
             self.root.destroy()
         except Exception:

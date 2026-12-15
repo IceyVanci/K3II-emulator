@@ -36,8 +36,7 @@
 2. `app.close()` 本身不 `os._exit`，但现有唯一入口 `run_ui.py` 在 `finally` 里紧接着调 `_close_session`；单独复用 `app` 时还有 atexit 守卫。
 3. 套件侧 2/24 的触发链仍无证据（tests 无活线程 + Uc 组合）；与 crashhunt 结论一致。
 
-## 4. 可选加固（未实施，留给下一轮）
+## 4. 可选加固（**2026-12-16 02:15 已实施 1 项 · E57**）
 
-- 在 `app.close()` 内做与 `_close_session` 相同的判断（`thread_alive_after_close` → `os._exit(0)`），或在 `app` 暴露 `close` 返回值由调用方处理；
-- 给 `Session.close()` 增加可选 `hard_exit=False` 参数，统一 `run_ui` 与 app 的兜底逻辑；
-- 若后续把 `SecondCore` 放进后台线程，沿用 `session` 的停止标志 + 分片 + join 模式。
+- ✅ **已实施**：`hard_exit_if_thread_alive(session)`（`k3ii/ui/session.py`，从 `run_ui._close_session` 提出）——`thread_alive_after_close` → flush + `os._exit(0)`；`run_ui._close_session` 与 **`TkApp.close()`** 共用（窗口关闭 `WM_DELETE_WINDOW` 也走 close）。`tests/test_exit_hardening.py` 5 条（→ 490 收集）：线程停 → False；线程活 → `os._exit(0)`；`app.close()` 走同一 helper、线程停时照旧 destroy、幂等；run_ui 静态接线。
+- 未做（不必要）：`Session.close(hard_exit=)` 参数（helper 已统一）；若后续把 `SecondCore` 放进后台线程，沿用 `session` 的停止标志 + 分片 + join 模式。
