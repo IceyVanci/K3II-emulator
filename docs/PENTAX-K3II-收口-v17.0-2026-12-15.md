@@ -174,11 +174,21 @@
 | 23:29–23:55 | 4 子代理（g4-mmu-exc / g4-svc-chain / g4-boundaries / g4-fidelity）落盘 4 份 part（A 23:53:12 / B 23:51:47 / C 23:55:22 / D 23:49:02） |
 | 23:52–23:58 | root：E55 更正（F17 → 36/47/34/36=153，m22 块；m25 §7.1 向量表块；plan B1-8/B1-9 措辞）、保真度清单复核回填、`m42_semantics_audit.md` → 提交 `e50bc53`、`1ed05ba` |
 | 00:03:29 | soak run 03 ok（373.8 s）→ 继续 run 04–10 |
-| 00:xx | 10/10 完成；门禁；最终提交 |
+| 00:03:29–00:53:10 | run 04–10 全 ok（420.5 / 445.5 / 487.0 / 450.2 / 441.1 / 365.9 / 368.6 s）→ **10/10 exit 0**；`source_dirty_runs` 空 |
+| 00:53–01:0x | 门禁（verify / check_all / doc audit / consistency）→ 终值提交（本文件） |
 
-### 10.3 终值（00:xx 实测）
+### 10.3 终值（2026-12-16 00:53:10 实测）
 
-（待 soak 完填）
+| 项 | 值 |
+|---|---|
+| soak v17.1 终值 | **10/10 exit 0**；每次 481 收集 = 480 passed / 1 skipped；耗时 min 6m03.1s / median 6m37.1s / mean 6m48.1s / max 8m07.0s / total 68m01.1s；`source_dirty_runs` 空 |
+| 10 次起止 | 23:38:47 → 00:53:10（`--runs 10 --label v17.1-supplement`，新账本）；23:50:51 job runner 异常后 `Start-Process` 续跑 run 02–10 |
+| 逐次耗时 | 365.3 / 363.1 / 373.8 / 420.5 / 445.5 / 487.0 / 450.2 / 441.1 / 365.9 / 368.6 s；全 `source_dirty_start=False` & `end=False` |
+| heads | `261dcb6` → `e50bc53` → `1ed05ba` → `00e2023`（全是文档/证据/测试资产提交，k3ii/ 未动） |
+| 累计 | E49 修复后 **29/29 exit 0**（12-14 的 17 + 16:xx 的 2 + 本轮 10）；另 1 次 testbug（23:34）归档，不计入 |
+| 测试 | **481**（480 passed / 1 skipped；+5 `tests/test_soak_tool.py`）；`verify_evening` 9 段 16 项；`check_all --fast` 四绿；doc audit 162 命中 / 162 已解释 / 0 未解释；consistency 全部一致 |
+| G4 | m42：14 verdict（12 成立 / 2 E55 措辞）；F1–F35 复核 ✅28/⚠️6/❌1；E55 6 条（4 文档已改 / 2 代码级低危遗留） |
+| 提交 | `7ca6132` → `261dcb6` → `e50bc53` → `1ed05ba` → `00e2023` → 终值提交（本文件） |
 
 ### 10.4 诚实边界（追加，接 §5 第 22 条）
 
