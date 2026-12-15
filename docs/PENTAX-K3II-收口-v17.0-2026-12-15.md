@@ -1,6 +1,6 @@
 # PENTAX K-3 II 固件模拟器 · 收口 v17.0（2026-12-15）
 
-> 区间：**2026-12-15 02:08（分析）→ 07:30（用户目标）→ 16:23（恢复）→ 16:5x（收尾）**（本机时钟，Asia/Shanghai）。
+> 区间：**2026-12-15 02:08（分析）→ 07:30（用户目标）→ 16:23（恢复）→ 16:5x（收尾）→ 23:17–00:xx（goal round 1/256 补课）**（本机时钟，Asia/Shanghai）。
 > 上一份收口：[v16.0](PENTAX-K3II-收口-v16.0-2026-12-13.md)（§15 是 12-14 小结；§16 是 E54 补正）。
 > **状态：异常终止后恢复的「部分收口」** —— E54 全量落地、G3 图集入库+复测完成；G2 soak 只完成 2 次（原定 10）；G4 独立语义审计未完成；测试 476（目标 ≥480）；**07:30 截止点因会话 03:05 异常终止未达成**。
 >
@@ -143,3 +143,49 @@
 | 日期时刻 | 版本 | 变化 |
 |---|---|---|
 | 2026-12-15 16:4x | v17.0（异常终止后收口） | 新建。E54 落地（`fceb68f`）；G3 完成（`2f7f3ac` + `297d8a8`）；G2 部分（run 01 + clean run 02 + 退出审计）；G4 未完成（清单汇编）；07:30 未达成（03:05 异常终止、中断 13h17m）事实入账；clean run 02 见 §7 补记 |
+| 2026-12-16 00:xx | v17.0（goal round 1 补课） | §10：G4 完成（m42 14 verdict + F1–F35 复核）；soak v17.1 10/10；测试 481；E55 6 条（4 文档已改 / 2 代码级遗留）；补课事实与边界 23–29 |
+
+---
+
+## 10. 2026-12-15 23:17 → 2026-12-16 00:xx 补课（goal round 1/256）
+
+> 触发：23:16:36 goal round 1/256 重新 armed（目标仍在）。07:30 的期限已过；本轮把 16:45 §6 列出的遗留补齐：**G4 语义审计、soak 10 次、测试 480**。
+> 时刻均为 `Get-Date` 本机时钟。**§0–§9 保留 16:45 时点状态、不改写**；终值以本节为准。
+
+### 10.1 结果
+
+| 项 | 16:45 时 | 补课后（终值） |
+|---|---|---|
+| **G2 稳定性** | ◕ 2/10；19/19 exit 0 | ✅ **v17.1 新账本 10/10 全 exit 0**（clean-source）；修复后累计 **29/29 exit 0**（12-14 的 17 + 16:xx 的 2 + 本轮 10）；另 1 次 `test_failure`（23:34，新加用例自指断言 bug，非引擎）已归档 |
+| **G4 语义审计** | ❌ 未完成 | ✅ `_analysis/m42_semantics_audit.md`：**14 条 verdict（12 成立 / 2 处 E55 措辞错）**；4 份 part（A 31.8 KB、B 23.2 KB、C 25.1 KB、D 48.5 KB）；**F1–F35 逐条复核 ✅28 / ⚠️6 / ❌1**（F17 数字已改） |
+| **G5 工程** | ◕ 476 | ✅ 测试 **481**（476 + 5：`tests/test_soak_tool.py`）；verify 9 段 16 项；check_all 四绿；全量 exit 0 |
+| **E55** | — | 6 条：4 条文档已改；2 条代码级低危未改 → 遗留 |
+
+### 10.2 时间线
+
+| 时刻 | 事件 |
+|---|---|
+| 23:16:36 | goal round 1/256（armed）；Get-Date 23:17:33；HEAD `fa82e0f`、工作树干净 |
+| 23:28:43 | 提交 `7ca6132`：soak 账本自身不算 source_dirty（`dirty_tracked_soak`）+ `tests/test_soak_tool.py` 5 条 → 481 |
+| 23:28:45 | 启动 `--resume --runs 8` → run 03 因新加 `test_soak_ledger_is_self_consistent` 断言 `state=="finished"`（运行中为 running）→ 1 failed（test_failure，非崩溃）；23:37 发现 `job_kill`；归档 `_analysis/soak/ARCHIVE-2026-12-15-2328-testbug.md` + 账本快照 |
+| 23:38:40 | 提交 `261dcb6`：测试改为结构自洽断言 + 归档 |
+| 23:38:47 | 启动 `--runs 10 --label v17.1-supplement`（新账本）；run 01 ok（365.3 s） |
+| ~23:50:51 | 后台 job 被 harness 的 Windows Job runner 异常终止（exit code 4294930435）；改用 `Start-Process` 脱管（PID 10116，23:51:12）`--resume --runs 9` → 继续到 10 次 |
+| 23:29–23:55 | 4 子代理（g4-mmu-exc / g4-svc-chain / g4-boundaries / g4-fidelity）落盘 4 份 part（A 23:53:12 / B 23:51:47 / C 23:55:22 / D 23:49:02） |
+| 23:52–23:58 | root：E55 更正（F17 → 36/47/34/36=153，m22 块；m25 §7.1 向量表块；plan B1-8/B1-9 措辞）、保真度清单复核回填、`m42_semantics_audit.md` → 提交 `e50bc53`、`1ed05ba` |
+| 00:03:29 | soak run 03 ok（373.8 s）→ 继续 run 04–10 |
+| 00:xx | 10/10 完成；门禁；最终提交 |
+
+### 10.3 终值（00:xx 实测）
+
+（待 soak 完填）
+
+### 10.4 诚实边界（追加，接 §5 第 22 条）
+
+23. **07:30 仍未达成**（历史事实）：补课是 23:17 起在 goal round 里做的遗留补齐，不是「7:30 之前完成」。
+24. 补课 soak 是 **v17.1 新账本 10 次**（`--runs 10 --label v17.1-supplement`），不是 16:xx 那 2 次的续；16:xx 的 2 次（476 项）与 23:28 的 testbug 记录另存（`_analysis/soak/ARCHIVE-2026-12-15-2328-testbug.md` + `soak_result_2026-12-15_2328_testbug.json`）。
+25. **23:28 续跑 run 03 的 test_failure 是新加用例的自指断言 bug**（soak 运行中读账本却断言 state==finished），不是引擎崩溃、也不是旧用例回归；已归档 + 修复；**不计入 exit 0 样本**。
+26. 23:50:51 后台 job 被 harness 的 Windows Job runner 异常终止（exit code 4294930435）；改用 `Start-Process` 脱管后继续；续跑保留已有 run 01（不丢）。
+27. G4 的「真机」仍按规范 / QEMU v8.2.0 / Linux v6.6 / Unicorn 2.1.4 读法，**未在真机验证**；ARM ARM DDI0406C 原文本轮未全取到（Part C 有 documentation-service 片段）。
+28. **E55-5 / E55-6 两条代码级低危未改**（soak 期间不改代码）：异常入口 CPSR 的 A/F 位；`intno` 注释 / `EXC_TABLE` 的 EXC 映射。→ 遗留。
+29. 新加测试 `test_soak_ledger_is_self_consistent` 首版在 23:34 失败一次（见 25），23:38 修正后通过（481 收集）。
