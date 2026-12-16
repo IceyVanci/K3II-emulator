@@ -33,7 +33,8 @@ v18.0 **完成 G1–G6 全部目标并超额**：沙箱垫片入库 + 全量 **5
 | 04:06:56–04:13:33 | **m56 后全量 518 终检**：**517 passed, 1 skipped in 364.82 s**；check_all 四项全通过 **396.9 s**（日志 `m56_gate_full_518_0407.txt`） |
 | 04:14–04:15:49 | `verify_evening` **16 OK / 0 FAIL**（`m56_verify_evening_0414.txt`）；doc audit 162/162/0；selfcheck 4 源 OK；demo --fast 0；collect 518；新入口 2026-12-17 / 收口 v18.0 / README 指针定稿 → 最终提交 |
 | 04:18:12–04:35:45 | **soak e61**（最终代码 1fe9a75，518）：**3/3 ok**；362.58 / 343.85 / 346.43 s；tests 518×3；source_dirty_runs []（`m57_soak_e61.md`） |
-| 04:35–07:30 | 收尾等待窗：只读巡检（git clean、无 python 残余、时钟）；可选 clean-clone 验证；07:30 后读 goal → complete → 最终汇报 |
+| 04:37–04:38 | **clean-clone 复核（m58）**：git archive HEAD（2f89312）+ 2 ignored 资产 → 3783 文件；selfcheck OK / 13 focused passed / `--fast` 30.6 s 四绿 / demo exit 0；清理后主仓 clean（`m58_clean_clone.md`） |
+| 04:38–07:30 | 收尾等待窗：只读巡检（git clean、无 python 残余、时钟）；07:30 后读 goal → complete → 最终汇报 |
 
 ---
 
@@ -93,6 +94,7 @@ v18.0 **完成 G1–G6 全部目标并超额**：沙箱垫片入库 + 全量 **5
 | 页 sha（最终） | status `cb26651370cb` / panel `1b3f115698f8` / select `88d332755a23` / liveview **`c17401466729`** | m56 后 |
 | soak e60 | **3/3 ok**，exit 0；360.63 / 363.45 / 366.58 s（mean 363.55 s，median 363.45 s，total 1090.66 s）；tests [518,518,518]（各 517 passed, 1 skipped）；crashes/failures/timeouts 0；av_noise 148/run（已知 faulthandler 噪声）；source_dirty_runs []；HEAD 5a8564e | `_analysis/soak/e60/soak_result.json`、`run_0{1,2,3}.log` |
 | **soak e61**（最终代码） | **3/3 ok**，exit 0；343.85 / 346.43 / 362.58 s（mean 350.95 s，total 1052.86 s）；tests [518,518,518]；source_dirty_runs []；HEAD **1fe9a75**；04:18:12–04:35:45 | `_analysis/soak/e61/soak_result.json`、`m57_soak_e61.md` |
+| clean-clone 复核（m58） | `git archive HEAD`（2f89312；3781 tracked + 2 个文档化的 ignored 资产）= **3783 文件**；副本内 selfcheck 4 源 OK、`pytest tests/test_ui_realscreen.py` 13 passed、`sandbox_gate --fast` **30.6 s 四绿**、`run_demo --fast` exit 0 | `_analysis/m58_clean_clone.md` |
 | git | 工作树干净；HEAD = 本文件所在最终提交（`git log -1 --oneline`） | 收尾 |
 
 ---
