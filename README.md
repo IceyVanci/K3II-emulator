@@ -7,7 +7,7 @@
 > **12-16 傍晚场**：m44 按键正名（S1=SWS / S2=SWR / AF / KEY8F=DISP / KEY90=MENU / KEY91=0x21 未命名）；m45 `--realscreen` 手册版式状态屏（宿主绘制）；见 [m44](_analysis/m44_keys_real_display.md) / [m45](_analysis/m45_realscreen_and_clicks.md)。
 > **12-16 晚场（新对话接手，m46）**：先补齐全量 500 干净 summary（**499 passed, 1 skipped in 388.13s**；`check_all` 四项全通过 421.5s；本会话 workspace-write 沙箱需工作区 TEMP + sitecustomize 垫片，见 [m46 报告 §1](_analysis/m46_matrix_menu_keys.md)）；m46 把 `--camera/--fwmenu` 菜单旧绑定（KEY90 上/KEY91 下/S1 进/S2 返）删掉，改 **4WU 上 / 4WD 下 / 4WOK 确认 / MENU 返回上级**（固件名 + 手册 PDF p.11；接宿主演示菜单仍是推断）；按键条第二行加 5 个矩阵导航键；直读键只走已接通快路径（S1→mode 3、KEY91→mode 2），其余不假折叠；测试 **518 项**（m46 后 510；m48 后 512；m49 后 513；m50 后 516；m52 后 517；m53 后 518）；实点：10 遗留键 + 4WD + DISP 三态 + LIVE 通过（m51；LIVE 首击异常已记）；全量 510 已绿（m53 后 518 全量待收尾）。见 [m46](_analysis/m46_matrix_menu_keys.md)、[m47 按键名探针](_analysis/m47_key_unknown_probe.md)、[m47 路线 A 审计](_analysis/m47_routea_manual_next.md)。
 > **下一轮长程计划**：[自主长程计划 v18.0（2026-12-17）](docs/PENTAX-K3II-自主长程计划-v18.0-2026-12-17.md)（**执行中**：T0 02:49:57 → 目标 07:30；推进记录 [自主推进-2026-12-17](docs/PENTAX-K3II-自主推进-2026-12-17.md)）。
-> **12-17 凌晨场（v18.0 执行）**：G1 达成——垫片入库 + 全量 **510 → 509 passed, 1 skipped / 378.69 s**；`check_all` 四项全通过 418.5 s；`verify_evening` 9 段 16 项全 OK；见 [m48_gate_env](_analysis/m48_gate_env.md)。**m48**：路线 A 数据/文案更正——`PANEL_ITEMS` 换手册 印刷 p.12（PDF p.14）28 项原文、`STATUS_ITEMS` #3/#26 补全、caption 页码双标、Control Panel 改称宿主字段索引格（非手册版面）、删右下重复电池；测试 510→**512**（golden 全等）；见 [m48 报告](_analysis/m48_routea_corrections.md)。**m49**：第三屏 Shooting Info Display selection（取景器 4 选项原文；DISP/KEY8F 三态循环 status→panel→select→status；仅显示，不做 C/D/E 选择）；测试 512→**513**；见 [m49 报告](_analysis/m49_info_select_screen.md)。**m50**：Live View 页（26 字段原文 + 手册示例 HUD；**Live 画面是占位示意**；`--realscreen` 键条加 LIVE 宿主演示键（不是手册 K 键）进入/退出，回原页）；测试 513→**516**；见 [m50 报告](_analysis/m50_liveview_screen.md)。**m51**：真鼠标实点复核——`--camera` 10 个遗留键全过（4WD 复验；4WU 上移/4WD 4 连/4WL/4WR 无动作/4WOK 进 `.. > Text Size` 子页/MENU 返回根页保留选中/S1/S2/DISP/AF/KEY91/根页 MENU 不改页）；`--realscreen` DISP 三态闭环 + LIVE 进出回原页（LIVE 首击一次未生效已如实记；后 5 次成功）；见 [m51 证据](_analysis/m51_click_evidence.md)。**m52 打磨**：Control Panel 索引格改用 `wrap_label` 折行（28 项字段名完整显示，不再截短/`--`）；测试 516→**517**、`--fast` 待复测；见 [m52 报告](_analysis/m52_panel_wrap.md)。**m53**：Status 按手册 p.10 图修（顶栏 Wi-Fi→GPS/LOG→SR ON→电池、ISO 行弧线、EV 标签无 0、#19 ± 图标、卡图标、`STATUS_LIST_ONLY` 5 项只列名/21 项有近似呈现）；测试 517→**518**；见 [m53 报告](_analysis/m53_status_polish.md)。
+> **12-17 凌晨场（v18.0 执行）**：G1 达成——垫片入库 + 全量 **510 → 509 passed, 1 skipped / 378.69 s**；`check_all` 四项全通过 418.5 s；`verify_evening` 9 段 16 项全 OK；见 [m48_gate_env](_analysis/m48_gate_env.md)。**m48**：路线 A 数据/文案更正——`PANEL_ITEMS` 换手册 印刷 p.12（PDF p.14）28 项原文、`STATUS_ITEMS` #3/#26 补全、caption 页码双标、Control Panel 改称宿主字段索引格（非手册版面）、删右下重复电池；测试 510→**512**（golden 全等）；见 [m48 报告](_analysis/m48_routea_corrections.md)。**m49**：第三屏 Shooting Info Display selection（取景器 4 选项原文；DISP/KEY8F 三态循环 status→panel→select→status；仅显示，不做 C/D/E 选择）；测试 512→**513**；见 [m49 报告](_analysis/m49_info_select_screen.md)。**m50**：Live View 页（26 字段原文 + 手册示例 HUD；**Live 画面是占位示意**；`--realscreen` 键条加 LIVE 宿主演示键（不是手册 K 键）进入/退出，回原页）；测试 513→**516**；见 [m50 报告](_analysis/m50_liveview_screen.md)。**m51**：真鼠标实点复核——`--camera` 10 个遗留键全过（4WD 复验；4WU 上移/4WD 4 连/4WL/4WR 无动作/4WOK 进 `.. > Text Size` 子页/MENU 返回根页保留选中/S1/S2/DISP/AF/KEY91/根页 MENU 不改页）；`--realscreen` DISP 三态闭环 + LIVE 进出回原页（LIVE 首击一次未生效已如实记；后 5 次成功）；见 [m51 证据](_analysis/m51_click_evidence.md)。**m52 打磨**：Control Panel 索引格改用 `wrap_label` 折行（28 项字段名完整显示，不再截短/`--`）；测试 516→**517**、`--fast` 待复测；见 [m52 报告](_analysis/m52_panel_wrap.md)。**m53**：Status 按手册 p.10 图修（顶栏 Wi-Fi→GPS/LOG→SR ON→电池、ISO 行弧线、EV 标签无 0、#19 ± 图标、卡图标、`STATUS_LIST_ONLY` 5 项只列名/21 项有近似呈现）；测试 517→**518**；见 [m53 报告](_analysis/m53_status_polish.md)。**m54**：`docs/images` 路线 A 四屏预览重生成（`k3ii-realscreen-{status,panel,select,liveview,four}.png`，对应 m48–m53 最新渲染）；README 新增 §0.5.2。见 [m54 报告](_analysis/m54_previews_and_readme.md)。
 > 12-15 的 [收口 v17.0](docs/PENTAX-K3II-收口-v17.0-2026-12-15.md) / [当前入口-2026-12-15](docs/PENTAX-K3II-当前入口-2026-12-15.md) 仍可读（异常终止 13h17m、E54、图集、m42、soak v17.1 10/10）。
 > **E54 更正**（[_analysis/m41_report.md](_analysis/m41_report.md)，已落地 `fceb68f`）：**AP=2 是"用户只读/特权读写"不是"仅特权"**；0x3C 取指**只由 XN=1** 挡；
 > Unicorn 同时判 AP/XN/domain；「真机两条都阻止」「只看 XN」「清 XN 顺带放松 AP」与**诚实边界第 15 条作废**；固件 DACR 实为 `0x5555FFFF`。
@@ -300,6 +300,32 @@ python run_ui.py --fwmenu        # 窗口里出现一页固件字库菜单；点
 点两次 `KEY91` → 选中依次变成 `IMAGE QUALITY` / `AF MODE`，屏幕区图片同步重画（`_analysis/frame_ui_menu.png`）。
 这就是 v12.0 的 R01/R02（里程碑 M14），也是目前唯一既零补丁、又能产出固件像素的路线。
 （界面统一标注「固件字库渲染 · 宿主触发（非自然调度）」——不冒充自然调度。）
+
+### 0.5.2 真机显示（路线 A：`--realscreen`，m45 → m53）
+
+> **不是固件 UI**：这是宿主按 K-3 II 官方英文手册（`_analysis/refs/k-3-2.pdf`，不入库）的字段表/画面做的**近似复刻示意**——
+> 全部像素由 PIL 画（不 import unicorn / 不碰 Cpu）；字段名/选项是手册原文，数值是**手册示例**（非机内状态），
+> 不是固件像素、不是真机截图。DISP 切页是界面行为演示；DISP 是否等同手册 INFO 键未实机证实。
+
+```bash
+python run_ui.py --realscreen     # 四屏：Status Screen ↔ Control Panel ↔ Shooting Info Display selection；LIVE=Live View
+```
+
+| 页 | 手册页（印刷 / PDF） | 内容（宿主绘制近似） | 进入 |
+|---|---|---|---|
+| Status Screen（初始） | 印刷 p.10 / PDF p.12 | 26 字段近似版式：P USER1 HYPER、1/4000、F5.6、ISO 12800、EV 条（-5 4 3 2 1 ▲ 1 2 3 4 +5）、SPOT/AF.S/AWB、RAW/JPEG 12345、±+1.0、2000 等；21/26 字段有近似图形，另 5 项只列名（`STATUS_LIST_ONLY`：AE Lock / Digital Filter+HDR+Pixel Shift / Drive Mode / Custom Image / Operation guide） | 启动 |
+| Control Panel | 印刷 p.12 / PDF p.14 | 28 项字段表**原文**；画面是宿主的 4×7 **字段索引格**（`wrap_label` 折行，全名完整显示），**不是**手册的面板版式 | 按 DISP (KEY8F) |
+| Shooting Info Display selection | 印刷 p.13 / PDF p.15 | 取景器 4 项原文：Status Screen / Electronic Level / Display Off / Electronic Compass（浮层近似；**仅显示**，C/D/E 选择未实现）；Live View 的 2 项只存常量 | 再按 DISP |
+| Live View（Standard Information Display） | 印刷 p.11 / PDF p.13 | 26 字段 HUD + 示例值（P/AWB/HDR AUTO/1/2000/F2.8/1600/99999/+1.7EV/±0EV/RAW）；**背景是 "LIVE VIEW placeholder" 占位（无相机输入，不是取景）** | 按 **LIVE**（宿主演示键；手册是 K，非真机 K） |
+
+- 键条（`--realscreen`）：6 直读键（AF / S1 半按 / S2 全按 / DISP / MENU / KEY91）+ 第二行 **LIVE**；DISP 三态循环（第三下回 Status）；LIVE 进出 Live View（回原页）；liveview 页 DISP 不动作。
+- 实点：m51 真鼠标验证 DISP 三态 + LIVE 进出回原页（LIVE 首击一次异常已如实记）；m52 折行、m53 Status 打磨后页 sha 有变（探针现算）。
+- 合成预览（4 屏；`_analysis/m54_refresh_realscreen_previews.py` 生成；宿主绘制示意，非固件像素/非真机截图）：
+
+![route A four screens](docs/images/k3ii-realscreen-four.png)
+
+- 单图：`docs/images/k3ii-realscreen-{status,panel,select,liveview}.png`。
+- 报告：`_analysis/m48_routea_corrections.md`（数据/文案）、`_analysis/m49_info_select_screen.md`（第三屏）、`_analysis/m50_liveview_screen.md`（Live View）、`_analysis/m52_panel_wrap.md` / `_analysis/m53_status_polish.md`（打磨）、`_analysis/m51_click_evidence.md`（实点）。
 
 ---
 

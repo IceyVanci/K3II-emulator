@@ -115,3 +115,11 @@ $PY = 'C:\Users\16454\AppData\Local\Programs\Python\Python313\python.exe'
 - §1.3 的「固件折叠只动 bit7=KEY91」是当时 UI 一律 `bridge.tap(name, 2)` 的结果；m46 起直读键只走已接通快路径：S1→mode 3（byte5.bit4）、KEY91→mode 2（byte5.bit7），AF/S2/DISP/MENU 不再假折叠（状态栏如实提示）。矩阵导航键另走固件采样 0x0209BFE8（`InputBridge.tap_matrix`）。
 - §3 边界 4「旧菜单键绑定仍在」已不成立（m46 修掉）。
 - 真机显示路线 A 的后续审计/建议见 `_analysis/m47_routea_manual_next.md`（PANEL_ITEMS 与手册 PDF p.14 的 28 项不符等；尚未落地）。
+
+## 6. 追记（m48–m54，2026-12-17）
+
+- m48：PANEL_ITEMS 换手册 28 项原文、STATUS #3/#26 补全、caption 页码双标、Control Panel 改称宿主字段索引格（非手册版面）、删右下重复电池（见 `m48_routea_corrections.md`）。
+- m49：加第三屏 Shooting Info Display selection；KEY8F 三态循环（`m49_info_select_screen.md`）。
+- m50：加 Live View（占位画面 + 26 字段 HUD）与 LIVE 宿主演示键（`m50_liveview_screen.md`）。
+- m52/m53：Panel 折行不截短、Status 按 p.10 图修 + `STATUS_LIST_ONLY`（`m52_panel_wrap.md`、`m53_status_polish.md`）。
+- **m54**：`docs/images/k3ii-realscreen-*.png` 已按最新渲染重生成（四屏 + 合图 `k3ii-realscreen-four.png`）；本报告 m45 时点的旧截图/旧页码/旧版式描述保留为历史。生成脚本 `_analysis/m54_refresh_realscreen_previews.py`。
