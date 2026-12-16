@@ -6,7 +6,7 @@
 
 ## 0. 一句话
 
-v18.0 **完成 G1–G6 全部目标并超额**：沙箱垫片入库 + 全量 **518 → 517 passed, 1 skipped / 365.73 s**（`check_all` 四项全通过 398.2 s）；路线 A 从两屏扩成**四屏**（m48 数据/文案更正、m49 selection 第三态、m50 Live View 占位+26 字段 HUD+LIVE 宿主演示键），m52/m53 打磨（Control Panel 全名折行、Status 按手册 印刷 p.10 修），m56 独立审查修正（`STATUS_LIST_ONLY` 3 项/23 项口径、m51 计数 15 次点击/LIVE 4 次成功、字体回退守护、Live View 竖线右移），m51 真鼠标复点（10 遗留键 + DISP 三态 + LIVE），m54/m55 交付预览/合图/真窗口截图/README §0.5.2；测试 **500 → 518**；soak e60：**3/3 ok**（360.63/363.45/366.58 s，mean 363.55 s，518×3，source_dirty_runs []）。
+v18.0 **完成 G1–G6 全部目标并超额**：沙箱垫片入库 + 全量 **518 → 517 passed, 1 skipped / 364.82 s**（m56 后最终；`check_all` 四项全通过 396.9 s @04:13:33；m55 后为 365.73 s / 398.2 s）；路线 A 从两屏扩成**四屏**（m48 数据/文案更正、m49 selection 第三态、m50 Live View 占位+26 字段 HUD+LIVE 宿主演示键），m52/m53 打磨（Control Panel 全名折行、Status 按手册 印刷 p.10 修），m56 独立审查修正（`STATUS_LIST_ONLY` 3 项/23 项口径、m51 计数 15 次点击/LIVE 4 次成功、字体回退守护、Live View 竖线右移），m51 真鼠标复点（10 遗留键 + DISP 三态 + LIVE），m54/m55 交付预览/合图/真窗口截图/README §0.5.2；测试 **500 → 518**；soak e60：**3/3 ok**（360.63/363.45/366.58 s，mean 363.55 s，518×3，source_dirty_runs []）。
 
 ---
 
@@ -30,7 +30,9 @@ v18.0 **完成 G1–G6 全部目标并超额**：沙箱垫片入库 + 全量 **5
 | 03:37–03:39:01 | `verify_evening` **16 OK / 0 FAIL**（`m55_verify_evening_0337.txt`）；doc audit 0；selfcheck 4 源；demo --fast 0；提交 5a8564e（m55 终检报告） |
 | 03:39:52–03:58:04 | **soak e60**（v18 基础版 518，HEAD 5a8564e）：3/3 **ok**，exit 0；366.58 / 363.45 / 360.63 s；tests 518×3（517 passed, 1 skipped each）；source_dirty_runs []；日志 `_analysis/soak/e60/` |
 | 03:47–04:0x | **m55 独立审查**（diff-reviewer：无功能 bug；M1 口径/M2 计数/M3 入口过期 3 项必须修 + S1–S8）→ **m56 修正**（代码/测试/文档；聚焦 28 passed；--fast 31.6 s 四绿；liveview sha c17401466729；docs/images 重生成） |
-| @@FINAL_WINDOW@@ | m56 后最终全量 518 gate + verify_evening + doc audit + consistency + 新入口 2026-12-17 / 收口 v18.0 / README 指针 → 最终提交；07:30 收尾 |
+| 04:06:56–04:13:33 | **m56 后全量 518 终检**：**517 passed, 1 skipped in 364.82 s**；check_all 四项全通过 **396.9 s**（日志 `m56_gate_full_518_0407.txt`） |
+| 04:14–04:15:49 | `verify_evening` **16 OK / 0 FAIL**（`m56_verify_evening_0414.txt`）；doc audit 162/162/0；selfcheck 4 源 OK；demo --fast 0；collect 518；新入口 2026-12-17 / 收口 v18.0 / README 指针定稿 → 最终提交 |
+| 04:1x–07:30 | 收尾等待窗：只读巡检（git clean、无 python 残余、日期/时钟）；07:30 后读 goal → complete → 最终汇报 |
 
 ---
 
@@ -77,17 +79,19 @@ v18.0 **完成 G1–G6 全部目标并超额**：沙箱垫片入库 + 全量 **5
 
 | 项 | 值 | 证据 |
 |---|---|---|
-| 全量 gate（518） | pytest 366.5 s → **517 passed, 1 skipped, 1 warning in 365.73 s**；verify_all 20.1 s；verify_lv 10.7 s；consistency 0.9 s → **四项全通过 398.2 s**（03:36:37） | `_analysis/m55_gate_full_518_0330.txt` |
-| `verify_evening` | 16×[OK]，0 FAIL，结论全部通过（03:37:01–03:39:01） | `_analysis/m55_verify_evening_0337.txt` |
+| 全量 gate（m55 后） | pytest 366.5 s → **517 passed, 1 skipped, 1 warning in 365.73 s**；verify_all 20.1 s；verify_lv 10.7 s；consistency 0.9 s → **四项全通过 398.2 s**（03:36:37） | `_analysis/m55_gate_full_518_0330.txt` |
+| **全量 gate（m56 后，最终）** | pytest 365.5 s → **517 passed, 1 skipped, 1 warning in 364.82 s**；verify_all 20.0 s；verify_lv 10.6 s；consistency 0.7 s → **四项全通过 396.9 s**（04:13:33；start 04:06:56） | `_analysis/m56_gate_full_518_0407.txt` |
+| `verify_evening`（m55 后） | 16×[OK]，0 FAIL，结论全部通过（03:37:01–03:39:01） | `_analysis/m55_verify_evening_0337.txt` |
+| **`verify_evening`（m56 后）** | **16×[OK]，0 FAIL；全部通过**（04:14:0x–04:15:49） | `_analysis/m56_verify_evening_0414.txt` |
 | doc audit | 162 / 162 / **0 未解释** | 03:37 |
 | selfcheck / demo --fast | 4 源 OK / exit 0 | 03:37 |
 | 测试收集 | 518（源文件 def 504） | `pytest --collect-only` |
-| 快速门禁 | `--fast` 31.9 s 四绿（m53 后）；最终复测见 §7 | 推进记录 |
+| 快速门禁 | `--fast` 31.9 s 四绿（m53 后）→ **31.6 s 四绿**（m56 后，04:03:5x） | 推进记录 §7b |
 | 冻结基线 | 3,539,094 / 1,247 / 37 / 0 / `Root`（verify_all 绿） | gate |
 | 镜像 | sha256 `1B87BF35B290E4B4E8910BEB4055C34F97504B65E249AD65E5CCC0402BD14CFC` 未变 | m48 实测 |
 | 页 sha（最终） | status `cb26651370cb` / panel `1b3f115698f8` / select `88d332755a23` / liveview **`c17401466729`** | m56 后 |
 | soak e60 | **3/3 ok**，exit 0；360.63 / 363.45 / 366.58 s（mean 363.55 s，median 363.45 s，total 1090.66 s）；tests [518,518,518]（各 517 passed, 1 skipped）；crashes/failures/timeouts 0；av_noise 148/run（已知 faulthandler 噪声）；source_dirty_runs []；HEAD 5a8564e | `_analysis/soak/e60/soak_result.json`、`run_0{1,2,3}.log` |
-| git | 工作树干净；HEAD @@FINAL_HEAD@@ | 收尾 |
+| git | 工作树干净；HEAD = 本文件所在最终提交（`git log -1 --oneline`） | 收尾 |
 
 ---
 
@@ -136,7 +140,19 @@ Set-Location F:\gfx100s-emulator\pentax
 
 ## 9. 提交清单（本轮，从 d37dd26 起）
 
-@@COMMIT_LIST@@
+- `d37dd26` v18.0 自主长程计划：G1 沙箱垫片入库+全量510 → m48 路线A数据更正 → m49 selection第三屏 → m50 Live View(拉伸) → m51 实点 → G6 收口；未执行（T0 待用户）；入口/README 挂指针（2026-12-17 02:43 本机时钟）
+- `a060a00` v18 G1：沙箱垫片入库（sandbox_shim + sandbox_gate）+ 全量 510 干净记录（509 passed,1 skipped/378.69s；check_all 四项全通过 418.5s；verify_evening 9段16项 OK；doc audit 0；selfcheck 4源）（2026-12-17 03:02 本机时钟）
+- `50f370d` v18 m48 路线A数据/文案更正：PANEL_ITEMS→手册 28 项原文、STATUS #3/#26 补全、caption 页码双标（印刷/PDF）、Control Panel 改称宿主字段索引格、golden 全等测试 510→512（check_all --fast 32.2s 四绿）（2026-12-17 03:07 本机时钟）
+- `bb61255` v18 m49 路线A第三屏：Shooting Info Display selection（取景器 4 项原文；DISP/KEY8F 三态循环 status→panel→select→status；仅显示不做 C/D/E）；测试 512→513、--fast 31.7s 四绿（2026-12-17 03:10 本机时钟）
+- `de21327` v18 m50 Live View（拉伸项）：26 字段/示例 HUD + 占位画面（非取景）；--realscreen 键条加 LIVE 宿主演示键（矩阵 group0 bit7/开关 0x06，非真机 K）；DISP 三态不变；测试 513→516、--fast 31.7s 四绿（2026-12-17 03:15 本机时钟）
+- `8082b68` v18 m51 真鼠标实点复核（--camera 10 遗留键全过+4WD复验；--realscreen DISP 三态+LIVE 进出；LIVE 首击一次异常如实记）+ m48 手册表独立复核 28/26/26/4+2 全同（2026-12-17 03:20 本机时钟）
+- `08c2f91` v18 m52 打磨：Control Panel 索引格 wrap_label 折行（28 项完整字段名 ≤3 行，不再截短/--）；+1 测试 → 517；--fast 四绿（2026-12-17 03:23 本机时钟）
+- `4ca9f3c` v18 m53 打磨：Status 按手册 p.10 图修（顶栏顺序/ISO 行弧线/EV 标签无 0/#19 ± 图标/卡图标）+ STATUS_LIST_ONLY 5 项只列名 21 项有近似呈现；+1 测试 → 518；--fast 四绿（2026-12-17 03:26 本机时钟）
+- `a84d435` v18 m54 交付同步：路线A四屏预览重生成（docs/images 4屏+2×2合图）+ README §0.5.2 + m45 追记；consistency 518 一致（2026-12-17 03:28 本机时钟）
+- `56658f4` v18 m55 --realscreen 真窗口截图（798×540 客户区；含 caption 与 LIVE 键条）入 docs/images + README §0.5.2（2026-12-17 03:29 本机时钟）
+- `5a8564e` v18 m55 终检：全量 518 → 517 passed,1 skipped/365.73s；check_all 四项全通过 398.2s；verify_evening 16 OK/0 FAIL；doc audit 0；selfcheck 4源 OK（2026-12-17 03:39 本机时钟）
+- `d983cfb` v18 m56 独立审查修正：STATUS_LIST_ONLY 3/23 按手册编号图、m51 计数 15 次/4 成功、wrap 字体回退守护、LiveView 竖线右移（sha c174…）、四源/select 补测、入口/README 收口；+soak e60 3/3（2026-12-17 04:06 本机时钟）
+- 收口定稿提交（本文件所在，`git log -1 --oneline`）——含 m56 后终检报告、新入口 2026-12-17、收口 v18.0、推进 §12 与 README 终检数字
 
 ---
 

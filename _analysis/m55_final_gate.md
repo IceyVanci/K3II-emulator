@@ -32,4 +32,6 @@
 
 ## 3. 此后的 soak（另见 e60 ledger）
 
+- **m56 后最终复测**见 `m56_final_gate.md`：全量 518 → 517 passed, 1 skipped in 364.82 s；check_all 四项全通过 396.9 s（04:13:33）；verify_evening 16 OK（04:15:49）。本文件的 m55 后数字保留为历史时点。
+
 - `_analysis/soak/e60/`：v18 代码（518）下 3 次全量，见 `soak_result.json` 与 §10/推进记录。
