@@ -49,18 +49,30 @@ def test_status_screen_renders_manual_example_values(tmp_path):
     assert cap["info"]["example_values"] is True
 
 
-def test_disp_toggles_status_and_control_panel(tmp_path):
-    from k3ii.ui.realscreen import RealStatusSource, CAPTION_PANEL
+def test_disp_cycles_status_panel_and_info_select(tmp_path):
+    from k3ii.ui.realscreen import (RealStatusSource, CAPTION, CAPTION_PANEL,
+                                    CAPTION_SELECT, INFO_SELECT_VIEWFINDER)
     src = RealStatusSource(tmp_path / "rs.png")
-    assert src.handle_key("KEY8F") is True          # DISP
+    assert src.page == "status" and src.caption == CAPTION
+    assert src.handle_key("KEY8F") is True          # DISP：status → panel
     assert src.page == "panel"
     cap = src.capture()
     assert cap["info"]["page"] == "panel"
     assert src.caption == CAPTION_PANEL and "控制面板" in src.caption
-    assert src.handle_key("KEY8F") is True
-    assert src.page == "status"
-    # 别的键（AF/S1/S2/MENU/KEY91）在这个复刻界面里不改页
-    for k in ("AF", "S1", "S2", "KEY90", "KEY91"):
+    assert src.handle_key("KEY8F") is True          # DISP：panel → select（m49 第三态）
+    assert src.page == "select"
+    assert src.caption == CAPTION_SELECT
+    assert "Shooting Info Display" in src.caption and "仅显示" in src.caption
+    assert "印刷 p.13" in src.caption and "PDF p.15" in src.caption
+    cap = src.capture()
+    assert cap["info"]["page"] == "select"
+    assert cap["info"]["options"] == list(INFO_SELECT_VIEWFINDER)
+    assert cap["info"]["select_implemented"] is False
+    assert "印刷 p.13" in cap["info"]["source"] and "PDF p.15" in cap["info"]["source"]
+    assert src.handle_key("KEY8F") is True          # DISP：select → status
+    assert src.page == "status" and src.caption == CAPTION
+    # 别的键不改页（m49：不拿四向/4WOK/MENU 假做选择）
+    for k in ("AF", "S1", "S2", "KEY90", "KEY91", "4WU", "4WD", "4WL", "4WR", "4WOK"):
         assert src.handle_key(k) is False
 
 
@@ -119,3 +131,20 @@ def test_captions_and_info_pages_are_double_labelled(tmp_path):
     src = R.RealStatusSource(tmp_path / "x.png")
     info = src.capture()["info"]
     assert "印刷 p.10" in info["source"] and "PDF p.12" in info["source"]
+
+
+def test_info_select_screen_renders_manual_options():
+    """m49：第三屏（取景器 4 选项版）——原文 golden、480×320、确定性；只显示、无选择实现。"""
+    from k3ii.ui.realscreen import (INFO_SELECT_VIEWFINDER, INFO_SELECT_LIVEVIEW,
+                                    W, H, render_info_select)
+    # 手册 印刷 p.13（PDF p.15）原文（txt 1002–1045）：取景器 4 项 / Live View 2 项
+    assert INFO_SELECT_VIEWFINDER == ("Status Screen", "Electronic Level",
+                                      "Display Off", "Electronic Compass")
+    assert INFO_SELECT_LIVEVIEW == ("Standard Information Display", "No Information Display")
+    assert len(INFO_SELECT_VIEWFINDER) == 4 and len(INFO_SELECT_LIVEVIEW) == 2
+    im = render_info_select()
+    assert im.size == (W, H) == (480, 320) and im.mode == "RGB"
+    # 确定性（两次渲染逐字节相同）且不是空图
+    im2 = render_info_select()
+    assert im.tobytes() == im2.tobytes()
+    assert im.getbbox() is not None

@@ -15,8 +15,11 @@
     不是像素级，也不是真机截图）。Control Panel 画面是**按 28 项字段表排的宿主索引格**，不是手册的面板版式。
   * 数值（P / 1/4000 / F5.6 / ISO 12800 / +1.0 / 12345 / 2000 …）是**手册示例**（印刷 p.10/PDF p.12 画面），
     不是从机器状态读出的拍摄参数（模拟器的拍摄链路不可达）。
-  * 按 DISP（内部键名 KEY8F，固件开关名 DISP）在 Status Screen ↔ Control Panel 间切换：
-    这是按「DISP = 显示切换」做的**界面行为演示**，不是固件行为；DISP 是否等同手册 INFO 键尚未实机证实。
+  * 按 DISP（内部键名 KEY8F，固件开关名 DISP）三态循环：Status Screen → Control Panel →
+    Shooting Info Display selection（m49）。选择屏取自手册 印刷 p.13（PDF p.15）的取景器 4 选项版
+    （缩略图在印刷 p.10/PDF p.12），**只显示**：C/D 选择、E 确认未实现，不绑其它键假选择。
+    这是按「DISP = 显示切换」做的**界面行为演示**，不是固件行为；手册里选择屏是 G(INFO) 进入，
+    DISP 是否等同手册 INFO 键尚未实机证实。
   * 全部像素由 PIL 画（不调用固件、不碰 Cpu）→ 不改变零补丁/固件零改动基线。
 """
 
@@ -39,6 +42,17 @@ CAPTION = (
 CAPTION_PANEL = (
     "背屏：K-3 II 控制面板 · 按官方手册 印刷 p.12（PDF p.14）的 28 项字段表绘制（宿主字段索引格 · 非手册版面）"
     "（宿主绘制 · 数值为手册示例，非固件像素）"
+)
+
+# ---- m49：Shooting Info Display selection（手册 印刷 p.13 / PDF p.15）----------------
+# 手册原文（txt 1002–1045）：
+#   When shooting with the viewfinder（4 项；本实现画的版本 —— 缩略图在 印刷 p.10/PDF p.12）
+#   When shooting with Live View（2 项；手册只有文字表、没有画面；仅存常量，不画、不做假选择）
+INFO_SELECT_VIEWFINDER = ("Status Screen", "Electronic Level", "Display Off", "Electronic Compass")
+INFO_SELECT_LIVEVIEW = ("Standard Information Display", "No Information Display")
+CAPTION_SELECT = (
+    "背屏：Shooting Info Display selection · 按官方手册 印刷 p.13（PDF p.15）取景器 4 选项示意"
+    "（宿主绘制 · 仅显示、未实现 C/D/E 选择 · 非固件像素）"
 )
 
 STATUS_ITEMS = (
@@ -218,46 +232,111 @@ def render_panel(width=W, height=H):
     return im
 
 
-class RealStatusSource:
-    """屏幕源：手册复刻的 K-3 II Status Screen（DISP 切换 Control Panel）。
+def render_info_select(width=W, height=H):
+    """画 Shooting Info Display selection screen（取景器 4 选项版）的宿主示意复刻。
 
-    `cheap=True`：只靠 PIL 画图，不碰机器 → 可自动刷新；但也**不读任何机内状态**（数值是手册示例）。
+    手册 印刷 p.13（PDF p.15）文字表 + 印刷 p.10（PDF p.12）缩略图：底层仍是状态屏画面，
+    居中的深色圆角浮层里有标题（示例选中 "Status Screen"）与 4 个横排图标。
+    仅做**显示**：C/D 选择、E 确认未实现；图标/位置是近似（缩略图很小，非像素级复刻）。
+    """
+    base = render_status(width, height).convert("RGBA")
+    dim = Image.new("RGBA", base.size, (0, 0, 0, 150))
+    im = Image.alpha_composite(base, dim).convert("RGB")
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((56, 84, 424, 242), radius=12, fill=(18, 18, 18),
+                        outline=(120, 120, 120), width=1)
+    _text(d, (width // 2, 110), INFO_SELECT_VIEWFINDER[0], 18, TEXT, anchor="mm")
+    xs = [125, 205, 285, 365]
+    cy = 165
+    # 选中项（第 1 项）底衬（近似高亮；手册缩略图第 1 个图标为高亮）
+    d.rounded_rectangle((xs[0] - 22, cy - 22, xs[0] + 22, cy + 22), radius=5, fill=(52, 52, 52))
+    # 1) Status Screen：列表/网格图标
+    d.rounded_rectangle((xs[0] - 14, cy - 14, xs[0] + 14, cy + 14), radius=3, outline=TEXT, width=2)
+    for dy in (-6, 0, 6):
+        d.line((xs[0] - 8, cy + dy, xs[0] + 8, cy + dy), fill=TEXT, width=2)
+    # 2) Electronic Level：圆 + 横线
+    d.ellipse((xs[1] - 15, cy - 15, xs[1] + 15, cy + 15), outline=TEXT, width=2)
+    d.line((xs[1] - 10, cy, xs[1] + 10, cy), fill=TEXT, width=2)
+    # 3) Display Off：屏框 + 斜杠
+    d.rectangle((xs[2] - 15, cy - 12, xs[2] + 15, cy + 12), outline=TEXT, width=2)
+    d.line((xs[2] - 13, cy + 11, xs[2] + 13, cy - 11), fill=TEXT, width=2)
+    # 4) Electronic Compass：圆 + 指针
+    d.ellipse((xs[3] - 15, cy - 15, xs[3] + 15, cy + 15), outline=TEXT, width=2)
+    d.polygon([(xs[3], cy - 10), (xs[3] + 4, cy), (xs[3], cy + 10), (xs[3] - 4, cy)], fill=TEXT)
+    for x, label in zip(xs, INFO_SELECT_VIEWFINDER):
+        _text(d, (x, 201), label, 7, DIM, anchor="mm")
+    _text(d, (width // 2, 226),
+          "host drawn · manual print p.13 (PDF p.15) · display only (C/D/E not implemented)",
+          7, DIM, anchor="mm")
+    return im
+
+
+class RealStatusSource:
+    """屏幕源：手册复刻的 K-3 II 三屏（DISP/KEY8F 三态循环：Status → Control Panel → Info Display selection）。
+
+    m49（2026-12-17）：第三态是手册 印刷 p.13（PDF p.15）的「Shooting Info Display selection」取景器
+    4 选项版，**只显示**（不做 C/D 选择 / E 确认，不绑其它键假选择）。
+    `cheap=True`：只靠 PIL 画图，不碰机器 → 可自动刷新；但**不读任何机内状态**（数值是手册示例）。
+    全部是宿主界面演示；DISP 是否等同手册 INFO 键未实机证实。
     """
 
     kind = "image"
     cheap = True
     caption = CAPTION
+    CAPTIONS = {"status": CAPTION, "panel": CAPTION_PANEL, "select": CAPTION_SELECT}
+    PAGE_ORDER = ("status", "panel", "select")
+    SOURCES = {"status": "manual 印刷 p.10 (PDF p.12)",
+               "panel": "manual 印刷 p.12 (PDF p.14)",
+               "select": "manual 印刷 p.13 (PDF p.15)"}
 
     def __init__(self, png_path):
         self.png_path = png_path
         self.page = "status"
+        self.caption = CAPTION
 
     def _render(self, page):
-        im = render_status() if page == "status" else render_panel()
+        if page == "status":
+            im = render_status()
+        elif page == "panel":
+            im = render_panel()
+        elif page == "select":
+            im = render_info_select()
+        else:
+            raise ValueError("未知页面 %r（可选 %s）" % (page, self.PAGE_ORDER))
         im.save(self.png_path)
-        return {"kind": "image", "path": str(self.png_path), "size": im.size,
-                "info": {"page": page, "example_values": True,
-                         "source": "manual 印刷 p.10/p.12 (PDF p.12/p.14)"}}
+        info = {"page": page, "example_values": True, "source": self.SOURCES[page]}
+        if page == "select":
+            # 仅显示：取景器 4 选项（手册 印刷 p.13 表；Live View 的 2 项未画）
+            info["options"] = list(INFO_SELECT_VIEWFINDER)
+            info["select_implemented"] = False
+        return {"kind": "image", "path": str(self.png_path), "size": im.size, "info": info}
 
     def capture(self):
         return self._render(self.page)
 
     def handle_key(self, name):
-        """DISP（内部键名 KEY8F）在 Status Screen ↔ Control Panel 间切换（界面行为演示）。"""
+        """DISP（内部键名 KEY8F）三态循环（界面行为演示）：status → panel → select → status。
+
+        键名=固件名 DISP，「显示切换」按字面做的界面行为演示；手册的选择屏是 G(INFO) 进入，
+        DISP 是否就是 INFO 键未实机证实。第三态只显示取景器 4 个选项；C/D 选择、E 确认未实现。
+        其它键一律不动作（return False）。
+        """
         if name == "KEY8F":
-            self.page = "panel" if self.page == "status" else "status"
-            self.caption = CAPTION_PANEL if self.page == "panel" else CAPTION
+            i = self.PAGE_ORDER.index(self.page)
+            self.page = self.PAGE_ORDER[(i + 1) % len(self.PAGE_ORDER)]
+            self.caption = self.CAPTIONS[self.page]
             return True
         return False
 
 
 def _demo(outdir):
-    """自检/文档用：把两页 PNG 存出来。"""
+    """自检/文档用：把三页 PNG 存出来。"""
     import pathlib
     out = pathlib.Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     render_status().save(out / "k3ii_realscreen_status.png")
     render_panel().save(out / "k3ii_realscreen_panel.png")
+    render_info_select().save(out / "k3ii_realscreen_select.png")
     return out
 
 
