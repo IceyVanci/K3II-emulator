@@ -325,6 +325,9 @@ python run_ui.py --realscreen     # 四屏：Status Screen ↔ Control Panel ↔
 ![route A four screens](docs/images/k3ii-realscreen-four.png)
 
 - 单图：`docs/images/k3ii-realscreen-{status,panel,select,liveview}.png`。
+- 真窗口截图（`run_ui.py --realscreen --screenshot docs/images/k3ii-realscreen-window.png`，798×540 客户区，含 caption 与键条 LIVE；m55）：
+
+  ![route A real window](docs/images/k3ii-realscreen-window.png)
 - 报告：`_analysis/m48_routea_corrections.md`（数据/文案）、`_analysis/m49_info_select_screen.md`（第三屏）、`_analysis/m50_liveview_screen.md`（Live View）、`_analysis/m52_panel_wrap.md` / `_analysis/m53_status_polish.md`（打磨）、`_analysis/m51_click_evidence.md`（实点）。
 
 ---
