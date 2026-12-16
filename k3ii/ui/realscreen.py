@@ -232,6 +232,30 @@ def render_status(width=W, height=H):
     return im
 
 
+def wrap_label(name, width=23):
+    """把字段名折成 <= width 个字符的多行（优先按空格折，超长词硬折）；不改字。
+
+    m52：render_panel 用它在 114×37 的索引格内显示**完整**手册字段名
+    （m48 数据已是原文，但旧画法把长名截短成 "…."；现不再截断）。
+    """
+    lines = []
+    cur = ""
+    for word in str(name).split(" "):
+        cand = word if not cur else cur + " " + word
+        if len(cand) <= width:
+            cur = cand
+        else:
+            if cur:
+                lines.append(cur)
+            while len(word) > width:
+                lines.append(word[:width])
+                word = word[width:]
+            cur = word
+    if cur:
+        lines.append(cur)
+    return lines
+
+
 def render_panel(width=W, height=H):
     """画 K-3 II Control Panel 的宿主字段索引格（手册 印刷 p.12/PDF p.14 的 28 项排成 4×7；非手册版面）。"""
     im = Image.new("RGB", (width, height), BG)
@@ -247,16 +271,12 @@ def render_panel(width=W, height=H):
         x = x0 + c * (cell_w + 3)
         y = y0 + r * (cell_h + 3)
         _box(d, (x, y, x + cell_w, y + cell_h), radius=3, fill=PANEL, outline=EDGE)
-        _text(d, (x + 3, y + 2), str(i + 1), 8, DIM)
-        label = name if len(name) <= 20 else name[:19] + "."
-        # 字段名过长的换两行（8px 字体）
-        if len(label) > 17 and " " in label:
-            k = label.rfind(" ", 0, 17)
-            _text(d, (x + 14, y + 2), label[:k], 8, TEXT)
-            _text(d, (x + 4, y + 13), label[k + 1:], 8, TEXT)
-        else:
-            _text(d, (x + 14, y + 2), label, 8, TEXT)
-        _text(d, (x + 4, y + 24), "--", 8, DIM)
+        _text(d, (x + 3, y + 2), str(i + 1), 7, DIM)
+        # m52：完整字段名折行（≤3 行 × ≤23 字符，7px 字体，垂直居中；不再截短）
+        lines = wrap_label(name, 23)
+        y_start = y + max(2, (cell_h - 8 * len(lines)) // 2)
+        for li, ln in enumerate(lines):
+            _text(d, (x + 13, y_start + li * 8), ln, 7, TEXT)
     return im
 
 

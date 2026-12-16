@@ -219,3 +219,16 @@ def test_run_ui_wires_real_key_order_for_realscreen():
     assert '"key_order": REALSCREEN_KEY_ORDER' in text
     from k3ii.ui import keylabels as KL
     assert KL.REALSCREEN_KEY_ORDER == KL.KEY_ORDER + ("LIVE",)
+
+
+def test_wrap_label_keeps_full_manual_names_within_cell():
+    """m52：Control Panel 索引格不再截短字段名 —— 28 项原文都折成 ≤3 行 × ≤23 字符且不丢字。"""
+    from k3ii.ui.realscreen import PANEL_ITEMS, wrap_label
+    for name in PANEL_ITEMS:
+        lines = wrap_label(name, 23)
+        assert 1 <= len(lines) <= 3, (name, lines)
+        assert all(len(ln) <= 23 for ln in lines), (name, lines)
+        assert "".join(lines).replace(" ", "") == name.replace(" ", ""), (name, lines)
+    # 最长的两项确实需要折行（不是靠截断）
+    assert len(wrap_label("JPEG Recorded Pixels and Quality Level/Movie Recorded Pixels", 23)) >= 2
+    assert len(wrap_label("Number of recordable still pictures/Movie recordable time", 23)) >= 2
