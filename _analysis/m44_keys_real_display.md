@@ -124,3 +124,11 @@
 2. **DISP 是否就是机背 INFO 键**：固件名 DISP 对应 GPIO 0x8F；手册 INFO (G) 是「改变显示样式」；同时矩阵里另有 INFO(0x05)。未实机验证 → 标推断。
 3. 「真机显示」路线 A/B/C 需要用户选方向；本报告未改任何屏幕渲染（只改键名标签与机身映射）。
 4. 参考 PDF/页图 9.6 MB 存 `_analysis/refs/`（已加 .gitignore，不入库）；来源 URL 可随时重下。
+
+---
+
+## 6. 更正块（m46，2026-12-16 20:3x–20:5x）
+
+- §1 的按键正名（AF / SWS / SWR / DISP / MENU；KEY91=0x21 未定）不变，仍是当前口径。
+- §2 的 24 位矩阵键名（4WOK/4WL/4WR/4WU/4WD…）在 m46 被接入 `--camera/--fwmenu` 菜单导航：4WU 上 / 4WD 下 / 4WOK 进入 / MENU 返回上级（`_analysis/m46_matrix_menu_keys.md`）；旧「KEY90 上移 / KEY91 下移 / S1 进入 / S2 返回」已删。
+- §5 未知项经 m47 只读探针复核：0x91/0x21 仍无名字、DISP↔INFO 仍不能定（新增只是否证/调用图，见 `_analysis/m47_key_unknown_probe.md`）。

@@ -18,8 +18,13 @@
   * `MenuStack` 只描述**界面行为**（进入子页、返回上级、面包屑），不是模拟器的一部分；
   * 子页里的条目照样**只能来自固件文本库**（FIRMWARE_STRING_SOURCES），但**层级是演示**：
     真机菜单树未解，这里不冒充相机的菜单结构；
-  * 上下键（KEY90/KEY91）映射是**推测**：真机矩阵采样在 C-Core 段跑不到，未验证
-    （见 docs v12.0 §3.1 R05）；S1/S2 的进入/返回只是界面行为，不等于真机上的按键功能。
+  * 按键（m46 起）：四向键 4WU/4WD（上/下移）、4WOK（确认进入）、MENU(KEY90)（菜单中返回上一级）。
+    键名来自固件 CSwitchTestMode 的打印名（4WU/4WD/4WL/4WR/4WOK），MENU 来自固件开关 0x20 的名字；
+    动作依据 K-3 II 官方手册 PDF p.11：「OK button (E) ... confirm the selected item」
+    「Four-way controller ... move the cursor or change the item」「MENU button (F) ... Press this
+    button while the menu is displayed to return to the previous screen」。
+    **但**：把这套键接到这个宿主演示菜单上、以及「上/下」与列表行的对应，仍是界面演示/推断
+    （真机菜单树未解，未验证——无实机；映射属推测）；S1/S2/AF/DISP/KEY91 在菜单页不动作。
 """
 
 MENU_STRIDE = 384          # 16 字符格 × 24 px
@@ -63,9 +68,9 @@ BREADCRUMB_FOLD_TIGHT = BREADCRUMB_FOLD + ">"               # "..>"：宽一格�
 # 但层级/顺序是演示用的，不代表真机菜单树 —— 真机菜单结构未解，这里不冒充。
 SUBMENU_ITEMS = {page["title"]: tuple(page["items"]) for page in _FW_PAGES}
 
-# 上下键语义是**推测**（真机矩阵采样在 C-Core 段跑不到，未验证）；
-# 写成一个常量是为了让测试能钉住这句话，避免文档/代码里被悄悄改成"已验证"。
-KEY_SEMANTICS_NOTE = "上下键语义是推测（真机矩阵采样在 C-Core 段跑不到，未验证）"
+# 四向键/MENU 的动作有手册 p.11 依据、键名有固件开关名依据；但接在宿主演示菜单上仍是推断
+# （真机菜单树未解，未实机验证）。写成一个常量是为了让测试能钉住这句话，避免被悄悄改成"已验证"。
+KEY_SEMANTICS_NOTE = "四向键/MENU 接宿主演示菜单仍是推断（映射属推测）：手册 p.11 有动作描述；真机菜单树未解，未验证（无实机）"
 
 
 class MenuModel:

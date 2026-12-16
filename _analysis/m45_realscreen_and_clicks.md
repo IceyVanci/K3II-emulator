@@ -104,3 +104,14 @@ $PY = 'C:\Users\16454\AppData\Local\Programs\Python\Python313\python.exe'
 & $PY -m pytest tests/test_ui_realscreen.py tests/test_ui_keylabels.py -q
 & $PY k3ii\ui\realscreen.py _analysis\refs\realscreen_preview
 ```
+
+---
+
+## 5. 更正块（m46，2026-12-16 20:3x–20:5x）
+
+以下不删改上文旧观测（它们是 m45 当时的事实），只补后续：
+
+- §1.2/§1.3 的旧绑定（KEY90 上移 / KEY91 下移 / S1 进入 / S2 返回）是当时 `--camera` 的宿主演示绑定；**m46 已全部删除**。现在 `--camera/--fwmenu`：4WU 上移 / 4WD 下移 / 4WOK 确认进入 / MENU(KEY90) 在菜单中返回上一级；4WL/4WR 及其他键不动作。键名=固件 CSwitchTestMode 名（4WOK/4WL/4WR/4WU/4WD），动作依据官方手册 PDF p.11（见 `_analysis/m46_matrix_menu_keys.md` §2）。
+- §1.3 的「固件折叠只动 bit7=KEY91」是当时 UI 一律 `bridge.tap(name, 2)` 的结果；m46 起直读键只走已接通快路径：S1→mode 3（byte5.bit4）、KEY91→mode 2（byte5.bit7），AF/S2/DISP/MENU 不再假折叠（状态栏如实提示）。矩阵导航键另走固件采样 0x0209BFE8（`InputBridge.tap_matrix`）。
+- §3 边界 4「旧菜单键绑定仍在」已不成立（m46 修掉）。
+- 真机显示路线 A 的后续审计/建议见 `_analysis/m47_routea_manual_next.md`（PANEL_ITEMS 与手册 PDF p.14 的 28 项不符等；尚未落地）。

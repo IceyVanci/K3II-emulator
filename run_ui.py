@@ -12,7 +12,9 @@
 
 窗口内容：
   * 屏幕画布：优先显示**固件自己上传的一帧**；拿不到就退到状态面板（并写明「固件尚未绘制」）；
-  * 按键区：AF / S1 / S2 / KEY8F / KEY90 / KEY91，点击会走固件自己的折叠代码；
+  * 按键区：AF / S1 / S2 / DISP(KEY8F) / MENU(KEY90) / KEY91（直读键；只走各自已接通的折叠快路径：
+    S1→mode 3、KEY91→mode 2，其余不假折叠）；--fwmenu/--camera 另有矩阵导航键
+    4WU/4WD/4WL/4WR/4WOK（第二行；走固件采样 0x0209BFE8）；
   * 状态栏：指令数 / tick / 停机原因 / 帧数 / 按键脏标记。
 
 注意：按键折叠会让调度器停摆（已记录），所以抓帧前会自动用检查点恢复一次（约 1.4 s）。
@@ -103,7 +105,7 @@ def main(argv=None):
     ap.add_argument("--fwtext", action="store_true",
                     help="屏幕区改用固件自己的字库渲染器画状态（B2 档：固件字库渲染 · 宿主触发（非自然调度））")
     ap.add_argument("--fwmenu", action="store_true",
-                    help="屏幕区显示一页菜单（固件字库渲染；KEY90/KEY91 改变选中项）")
+                    help="屏幕区显示一页菜单（固件字库渲染；宿主演示：4WU/4WD 上下移、4WOK 进入、MENU 返回）")
     ap.add_argument("--body", action="store_true",
                     help="窗口上方显示机身外壳（正/背/顶三面矢量示意，可换主题）")
     ap.add_argument("--theme", default="dark", choices=("dark", "studio"),
@@ -111,7 +113,8 @@ def main(argv=None):
     ap.add_argument("--auto", action="store_true",
                     help="自动刷新（只对廉价源生效：--fwtext/--fwmenu；默认关）")
     ap.add_argument("--camera", action="store_true",
-                    help="一条命令看「虚拟相机」= --body --fwmenu（机身 + 背屏固件字库菜单 + 肩屏状态）")
+                    help="一条命令看「虚拟相机」= --body --fwmenu（机身 + 背屏固件字库菜单 + 肩屏状态；"
+                         "按键条另含四向键 4WU/4WD/4WL/4WR + 4WOK）")
     ap.add_argument("--screenshot", metavar="PNG", default=None,
                     help="不开交互：起窗口、画完第一帧、把**客户区**截成 PNG 后退出")
     ap.add_argument("--selfcheck", action="store_true",
@@ -155,7 +158,8 @@ def main(argv=None):
         from k3ii.ui.fwmenu import default_stack
         from k3ii.ui.screen import FirmwareMenuSource
 
-        # 二级菜单：KEY90/91 上下移动，S1 进入子页，S2 返回上级（键语义是推测，见 fwmenu 模块文档）
+        # 二级菜单（宿主演示；m46）：4WU/4WD 上下移动，4WOK 确认进入子页，MENU(KEY90) 返回上级。
+        # 键名=固件开关名；动作依据手册 PDF p.11；接在宿主演示菜单上仍是界面演示/推断（见 fwmenu 文档）。
         screen = FirmwareMenuSource(session, PNG, model=default_stack())
     elif args.fwtext:
         from k3ii.ui.screen import FirmwareTextSource
@@ -167,9 +171,15 @@ def main(argv=None):
     body_box = (640, 210) if args.body else None
     # 真机状态屏是 480x320 的 3:2 画面 → 屏幕画布也用 480x320（1:1 像素，不抽样）
     screen_box = (480, 320) if args.realscreen else (640, 200)
+    app_kwargs = {}
+    if args.fwmenu:
+        from k3ii.ui.keylabels import FWMENU_KEY_ORDER
+
+        # 6 个直读键 + 5 个矩阵导航键（自动排成第二行）；键条加高到两行
+        app_kwargs = {"key_order": FWMENU_KEY_ORDER, "key_box": (640, 132)}
     app = TkApp(session, bridge, screen, auto_capture=not args.no_capture,
                 screen_box=screen_box, body_box=body_box, body_theme=args.theme,
-                auto_refresh_ms=1500 if args.auto else 0)
+                auto_refresh_ms=1500 if args.auto else 0, **app_kwargs)
     mode = "检查点模式"
     if args.body:
         mode += "＋机身外壳（%s 主题）" % args.theme
@@ -177,7 +187,8 @@ def main(argv=None):
         mode = ("真机显示（路线A）：K-3 II 状态屏 · 官方手册 p.12 版式复刻（宿主绘制）"
                 "；DISP/KEY8F 切换 Control Panel")
     elif args.fwmenu:
-        mode = "B2 固件字库菜单（宿主触发；KEY90/KEY91 换选中项）"
+        mode = ("B2 固件字库菜单（宿主演示：4WU/4WD 上/下移 · 4WOK 进入子页 · MENU(KEY90) 返回上级；"
+                "像素/文案固件，排版/层级/触发宿主）")
     elif args.fwtext:
         mode = "B2 固件字库渲染（宿主触发）"
     elif not have_ckpt:

@@ -8,6 +8,10 @@
 约定：
   * 极性沿用 keypad：**低电平 = 按下**；
   * `fold(mode)` 只支持两条已验证的快路径（mode 2 -> 0x91，mode 3 -> 0x42）；
+  * 直读键里只有 KEY91→mode 2、S1→mode 3 这两条已验证快路径（DIRECT_KEY_MODES）；
+    其余直读键不拿别的 mode 冒充折叠（m46）；
+  * 矩阵导航键（4WOK/4WL/4WR/4WU/4WD）走固件自己的采样 0x0209BFE8（tap_matrix；m46），
+    读回 press/release 边沿；采样不改 13 字节状态、不置 dirty；
   * 13 字节状态的位表来自 keypad 的实测常量，不在这里重新猜。
 """
 
@@ -22,6 +26,11 @@ BIT_TABLE = {
     "KEY90": kp.BIT_90,
     "KEY91": kp.BIT_91,
 }
+
+# 直读键 → 已接通的固件折叠快路径（实测：mode 2 只更新 0x91→byte5.bit7；
+# mode 3 只更新 0x42→byte5.bit4）。其余 4 个直读键（AF/S2/DISP/MENU）没有已验证的快路径：
+# m45 之前 UI 一律 tap(name, 2)，那只会反复折算 0x91，不改变其它键自己的位（m46 改正）。
+DIRECT_KEY_MODES = {"KEY91": 2, "S1": 3}
 
 
 def decode_status(status):
@@ -44,6 +53,7 @@ class InputBridge:
         self._pad = None
         self.presses = 0
         self.folds = 0
+        self.samples = 0
         # 折叠是「可破坏性」操作：它会跑固件自己的 CSwitchService，
         # 跑完调度器会停在一个不再派发任务的状态（实测：之后再投递显示事件，
         # 任务虽然被置为 ready，但永远不会被调度到，pump 命中 0）。
@@ -102,6 +112,31 @@ class InputBridge:
                 "down_status": list(down.get("status") or b""),
                 "up_status": list(up.get("status") or b"")}
 
+    def _matrix_tap_worker(self, name):
+        """矩阵导航键一次「按下→松开」：位图送固件自己的采样 0x0209BFE8，读回边沿。
+
+        与 tap() 的区别：矩阵键不走 CSwitchService 折叠，而是让固件 CMatrixSwitchService
+        做边沿检测（0x010026D8 桩返回位图，KeyPad.set_buttons 提供）。先采一遍 0 基线，
+        再置位采样（应报 press），再清 0 采样（应报 release）。不写 13 字节状态、不置 dirty。
+        """
+        if name not in kp.MATRIX_KEYS:
+            raise KeyError("未知矩阵键 %r；可用 %s" % (name, sorted(kp.MATRIX_KEYS)))
+        pad = self._pad_in_worker()
+        group, bit = kp.MATRIX_KEYS[name]
+        mask = 1 << bit
+        pad.set_buttons(0, group=group)
+        base = pad.sample(group)
+        pad.set_buttons(mask, group=group)
+        down = pad.sample(group)
+        pad.set_buttons(0, group=group)
+        up = pad.sample(group)
+        self.presses += 2
+        self.samples += 3
+        keep = lambda s: {k: s.get(k) for k in
+                          ("current", "press", "release", "change", "returned", "mask")}
+        return {"kind": "matrix", "name": name, "group": group, "bit": bit, "mask": mask,
+                "baseline": keep(base), "down": keep(down), "up": keep(up)}
+
     # ---- 对外（线程安全） -----------------------------------------
     def press(self, name, pressed=True):
         return self.session.call(self._press_worker, name, bool(pressed))
@@ -117,6 +152,10 @@ class InputBridge:
 
     def tap(self, name, mode=2):
         return self.session.call(self._tap_worker, name, int(mode))
+
+    def tap_matrix(self, name):
+        "矩阵导航键（4WOK/4WL/4WR/4WU/4WD）：走固件采样（见 _matrix_tap_worker）。"
+        return self.session.call(self._matrix_tap_worker, name)
 
     def keys(self):
         return sorted(kp.KEYS)

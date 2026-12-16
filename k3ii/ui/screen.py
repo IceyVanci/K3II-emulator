@@ -214,10 +214,13 @@ def _make_drawer(machine, stride, size=0x40000):
 class FirmwareMenuSource(FirmwareTextSource):
     """屏幕内容 = 一页菜单，像素由固件 draw_string 画，选中项用反显。
 
-    键语义的诚实边界（不要读成"已验证的真机行为"）：
-      * KEY90/KEY91 = 上/下移选中项，这个映射是**推测**：真机矩阵采样在 C-Core 段跑不到，
-        未验证（见 docs v12.0 §3.1 R05）；
-      * S1 = 进入子页、S2 = 返回上级，这是**界面行为**，不等于真机按键功能。
+    键语义的诚实边界（不要读成"已验证的真机行为"；m46 起改写旧绑定）：
+      * 4WU/4WD = 上/下移选中项；4WOK = 确认进入选中项子页；KEY90(MENU) = 菜单中返回上一级；
+        4WL/4WR 及其他键不动作；旧绑定（KEY90/KEY91 上下、S1 进入、S2 返回）已删。
+      * 键名有固件依据：矩阵 group0 位 0..4 = CSwitchTestMode 的 4WOK/4WL/4WR/4WU/4WD
+        （d_keysemantics.md §2.1/§3）；KEY90 = 固件开关 0x20 MENU。
+      * 动作依据官方手册 PDF p.11（OK 确认 / 四向移动光标 / MENU 返回上一屏）；但接到这个
+        **宿主演示菜单**上、以及上/下与列表行的对应仍是界面演示/推断（真机菜单树未解，未验证——无实机）。
     """
 
     caption = "背屏：固件字库渲染 · 文案固件原文 / 排版与触发宿主（非自然调度）"
@@ -358,30 +361,35 @@ class FirmwareMenuSource(FirmwareTextSource):
                 "note": LABEL_MENU}
 
     # ---- 交互 --------------------------------------------------------
-    # ⚠ 上下键的语义是**推测**：真机矩阵采样在 C-Core 段跑不到，未验证
-    # （见 docs v12.0 §3.1 R05，也见 fwmenu.KEY_SEMANTICS_NOTE）。
-    # 进入/返回（S1/S2）是**界面行为**，不等于真机上的按键功能。
-    KEYMAP = {"KEY90": -1, "KEY91": +1}
-    ENTER_KEY = "S1"        # 界面上"进入子页"，不是真机键位定义
-    BACK_KEY = "S2"         # 界面上"返回上级"，不是真机键位定义
+    # m46：旧绑定 KEY90 上移 / KEY91 下移 / S1 进入 / S2 返回 已删（与 m44 正名矛盾，且无依据）。
+    # 现在：四向键上/下 + 4WOK 确认 + MENU 返回。键名 = 固件开关名（CSwitchTestMode）；
+    # 动作 = 官方手册 PDF p.11 的描述；接在宿主演示菜单上仍是界面演示/推断（见 fwmenu.KEY_SEMANTICS_NOTE）。
+    MOVE_KEYS = {"4WU": -1, "4WD": +1}
+    OK_KEY = "4WOK"         # 手册：OK button (E) ... confirm the selected item
+    MENU_KEY = "KEY90"      # 手册：MENU button (F) ... return to the previous screen
 
     def handle_key(self, name):
         """返回 True 表示这次按键改动了页面（调用方应重画）。
 
-        上下键的语义是推测；S1/S2 是界面行为。模型若是普通 MenuModel（没有页面栈），
-        S1/S2 一律返回 False —— 不假装能进一个不存在的子页。
+        4WU/4WD 上/下移、4WOK 进入选中项子页（没有子页/栈时返回 False）、KEY90(MENU) 返回上一级
+        （根页无上级返回 False）。键名/动作依据固件开关名与官方手册 PDF p.11；
+        接到宿主演示菜单仍是界面演示/推断（未验证——无实机，映射仍属推测）。其它键（含旧绑定
+        S1/S2/KEY91、4WL/4WR、AF/DISP）不驱动本页。
         """
-        delta = self.KEYMAP.get(name)
+        delta = self.MOVE_KEYS.get(name)
         if delta is not None:
             self.keys += 1
             self.model.move(delta)
             return True
-        if name in (self.ENTER_KEY, self.BACK_KEY):
-            action = "enter" if name == self.ENTER_KEY else "back"
-            handler = getattr(self.model, action, None)
-            if handler is None:
+        if name == self.OK_KEY:
+            enter = getattr(self.model, "enter", None)
+            if enter is None or not enter():
                 return False
-            if not handler():
+            self.keys += 1
+            return True
+        if name == self.MENU_KEY:
+            back = getattr(self.model, "back", None)
+            if back is None or not back():
                 return False
             self.keys += 1
             return True

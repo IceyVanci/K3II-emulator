@@ -24,3 +24,12 @@ FIRMWARE_NAMES = {"AF": "AF", "S2": "SWR", "S1": "SWS", "KEY8F": "DISP", "KEY90"
 # 界面按钮上实际显示的短标签
 KEY_LABELS = {"AF": "AF", "S1": "S1 半按", "S2": "S2 全按",
               "KEY8F": "DISP", "KEY90": "MENU", "KEY91": "KEY91"}
+
+# ---- 24 位矩阵的导航键（m46，2026-12-16 晚）--------------------------------
+# 固件名（CSwitchTestMode）：4WOK/4WL/4WR/4WU/4WD = group0 位 0..4（见 k3ii/host/keypad.MATRIX_KEYS）。
+# 方位短注（上/下/左/右）是手册语义的提示，物理行列未实机核实。
+NAV_KEY_ORDER = ("4WU", "4WD", "4WL", "4WR", "4WOK")
+MATRIX_LABELS = {"4WU": "4WU 上", "4WD": "4WD 下", "4WL": "4WL 左",
+                 "4WR": "4WR 右", "4WOK": "4WOK"}
+# --fwmenu / --camera 的按键条：6 个直读键 + 5 个矩阵导航键
+FWMENU_KEY_ORDER = KEY_ORDER + NAV_KEY_ORDER

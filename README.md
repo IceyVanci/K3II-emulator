@@ -5,6 +5,7 @@
 > **下一轮从这里开始（2026-12-16 05:5x 更新）**：先读 [当前入口-2026-12-16](docs/PENTAX-K3II-当前入口-2026-12-16.md) 与 [收口 v17.1](docs/PENTAX-K3II-收口-v17.1-2026-12-16.md)
 > （**12-16 凌晨场**：E56 = E55-5/E55-6 落地；E57 可选加固；m43 回读；测试 490→500；e57/e58/e59 soak 各 3/3；**02:33–05:26 中断 2h53m** 入账）。
 > **12-16 傍晚场**：m44 按键正名（S1=SWS / S2=SWR / AF / KEY8F=DISP / KEY90=MENU / KEY91=0x21 未命名）；m45 `--realscreen` 手册版式状态屏（宿主绘制）；见 [m44](_analysis/m44_keys_real_display.md) / [m45](_analysis/m45_realscreen_and_clicks.md)。
+> **12-16 晚场（新对话接手，m46）**：先补齐全量 500 干净 summary（**499 passed, 1 skipped in 388.13s**；`check_all` 四项全通过 421.5s；本会话 workspace-write 沙箱需工作区 TEMP + sitecustomize 垫片，见 [m46 报告 §1](_analysis/m46_matrix_menu_keys.md)）；m46 把 `--camera/--fwmenu` 菜单旧绑定（KEY90 上/KEY91 下/S1 进/S2 返）删掉，改 **4WU 上 / 4WD 下 / 4WOK 确认 / MENU 返回上级**（固件名 + 手册 PDF p.11；接宿主演示菜单仍是推断）；按键条第二行加 5 个矩阵导航键；直读键只走已接通快路径（S1→mode 3、KEY91→mode 2），其余不假折叠；测试 **510 项**；实点仅 4WD 一键实证；全量 510 未重跑。见 [m46](_analysis/m46_matrix_menu_keys.md)、[m47 按键名探针](_analysis/m47_key_unknown_probe.md)、[m47 路线 A 审计](_analysis/m47_routea_manual_next.md)。
 > 12-15 的 [收口 v17.0](docs/PENTAX-K3II-收口-v17.0-2026-12-15.md) / [当前入口-2026-12-15](docs/PENTAX-K3II-当前入口-2026-12-15.md) 仍可读（异常终止 13h17m、E54、图集、m42、soak v17.1 10/10）。
 > **E54 更正**（[_analysis/m41_report.md](_analysis/m41_report.md)，已落地 `fceb68f`）：**AP=2 是"用户只读/特权读写"不是"仅特权"**；0x3C 取指**只由 XN=1** 挡；
 > Unicorn 同时判 AP/XN/domain；「真机两条都阻止」「只看 XN」「清 XN 顺带放松 AP」与**诚实边界第 15 条作废**；固件 DACR 实为 `0x5555FFFF`。
@@ -28,7 +29,7 @@
 > 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动，`--screen` 走旁路出帧，`--bringup` 走「固件自己的 API 上电 -> 上传 -> 出帧」，需检查点）。
 > 3. 改任何东西之后跑四项检查（应当全部通过）：
 >    & $PY -u _analysis/check_all.py --fast        # 约 30 秒
->    & $PY -m pytest tests -q                     # 测试 **500 项**（1 项按环境跳过）
+>    & $PY -m pytest tests -q                     # 测试 **510 项**（1 项按环境跳过）
 >
 > **当前状态（2026-12-15 更新，最新）**
 >
@@ -208,7 +209,7 @@ python run_ui.py --cold             # 强制冷启动（不看检查点）：只
 python run_ui.py --no-capture       # 打开窗口但不自动抓帧（想自己点按键时用）
 python run_ui.py --screen-scale 3   # 抓帧渲染倍率（默认 2；只影响显示缩放，不改固件像素）
 python run_ui.py --fwtext           # 屏幕区改用**固件自己的字库渲染器**画状态（B2 档，2026-12-09 新增）
-python run_ui.py --fwmenu           # 屏幕区显示一页固件字库菜单，KEY90/KEY91 换选中项（B2 档）
+python run_ui.py --fwmenu           # 屏幕区显示一页固件字库菜单：4WU/4WD 上下移、4WOK 进入、MENU 返回（m46；宿主演示）
 python run_ui.py --body             # 窗口上方加机身外壳（正/背/顶三面矢量示意；背屏会镜像屏幕图）
 python run_ui.py --body --theme studio   # 机身主题（dark / studio）
 python run_ui.py --camera           # 同上的简写：一条命令看「虚拟相机」（机身 + 背屏固件字库菜单 + 肩屏）
@@ -225,10 +226,10 @@ python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件
 | `--no-capture` | 打开窗口但不自动抓帧 | 抓帧前会先恢复一次检查点（约 1.4 s） |
 | `--screen-scale N` | 抓帧渲染倍率，默认 `2` | 只对默认源生效；`--fwtext`/`--fwmenu` 走固件像素，不受影响 |
 | `--fwtext` | 屏幕源换成 `FirmwareTextSource`：固件字库画状态三行 | B2 档；必须标注「固件字库渲染 · 宿主触发（非自然调度）」 |
-| `--fwmenu` | 屏幕源换成 `FirmwareMenuSource`：一页 6 行菜单 | B2 档；两个 B2 开关同时给时 `--fwmenu` 优先 |
+| `--fwmenu` | 屏幕源换成 `FirmwareMenuSource`：一页 6 行菜单 | B2 档；两个 B2 开关同时给时 `--fwmenu` 优先；m46 起按键条第二行加 4WU/4WD/4WL/4WR/4WOK（走固件采样 0x0209BFE8） |
 | `--body` | 窗口上方显示机身外壳（`k3ii/ui/body.py`，49 图元） | 背屏**和取景器**都会镜像屏幕图；点机身按钮有 130 ms 按下反馈；顶面肩屏是**宿主绘制**的状态文本 |
 | `--theme dark\|studio` | 机身主题（配合 `--body`） | 工具栏还有「主题」按钮可运行时切换 |
-| `--camera` | 等价于 `--body --fwmenu` | 键盘：KEY90/91 上下、S1 进子页、S2 返回（键语义是推测） |
+| `--camera` | 等价于 `--body --fwmenu` | m46 改：4WU/4WD 上下、4WOK 确认进入子页、MENU(KEY90) 返回上级（键名固件名/动作手册 PDF p.11；接宿主演示菜单仍是推断；旧 KEY90/91 上下、S1 进入、S2 返回已删） |
 | `--auto` | 自动刷新（默认 1.5 s 一次，每拍推进 100k 条），工具栏「自动」也可切换 | 只对廉价源生效；TICK 会真的往上走（一页渲染 1.3 s，见推进记录 §37） |
 | `--selfcheck` | 不开窗口的自检（三种屏幕源各抓一次 + 打印标注与耗时） | 全绿退出 0，失败退出 4；适合换机器后先跑它 |
 
@@ -255,11 +256,12 @@ python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件
 > 就是 `python run_ui.py --cold --camera --screenshot …` 直接截的，状态栏里
 > `boot=cold`、`ticks=35` / `fw_tick=34`（宿主 35、固件字段 34，两个独立来源互相印证）。
 
-窗口 = 机身画布（可选）+ 屏幕画布 + 6 个虚拟按键（AF / S1 / S2 / KEY8F / KEY90 / KEY91）+ 状态栏。
+窗口 = 机身画布（可选）+ 屏幕画布 + 6 个虚拟按键（AF / S1 / S2 / KEY8F / KEY90 / KEY91）+ 状态栏（m46 起 `--fwmenu/--camera` 另有第二行 5 个矩阵导航键 4WU/4WD/4WL/4WR/4WOK：标签按固件名，走固件采样 0x0209BFE8）。
 
-* 按键点击走**固件自己的折叠代码**（`0x0209C72x` 快路径），状态栏出现 `keys=dirty` 即表示已触发；
+* 按键点击走**固件自己的折叠代码**（`0x0209C72x` 快路径），状态栏出现 `keys=dirty` 即表示已触发；**m46 更正**：直读键里只有 S1→mode 3（0x42→byte5.bit4）与 KEY91→mode 2（0x91→byte5.bit7）有已验证快路径；AF/S2/DISP/MENU 不再假调 mode 2（状态栏如实说无快路径）；
 * 抓帧前会自动用检查点恢复一次（约 1.4 s）—— 因为折叠会让调度器停摆，详见 [实施计划 v11.0](docs/PENTAX-K3II-三阶段实施计划-v11.0-2026-12-09.md) §8.4；
 * 代码：`k3ii/ui/`（`layout` 纯函数 / `session` 会话线程 / `input` 按键 / `screen` 屏幕源 / `app` 窗口）。
+* **m46（2026-12-16 晚）**：`--camera/--fwmenu` 菜单导航 = 4WU 上 / 4WD 下 / 4WOK 确认进入 / MENU 返回上级（旧绑定已删；接宿主演示菜单仍是界面演示/推断）；矩阵导航键走固件采样 0x0209BFE8（`InputBridge.tap_matrix`）；详见 [m46 报告](_analysis/m46_matrix_menu_keys.md)。
 
 ### 0.5.1 屏幕内容的下一条路：固件绘图核心直调（B2，2026-12-09 发现）
 
@@ -290,6 +292,7 @@ python run_ui.py --body --fwmenu    # 推荐组合：机身 + 背屏里的固件
 ```bash
 python run_ui.py --fwmenu        # 窗口里出现一页固件字库菜单；点 KEY90/KEY91 换选中项（反显随之移动）
 ```
+（下面这条是 12-09 旧绑定的历史记录；**m46 起菜单导航已改为 4WU/4WD + 4WOK + MENU**，见 §0.5 的 m46 说明。）
 实测（`_analysis/m14_r06_ui_smoke.py`，2026-12-09 03:40）：启动 1.6 s → 首屏选中 `REC MODE` →
 点两次 `KEY91` → 选中依次变成 `IMAGE QUALITY` / `AF MODE`，屏幕区图片同步重画（`_analysis/frame_ui_menu.png`）。
 这就是 v12.0 的 R01/R02（里程碑 M14），也是目前唯一既零补丁、又能产出固件像素的路线。

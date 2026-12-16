@@ -146,12 +146,14 @@ def test_menu_source_key_mapping_moves_selection(tmp_path):
     drawer = FakeDrawer()
     src = FirmwareMenuSource(FakeSession(FakeMachine()), tmp_path / "m.png",
                             drawer_factory=lambda m: drawer)
-    assert src.handle_key("S1") is False, "未映射的键不动页面"
-    assert src.handle_key("KEY91") is True
+    # m46：旧绑定（KEY90 上移 / KEY91 下移 / S1 进入 / S2 返回）已删；导航改用四向键 4WU/4WD。
+    assert src.handle_key("S1") is False, "快门半按不是菜单上下键（m46 正名后旧绑定已删）"
+    assert src.handle_key("KEY91") is False, "0x21 仍未定名，不参与菜单导航"
+    assert src.handle_key("4WD") is True, "4WD 下移"
     assert src.model.selected == 1
     r = src.capture()
     assert r["info"]["choice"] == DEFAULT_ITEMS[1]
-    assert src.handle_key("KEY90") is True
+    assert src.handle_key("4WU") is True, "4WU 上移"
     assert src.model.selected == 0
     assert src.keys == 2
 
@@ -335,23 +337,26 @@ def _menu_source(tmp_path, model=None):
     return src, drawer
 
 
-def test_menu_source_s1_enters_submenu_and_s2_returns(tmp_path):
+def test_menu_source_4wok_enters_submenu_and_menu_returns(tmp_path):
     stack = default_stack()
     src, _drawer = _menu_source(tmp_path, stack)
-    assert src.handle_key("S1") is True, "S1 进入子页"
+    assert src.handle_key("4WOK") is True, "4WOK（OK）进入选中项子页"
     assert stack.depth == 2
     r = src.capture()
     assert r["info"]["depth"] == 2
     assert r["info"]["path"] == "%s > %s" % (DEFAULT_TITLE, DEFAULT_ITEMS[0])
     assert r["info"]["choice"] == SUBMENU_ITEMS[DEFAULT_ITEMS[0]][0]
-    assert src.handle_key("S2") is True, "S2 返回上级"
+    assert src.handle_key("KEY90") is True, "MENU 在菜单中返回上一级（手册 p.11）"
     assert stack.depth == 1
-    assert src.handle_key("S2") is False, "根页返回返回 False，不崩"
+    assert src.handle_key("KEY90") is False, "根页再按 MENU：演示里没有更上一屏 → 不动作，不崩"
     assert stack.depth == 1
+    assert src.handle_key("S1") is False and src.handle_key("S2") is False
 
 
-def test_menu_source_s1_without_submenu_returns_false(tmp_path):
+def test_menu_source_ok_and_menu_without_stack_return_false(tmp_path):
     src, _drawer = _menu_source(tmp_path)          # 默认是普通 MenuModel
+    assert src.handle_key("4WOK") is False, "没有页面栈 → 不假装能进入子页"
+    assert src.handle_key("KEY90") is False, "没有页面栈 → 不存在返回上级"
     assert src.handle_key("S1") is False
     assert src.handle_key("S2") is False
     assert src.keys == 0, "页面没变就不计按键"
@@ -380,7 +385,7 @@ def test_menu_source_render_calls_follow_page_size(tmp_path):
     # 字形缓存真的挂上了（首帧必有未命中 = 真的调了固件）
     assert src.last_info.get("glyph_misses", 0) > 0, "首帧应有字形未命中（= 固件被调用）"
 
-    assert src.handle_key("S1") is True
+    assert src.handle_key("4WOK") is True
     src.capture()
     sub_rows = 1 + len(SUBMENU_ITEMS[DEFAULT_ITEMS[0]]) + 1
     assert src.last_info["drawn_rows"] == sub_rows, "换页后按新页行数重画"
@@ -390,12 +395,14 @@ def test_menu_source_render_calls_follow_page_size(tmp_path):
 
 
 def test_key_semantics_are_marked_as_inferred():
-    "上下键语义是推测，必须写在模块里，防止被当成已验证的真机行为。"
+    "四向/MENU 接宿主演示菜单仍是推断，必须写在模块里，防止被当成已验证的真机行为。"
     from k3ii.ui import fwmenu
 
     assert "推测" in fwmenu.KEY_SEMANTICS_NOTE
     assert "未验证" in fwmenu.KEY_SEMANTICS_NOTE
+    assert "手册" in fwmenu.KEY_SEMANTICS_NOTE
     assert "推测" in fwmenu.__doc__ and "未验证" in fwmenu.__doc__
     assert "推测" in FirmwareMenuSource.handle_key.__doc__
-
+    assert "4WU" in FirmwareMenuSource.handle_key.__doc__
+    assert "手册" in FirmwareMenuSource.handle_key.__doc__
 

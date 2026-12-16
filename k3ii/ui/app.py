@@ -14,7 +14,8 @@ import threading
 import time
 import tkinter as tk
 
-from .keylabels import KEY_LABELS
+from .input import DIRECT_KEY_MODES
+from .keylabels import KEY_LABELS, KEY_ORDER, MATRIX_LABELS
 from .layout import fit_inside, format_status, grid_rects, hit_test, subsample_factor
 from .screen import KIND_IMAGE
 
@@ -22,7 +23,8 @@ from .screen import KIND_IMAGE
 # 这两层都不认识模拟器，窗口只是把它们的图元画出来、把点击翻译成 part id。
 BODY_THEMES = ("dark", "studio")
 
-KEY_ORDER = ("AF", "S1", "S2", "KEY8F", "KEY90", "KEY91")
+# KEY_ORDER（6 个直读键）现在定义在 keylabels.py；此处 import 进来保持 `app.KEY_ORDER` 可用（旧脚本用）。
+# --fwmenu/--camera 模式由 run_ui 传 key_order=FWMENU_KEY_ORDER（6 直读 + 5 矩阵导航键）。
 DEFAULT_TITLE = "PENTAX K-3 II 固件模拟器 · 虚拟界面"
 
 
@@ -32,10 +34,12 @@ class TkApp:
     def __init__(self, session, bridge, screen, title=DEFAULT_TITLE,
                  screen_box=(640, 200), key_box=(640, 96), poll_ms=400,
                  background="#141414", auto_capture=True,
-                 body_box=None, body_theme="dark", auto_refresh_ms=0):
+                 body_box=None, body_theme="dark", auto_refresh_ms=0,
+                 key_order=None):
         self.session = session
         self.bridge = bridge
         self.screen = screen
+        self.key_order = tuple(KEY_ORDER if key_order is None else key_order)
         self.screen_box = (int(screen_box[0]), int(screen_box[1]))
         self.key_box = (int(key_box[0]), int(key_box[1]))
         self.poll_ms = int(poll_ms)
@@ -326,16 +330,17 @@ class TkApp:
             self._set_status("机身点击：空白处（机壳层是界面示意，不是硬件事实）")
             return
         self._flash_pressed(part)          # 先给按下反馈，再说它映射到哪个键
-        if part in ("front.release", "top.shutter"):
-            # 这根键同时是「快门」：真正按下后要走三处联动（见 _fire_shutter）
-            self._pending_shutter = True
         key = key_for_body_part(part)
         if key is None:
             self._set_status("机身点击：%s（%s）" % (part, describe(part)), sticky=1.5)
             return
+        if part in ("front.release", "top.shutter"):
+            # 这根键同时是「快门」：真正按下后要走三处联动（见 _fire_shutter）。
+            # m46：只对已映射的快门键置位（旧代码 top.shutter 未映射也会留下 pending，连累下一次按键）。
+            self._pending_shutter = True
         self._set_status("机身点击：%s → 固件按键 %s"
                          % (part, describe(part).split("-> ")[-1]), sticky=1.5)
-        self._submit(lambda: self.bridge.tap(key, 2), self._on_tap)
+        self._press_key(key)
 
     def _draw_screen_hint(self, text):
         c = self.screen_canvas
@@ -346,11 +351,16 @@ class TkApp:
         c = self.key_canvas
         c.delete("all")
         area = (0, 0, self.key_box[0], self.key_box[1])
-        self._key_rects = grid_rects(len(KEY_ORDER), area, columns=len(KEY_ORDER), gap=6, pad=6)
-        for name, (x, y, w, h) in zip(KEY_ORDER, self._key_rects):
+        order = self.key_order
+        # 列数 = 直读键个数（6）；--fwmenu 时 11 个键自动排成两行（6 + 5 矩阵导航键）。
+        cols = min(len(order), len(KEY_ORDER))
+        self._key_rects = grid_rects(len(order), area, columns=cols or 1, gap=6, pad=6)
+        for name, (x, y, w, h) in zip(order, self._key_rects):
             c.create_rectangle(x, y, x + w, y + h, fill="#262626", outline="#555555")
             # 2026-12-16：显示有证据的开关名（DISP/MENU/S1 半按/S2 全按…），内部键名不变；见 keylabels.py
-            c.create_text(x + w // 2, y + h // 2, text=KEY_LABELS.get(name, name), fill="#dddddd")
+            # m46：矩阵导航键（4WU/4WD/4WL/4WR/4WOK）显示在第二行，名字来自固件 CSwitchTestMode。
+            text = KEY_LABELS.get(name, name) if name in KEY_LABELS else MATRIX_LABELS.get(name, name)
+            c.create_text(x + w // 2, y + h // 2, text=text, fill="#dddddd")
 
     def _drain(self):
         """主线程：把 worker 的结果取出来执行（每 30 ms 一次）。"""
@@ -520,8 +530,49 @@ class TkApp:
         idx = hit_test(self._key_rects, event.x, event.y)
         if idx is None:
             return
-        name = KEY_ORDER[idx]
-        self._submit(lambda: self.bridge.tap(name, 2), self._on_tap)
+        self._press_key(self.key_order[idx])
+
+    # ---- 按键分发（m46）------------------------------------------------
+    def _press_key(self, name):
+        """按一次键：矩阵导航键走固件采样；直读键只走各自已接通的折叠快路径；没有快路径就不假折叠。
+
+        旧实现（m45 及以前）所有键都 bridge.tap(name, 2)：mode 2 只读 0x91，因此除 KEY91 外的
+        直读键点了也不会改变自己的状态位。现在 S1→mode 3（0x42→bit4）、KEY91→mode 2（0x91→bit7），
+        其余直读键不改写固件状态，只报界面事件（并让屏幕源自身的 handle_key 决定是否换页）。
+        """
+        if name in MATRIX_LABELS:
+            self._submit(lambda n=name: self.bridge.tap_matrix(n), self._on_matrix_tap)
+            return
+        mode = DIRECT_KEY_MODES.get(name)
+        if mode is None:
+            self._on_direct_without_fold(name)
+            return
+        self._submit(lambda n=name, m=mode: self.bridge.tap(n, m), self._on_tap)
+
+    def _on_direct_without_fold(self, name):
+        "没有已验证折叠快路径的直读键：不拿 mode 2 冒充折叠，只做界面动作。"
+        self._set_status("按键 %s：无已验证的固件折叠快路径（只接 KEY91→mode2、S1→mode3）；只走界面动作"
+                         % name, sticky=2.0)
+        handler = getattr(self.screen, "handle_key", None)
+        if handler is not None and handler(name):
+            self.capture(clean=False)
+
+    def _on_matrix_tap(self, res):
+        "矩阵导航键采样结果：显示固件报的 press/release 边沿；只有采样报出按下边沿才驱动宿主菜单演示。"
+        if isinstance(res, Exception):
+            self._set_status("矩阵键失败：%s" % res)
+            return
+        down = res.get("down") or {}
+        up = res.get("up") or {}
+        mask = res.get("mask") or 0
+        press_ok = bool(down.get("press", 0) & mask)
+        release_ok = bool(up.get("release", 0) & mask)
+        self._set_status("矩阵键 %s：固件采样 group%d 位%d → 按下边沿=0x%02X 松开边沿=0x%02X（0x0209BFE8）"
+                         % (res.get("name"), res.get("group", 0), res.get("bit", 0),
+                            down.get("press", 0), up.get("release", 0)), sticky=2.5)
+        handler = getattr(self.screen, "handle_key", None)
+        if handler is not None and press_ok and release_ok and handler(res.get("name")):
+            self.capture(clean=False)
 
     def _on_tap(self, res):
         if isinstance(res, Exception):
@@ -541,9 +592,9 @@ class TkApp:
             self._pending_shutter = False
             self._fire_shutter()
         name = res.get("name")
-        if name in ("KEY90", "KEY91"):
-            # 上下键顺手带动顶部拨盘刻度（纯装饰），让「有反应」看得见
-            self._dial_ticks = (self._dial_ticks + (1 if name == "KEY91" else -1)) % 8
+        if name == "KEY91":
+            # m46：KEY91（0x21 未定名）仍是唯一走 mode 2 的键；点击顺手带动顶部拨盘刻度（纯装饰）
+            self._dial_ticks = (self._dial_ticks + 1) % 8
             self._draw_dial()
         # 固件字库菜单：按键直接改变页面（B2 档的交互回路），不需要重开检查点
         handler = getattr(self.screen, "handle_key", None)

@@ -54,8 +54,9 @@ def test_switch_name_evidence_matches_image_tables():
 
 def test_app_draws_labels_not_internal_ids():
     src = (ROOT / "k3ii" / "ui" / "app.py").read_text(encoding="utf-8")
-    assert "from .keylabels import KEY_LABELS" in src
-    assert "text=KEY_LABELS.get(name, name)" in src
+    assert "from .keylabels import KEY_LABELS, KEY_ORDER, MATRIX_LABELS" in src
+    assert "KEY_LABELS.get(name, name)" in src
+    assert "MATRIX_LABELS.get(name, name)" in src
 
 
 def test_body_keymap_is_evidence_based():
