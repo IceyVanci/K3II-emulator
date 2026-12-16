@@ -14,6 +14,7 @@
 import argparse
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import time
@@ -51,6 +52,13 @@ def main(argv=None) -> int:
         ok = res.returncode == 0
         results.append((name, ok, dt))
         print("  [%s] %-30s %6.1fs" % ("OK  " if ok else "FAIL", name, dt), flush=True)
+        # 2026-12-16 m46：全绿时也补打 pytest 的摘要行。原先只在失败时打尾部，成功时把
+        # "N passed, M skipped in ..." 吞掉（迁移交接 §7-1 的坑：--fast 又跳过全量 → 看不到摘要）。
+        if ok and name.startswith("pytest"):
+            hits = [ln.strip() for ln in (res.stdout or "").splitlines()
+                    if re.search(r"\b\d+ (passed|failed|errors?|skipped)\b", ln)]
+            if hits:
+                print("         pytest 摘要：" + hits[-1][:240], flush=True)
         # 只在失败时打印尾部：全绿时 pytest 的 faulthandler 噪声会把结论淹掉
         # （实测：全绿但日志里有 80+ 条 access violation 报告，见自主推进记录 §2.13）。
         if not ok:
