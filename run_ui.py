@@ -8,6 +8,7 @@
     python run_ui.py --no-capture    # 启动时不自动抓帧
     python run_ui.py --fwtext        # 屏幕区用**固件自己的字库渲染器**画状态（B2 档）
     python run_ui.py --camera        # 一条命令看虚拟相机（= --body --fwmenu）
+    python run_ui.py --realscreen    # 真机显示（路线A）：按官方手册复刻的 K-3 II 状态屏（宿主绘制）
 
 窗口内容：
   * 屏幕画布：优先显示**固件自己上传的一帧**；拿不到就退到状态面板（并写明「固件尚未绘制」）；
@@ -35,6 +36,7 @@ def _selfcheck(session):
     import time
 
     from k3ii.ui.fwmenu import LABEL_MENU, default_stack
+    from k3ii.ui.realscreen import RealStatusSource
     from k3ii.ui.screen import (LABEL_FW_TEXT, FirmwareFrameSource,
                                 FirmwareMenuSource, FirmwareTextSource,
                                 make_default_source)
@@ -47,6 +49,7 @@ def _selfcheck(session):
         ("固件字库状态页", FirmwareTextSource(session, PNG.with_name("frame_selfcheck_text.png"))),
         ("固件字库菜单页", FirmwareMenuSource(session, PNG.with_name("frame_selfcheck_menu.png"),
                                         model=default_stack())),
+        ("真机状态屏（手册版式复刻）", RealStatusSource(PNG.with_name("frame_selfcheck_realscreen.png"))),
     ]
     ok = True
     for name, source in cases:
@@ -94,6 +97,9 @@ def main(argv=None):
     ap.add_argument("--cold", action="store_true", help="强制冷启动（不看检查点）")
     ap.add_argument("--no-capture", action="store_true", help="启动时不自动抓帧")
     ap.add_argument("--screen-scale", type=int, default=2, help="抓帧渲染倍率（默认 2）")
+    ap.add_argument("--realscreen", action="store_true",
+                    help="真机显示（路线A）：按 K-3 II 官方手册 p.12 版式复刻 Status Screen；"
+                         "DISP/KEY8F 切换 Control Panel（宿主绘制，数值为手册示例，非固件像素）")
     ap.add_argument("--fwtext", action="store_true",
                     help="屏幕区改用固件自己的字库渲染器画状态（B2 档：固件字库渲染 · 宿主触发（非自然调度））")
     ap.add_argument("--fwmenu", action="store_true",
@@ -141,7 +147,11 @@ def main(argv=None):
         return 0 if ok else 4
 
     bridge = InputBridge(session)
-    if args.fwmenu:
+    if args.realscreen:
+        from k3ii.ui.realscreen import RealStatusSource
+
+        screen = RealStatusSource(PNG.with_name("frame_realscreen.png"))
+    elif args.fwmenu:
         from k3ii.ui.fwmenu import default_stack
         from k3ii.ui.screen import FirmwareMenuSource
 
@@ -155,13 +165,18 @@ def main(argv=None):
         screen = make_default_source(session, PNG, have_checkpoint=have_ckpt,
                                      scale=int(args.screen_scale))
     body_box = (640, 210) if args.body else None
+    # 真机状态屏是 480x320 的 3:2 画面 → 屏幕画布也用 480x320（1:1 像素，不抽样）
+    screen_box = (480, 320) if args.realscreen else (640, 200)
     app = TkApp(session, bridge, screen, auto_capture=not args.no_capture,
-                body_box=body_box, body_theme=args.theme,
+                screen_box=screen_box, body_box=body_box, body_theme=args.theme,
                 auto_refresh_ms=1500 if args.auto else 0)
     mode = "检查点模式"
     if args.body:
         mode += "＋机身外壳（%s 主题）" % args.theme
-    if args.fwmenu:
+    if args.realscreen:
+        mode = ("真机显示（路线A）：K-3 II 状态屏 · 官方手册 p.12 版式复刻（宿主绘制）"
+                "；DISP/KEY8F 切换 Control Panel")
+    elif args.fwmenu:
         mode = "B2 固件字库菜单（宿主触发；KEY90/KEY91 换选中项）"
     elif args.fwtext:
         mode = "B2 固件字库渲染（宿主触发）"

@@ -418,6 +418,11 @@ class TkApp:
             return
         c = self.screen_canvas
         c.delete("all")
+        # 2026-12-16：真机状态屏 DISP 换页时，常驻 caption 也要跟着换（之前只在建窗时取一次）
+        cap_text = getattr(self.screen, "caption", "") or ""
+        if cap_text and getattr(self, "caption_label", None) is not None:
+            if self.caption_label.cget("text") != cap_text:
+                self.caption_label.config(text=cap_text)
         if cap.get("kind") == KIND_IMAGE:
             path = cap.get("path")
             size = cap.get("size") or (0, 0)
