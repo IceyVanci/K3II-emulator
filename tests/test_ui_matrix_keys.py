@@ -23,11 +23,12 @@ def test_matrix_keys_come_from_firmware_group0_bits():
     from k3ii.host.keypad import GROUP_COUNT, MATRIX_KEYS
     assert GROUP_COUNT == 3
     assert MATRIX_KEYS == {"4WOK": (0, 0), "4WL": (0, 1), "4WR": (0, 2),
-                           "4WU": (0, 3), "4WD": (0, 4)}
+                           "4WU": (0, 3), "4WD": (0, 4),
+                           "LIVE": (0, 7)}   # m50：--realscreen 的宿主演示入口（开关 0x06）
 
 
 def test_matrix_key_table_matches_image_switch_table():
-    """有镜像就连回固件开关表 0x020BE3F0 核一遍：id 0x00..0x04 = group0 / bit0..4。"""
+    """有镜像就连回固件开关表 0x020BE3F0 核一遍：id 0x00..0x04 = group0 / bit0..4；0x06 = group0 / bit7。"""
     if not IMAGE.exists():
         pytest.skip("缺少 _analysis/p0_image.bin")
     import struct
@@ -35,12 +36,13 @@ def test_matrix_key_table_matches_image_switch_table():
     base = 0x02000000
     tbl = 0x020BE3F0
     from k3ii.host.keypad import MATRIX_KEYS
-    sid_of = {"4WOK": 0x00, "4WL": 0x01, "4WR": 0x02, "4WU": 0x03, "4WD": 0x04}
+    sid_of = {"4WOK": 0x00, "4WL": 0x01, "4WR": 0x02, "4WU": 0x03, "4WD": 0x04,
+              "LIVE": 0x06}
     for name, (group, bit) in MATRIX_KEYS.items():
         g, mask = struct.unpack_from("<II", img, tbl - base + sid_of[name] * 8)
         assert (g, mask) == (group, 1 << bit), (name, g, mask)
     # 固件打印的名字串也在镜像里
-    for s in (b"4WOK", b"4WL", b"4WR", b"4WU", b"4WD"):
+    for s in (b"4WOK", b"4WL", b"4WR", b"4WU", b"4WD", b"LIVE"):
         assert s in img, s
 
 
@@ -49,6 +51,9 @@ def test_keylabels_matrix_labels_keep_firmware_names():
     from k3ii.ui import keylabels as KL
     assert KL.NAV_KEY_ORDER == ("4WU", "4WD", "4WL", "4WR", "4WOK")
     assert KL.FWMENU_KEY_ORDER == KL.KEY_ORDER + KL.NAV_KEY_ORDER
+    assert KL.REALSCREEN_KEY_ORDER == KL.KEY_ORDER + ("LIVE",)
+    assert "LIVE" not in KL.NAV_KEY_ORDER, "LIVE 不是四向导航键，不进 --camera 菜单条"
+    assert KL.MATRIX_LABELS["LIVE"] == "LIVE"
     assert set(KL.MATRIX_LABELS) == set(MATRIX_KEYS)
     for name in KL.NAV_KEY_ORDER:
         assert KL.MATRIX_LABELS[name].startswith(name), name
@@ -145,13 +150,14 @@ def test_inputbridge_tap_matrix_uses_real_firmware_sample(restored_cpu):
             return fn(*a, **k)
 
     br = InputBridge(Ses(), pad_factory=lambda m: KeyPad(m))
-    for name, bit in (("4WU", 3), ("4WOK", 0), ("4WD", 4), ("4WL", 1), ("4WR", 2)):
+    for name, bit in (("4WU", 3), ("4WOK", 0), ("4WD", 4), ("4WL", 1), ("4WR", 2),
+                      ("LIVE", 7)):
         r = br.tap_matrix(name)
         assert r["down"]["returned"] is True and r["up"]["returned"] is True
         assert r["down"]["press"] == 1 << bit, (name, r["down"])
         assert r["up"]["release"] == 1 << bit, (name, r["up"])
         assert r["down"]["current"] == 1 << bit and r["up"]["current"] == 0
-    assert br.dirty is False and br.samples == 15
+    assert br.dirty is False and br.samples == 18
 
 
 # ---- 菜单源：新绑定 / 旧绑定删除 ---------------------------------------

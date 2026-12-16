@@ -148,3 +148,74 @@ def test_info_select_screen_renders_manual_options():
     im2 = render_info_select()
     assert im.tobytes() == im2.tobytes()
     assert im.getbbox() is not None
+
+
+# ---- m50：Live View（手册 PDF p.13 / 印刷 p.11）----------------------------
+LIVEVIEW_26_GOLDEN = (
+    "Exposure Mode", "Flash Mode", "Drive Mode", "White Balance", "Custom Image",
+    "Digital Filter/HDR Capture/Pixel Shift Resolution", "Wireless LAN status",
+    "GPS positioning status", "AE Metering", "Shake Reduction/Horizon Correction/Movie SR",
+    "Battery level", "Temperature warning", "Electronic Level (horizontal tilt)",
+    "Electronic Level (vertical tilt)", "Histogram", "EV Compensation", "EV bar scale",
+    "Operation guide", "AE Lock", "Shutter speed", "Aperture value", "Sensitivity",
+    "File Format", "Card slot number in use", "Image storage capacity",
+    "Face detection frame (when [Contrast AF] is set to [Face Detection])",
+)
+
+
+def test_liveview_items_and_example_are_manual_text():
+    from k3ii.ui.realscreen import LIVEVIEW_ITEMS, LIVEVIEW_EXAMPLE, CAPTION_LIVEVIEW
+    assert len(LIVEVIEW_ITEMS) == 26
+    assert LIVEVIEW_ITEMS == LIVEVIEW_26_GOLDEN
+    # 手册 PDF p.13 示例值（示意，不是机内状态）
+    assert LIVEVIEW_EXAMPLE["exposure_mode"] == "P"
+    assert LIVEVIEW_EXAMPLE["wb"] == "AWB"
+    assert LIVEVIEW_EXAMPLE["filter"] == "HDR AUTO"
+    assert LIVEVIEW_EXAMPLE["shutter"] == "1/2000"
+    assert LIVEVIEW_EXAMPLE["aperture"] == "F2.8"
+    assert LIVEVIEW_EXAMPLE["iso"] == "1600"
+    assert LIVEVIEW_EXAMPLE["capacity"] == "99999"
+    assert LIVEVIEW_EXAMPLE["ev"] == "+1.7EV"
+    assert LIVEVIEW_EXAMPLE["ev_bar"] == "±0EV"
+    assert LIVEVIEW_EXAMPLE["format"] == "RAW"
+    assert "印刷 p.11" in CAPTION_LIVEVIEW and "PDF p.13" in CAPTION_LIVEVIEW
+    assert "占位" in CAPTION_LIVEVIEW and "非固件像素" in CAPTION_LIVEVIEW
+
+
+def test_liveview_screen_renders_and_live_key_toggles(tmp_path):
+    from k3ii.ui.realscreen import (RealStatusSource, CAPTION, CAPTION_PANEL,
+                                    CAPTION_LIVEVIEW, render_liveview, W, H)
+    im = render_liveview()
+    assert im.size == (W, H) == (480, 320) and im.mode == "RGB"
+    im2 = render_liveview()
+    assert im.tobytes() == im2.tobytes()
+    assert im.getbbox() is not None
+    src = RealStatusSource(tmp_path / "rs.png")
+    assert src.handle_key("LIVE") is True            # 宿主演示入口（不是真机 K 键）
+    assert src.page == "liveview" and src.caption == CAPTION_LIVEVIEW
+    assert "Live View" in src.caption and "占位" in src.caption
+    cap = src.capture()
+    assert cap["info"]["page"] == "liveview"
+    assert cap["info"]["live_view_placeholder"] is True
+    assert cap["info"]["fields"] == 26
+    assert "印刷 p.11" in cap["info"]["source"] and "PDF p.13" in cap["info"]["source"]
+    # Live View 页：KEY8F 不动作（三态循环只在 status/panel/select）；其它键也不动作
+    assert src.handle_key("KEY8F") is False and src.page == "liveview"
+    for k in ("AF", "S1", "S2", "KEY90", "KEY91", "4WU", "4WOK"):
+        assert src.handle_key(k) is False and src.page == "liveview"
+    assert src.handle_key("LIVE") is True            # 再按 LIVE 退出，回到进入前的页
+    assert src.page == "status" and src.caption == CAPTION
+    # 从 panel 进 → 退出回 panel（保留原页）
+    assert src.handle_key("KEY8F") is True and src.page == "panel"
+    assert src.handle_key("LIVE") is True and src.page == "liveview"
+    assert src.handle_key("LIVE") is True and src.page == "panel"
+    assert src.caption == CAPTION_PANEL
+
+
+def test_run_ui_wires_real_key_order_for_realscreen():
+    root = pathlib.Path(__file__).resolve().parents[1]
+    text = (root / "run_ui.py").read_text(encoding="utf-8")
+    assert "REALSCREEN_KEY_ORDER" in text
+    assert '"key_order": REALSCREEN_KEY_ORDER' in text
+    from k3ii.ui import keylabels as KL
+    assert KL.REALSCREEN_KEY_ORDER == KL.KEY_ORDER + ("LIVE",)

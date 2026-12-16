@@ -118,18 +118,21 @@ KEYS = {
     "KEY91":  0x91,
 }
 
-# ---- 24 位矩阵的导航键（四向键 + 中键；m46 新增）----------------------------
+# ---- 24 位矩阵的按键：四向键 + 中键（m46）+ LIVE（m50）-------------------------
 # 名字来自固件自己的 CSwitchTestMode 打印名（_analysis/d_keysemantics.md §3）：
 #   id 0x00=4WOK、0x01=4WL、0x02=4WR、0x03=4WU、0x04=4WD（全在 group0，位 0..4）。
 # 组/位是固件开关表 0x020BE3F0 的实测（§2.1）；这些是**矩阵位**（id），不是资源 id。
 # 【推断】4WU/4WD/4WL/4WR ↔ 真机四向键的 上/下/左/右：固件名自带 U/D/L/R；手册 p.11 只给
 # 四向键 (ABCD) 总称与「move the cursor」。物理行列仍未解（d_keysemantics §5）。
+# LIVE：group0 位7 = 开关 ID 0x06，CSwitchTestMode 名 LIVE（手册的 Live View/REC button (K) 对应它
+# 是推断；这里只当 --realscreen 的宿主演示入口，不宣称等于真机 K 键）。
 MATRIX_KEYS = {
     "4WOK": (0, 0),
     "4WL": (0, 1),
     "4WR": (0, 2),
     "4WU": (0, 3),
     "4WD": (0, 4),
+    "LIVE": (0, 7),
 }
 
 # 24 位开关矩阵（三组 × 8 位）。上面 MATRIX_KEYS 只是其中 5 个有固件名字的导航位；

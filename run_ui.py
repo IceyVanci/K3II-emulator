@@ -8,7 +8,7 @@
     python run_ui.py --no-capture    # 启动时不自动抓帧
     python run_ui.py --fwtext        # 屏幕区用**固件自己的字库渲染器**画状态（B2 档）
     python run_ui.py --camera        # 一条命令看虚拟相机（= --body --fwmenu）
-    python run_ui.py --realscreen    # 真机显示（路线A）：手册三屏近似复刻（Status/Control Panel/Info Display select；DISP 三态循环）
+    python run_ui.py --realscreen    # 真机显示（路线A）：四屏近似复刻（Status/Control Panel/Info Display select/Live View<占位>；DISP 三态 + LIVE 键）
 
 窗口内容：
   * 屏幕画布：优先显示**固件自己上传的一帧**；拿不到就退到状态面板（并写明「固件尚未绘制」）；
@@ -100,9 +100,10 @@ def main(argv=None):
     ap.add_argument("--no-capture", action="store_true", help="启动时不自动抓帧")
     ap.add_argument("--screen-scale", type=int, default=2, help="抓帧渲染倍率（默认 2）")
     ap.add_argument("--realscreen", action="store_true",
-                    help="真机显示（路线A）：按 K-3 II 官方手册 印刷 p.10/12/13（PDF p.12/14/15）近似复刻三屏："
+                    help="真机显示（路线A）：按 K-3 II 官方手册 印刷 p.10/12/13/11（PDF p.12/14/15/13）近似复刻："
                          "Status Screen → Control Panel（28 项字段索引格）→ Shooting Info Display selection"
-                         "（取景器 4 选项 · 仅显示）；DISP/KEY8F 三态循环（宿主绘制，数值为手册示例，非固件像素）")
+                         "（取景器 4 选项 · 仅显示）；DISP/KEY8F 三态循环；键条另有 LIVE 宿主演示键进入 Live View"
+                         "（占位画面 + 26 字段 HUD；非真机 K 键）；宿主绘制，数值为手册示例，非固件像素")
     ap.add_argument("--fwtext", action="store_true",
                     help="屏幕区改用固件自己的字库渲染器画状态（B2 档：固件字库渲染 · 宿主触发（非自然调度））")
     ap.add_argument("--fwmenu", action="store_true",
@@ -173,7 +174,12 @@ def main(argv=None):
     # 真机状态屏是 480x320 的 3:2 画面 → 屏幕画布也用 480x320（1:1 像素，不抽样）
     screen_box = (480, 320) if args.realscreen else (640, 200)
     app_kwargs = {}
-    if args.fwmenu:
+    if args.realscreen:
+        from k3ii.ui.keylabels import REALSCREEN_KEY_ORDER
+
+        # m50：6 个直读键 + LIVE 宿主演示键（第二行；固件矩阵 group0 位7 / 开关 0x06 的固件名 LIVE）
+        app_kwargs = {"key_order": REALSCREEN_KEY_ORDER, "key_box": (640, 132)}
+    elif args.fwmenu:
         from k3ii.ui.keylabels import FWMENU_KEY_ORDER
 
         # 6 个直读键 + 5 个矩阵导航键（自动排成第二行）；键条加高到两行
@@ -185,8 +191,8 @@ def main(argv=None):
     if args.body:
         mode += "＋机身外壳（%s 主题）" % args.theme
     if args.realscreen:
-        mode = ("真机显示（路线A）：K-3 II 三屏 · 官方手册 印刷 p.10/12/13（PDF p.12/14/15）近似复刻（宿主绘制）"
-                "；DISP/KEY8F 三态循环：Status Screen → Control Panel → Shooting Info Display selection（仅显示）")
+        mode = ("真机显示（路线A）：K-3 II 四屏 · 官方手册 印刷 p.10/12/13/11（PDF p.12/14/15/13）近似复刻（宿主绘制）"
+                "；DISP/KEY8F 三态循环（第三态仅显示）；LIVE 键切换 Live View（画面占位，非取景）")
     elif args.fwmenu:
         mode = ("B2 固件字库菜单（宿主演示：4WU/4WD 上/下移 · 4WOK 进入子页 · MENU(KEY90) 返回上级；"
                 "像素/文案固件，排版/层级/触发宿主）")

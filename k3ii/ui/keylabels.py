@@ -30,6 +30,9 @@ KEY_LABELS = {"AF": "AF", "S1": "S1 半按", "S2": "S2 全按",
 # 方位短注（上/下/左/右）是手册语义的提示，物理行列未实机核实。
 NAV_KEY_ORDER = ("4WU", "4WD", "4WL", "4WR", "4WOK")
 MATRIX_LABELS = {"4WU": "4WU 上", "4WD": "4WD 下", "4WL": "4WL 左",
-                 "4WR": "4WR 右", "4WOK": "4WOK"}
+                 "4WR": "4WR 右", "4WOK": "4WOK", "LIVE": "LIVE"}
 # --fwmenu / --camera 的按键条：6 个直读键 + 5 个矩阵导航键
 FWMENU_KEY_ORDER = KEY_ORDER + NAV_KEY_ORDER
+# --realscreen 的按键条（m50）：6 个直读键 + LIVE 宿主演示键（固件矩阵 group0 位7 / 开关 0x06 的固件名；
+# 手册里 Live View 是 K=Live View/REC button —— 用固件名 LIVE 的矩阵位作演示入口，不宣称等于真机 K 键）
+REALSCREEN_KEY_ORDER = KEY_ORDER + ("LIVE",)

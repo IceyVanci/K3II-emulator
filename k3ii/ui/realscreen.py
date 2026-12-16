@@ -4,6 +4,7 @@
 来源（本机 `_analysis/refs/k-3-2.pdf`，不入 git；**页码双标：印刷页（PDF 页 = 印刷 + 2）**）：
   * 印刷 p.10（PDF p.12）「Monitor Display / Status Screen」：26 个字段 + 示意画面；
   * 印刷 p.12（PDF p.14）「Control Panel」：28 个字段 + 示意画面（3 套模式画面；这里画 28 项字段表索引格）；
+  * 印刷 p.11（PDF p.13）「Live View（Standard Information Display）」：26 个字段 + 示意画面（m50）；
   * 印刷 p.9（PDF p.11）「Names and Functions of Working Parts」：按键正式名称。
   * 逐项对照见 `_analysis/m47_routea_manual_next.md` §3；m48（2026-12-17）据此把 28 项/26 项改成手册原文，
     并把 Control Panel 的「版式复刻」措辞改正为「字段索引格（非手册版面）」。
@@ -15,11 +16,15 @@
     不是像素级，也不是真机截图）。Control Panel 画面是**按 28 项字段表排的宿主索引格**，不是手册的面板版式。
   * 数值（P / 1/4000 / F5.6 / ISO 12800 / +1.0 / 12345 / 2000 …）是**手册示例**（印刷 p.10/PDF p.12 画面），
     不是从机器状态读出的拍摄参数（模拟器的拍摄链路不可达）。
+  * Live View（m50）**没有真实取景画面**：模拟器没有相机输入/成像链路；画面是带 "LIVE VIEW placeholder"
+    字样的渐变占位，外面只叠了按手册 印刷 p.11（PDF p.13）的 26 字段/示例值做的近似 HUD，不是取景、不是固件像素。
   * 按 DISP（内部键名 KEY8F，固件开关名 DISP）三态循环：Status Screen → Control Panel →
     Shooting Info Display selection（m49）。选择屏取自手册 印刷 p.13（PDF p.15）的取景器 4 选项版
     （缩略图在印刷 p.10/PDF p.12），**只显示**：C/D 选择、E 确认未实现，不绑其它键假选择。
     这是按「DISP = 显示切换」做的**界面行为演示**，不是固件行为；手册里选择屏是 G(INFO) 进入，
     DISP 是否等同手册 INFO 键尚未实机证实。
+  * m50：--realscreen 键条另加 **LIVE** 宿主演示键（不是手册的 K 键；来自固件矩阵 group0 位7 / 开关 0x06
+    的 CSwitchTestMode 名 LIVE）→ 进入/退出 Live View 页。仍然只是界面演示。
   * 全部像素由 PIL 画（不调用固件、不碰 Cpu）→ 不改变零补丁/固件零改动基线。
 """
 
@@ -53,6 +58,29 @@ INFO_SELECT_LIVEVIEW = ("Standard Information Display", "No Information Display"
 CAPTION_SELECT = (
     "背屏：Shooting Info Display selection · 按官方手册 印刷 p.13（PDF p.15）取景器 4 选项示意"
     "（宿主绘制 · 仅显示、未实现 C/D/E 选择 · 非固件像素）"
+)
+
+# ---- m50：Live View（Standard Information Display；手册 印刷 p.11 / PDF p.13）----------
+# 26 个字段原文（m47 §2.2；txt 688–750）
+LIVEVIEW_ITEMS = (
+    "Exposure Mode", "Flash Mode", "Drive Mode", "White Balance", "Custom Image",
+    "Digital Filter/HDR Capture/Pixel Shift Resolution", "Wireless LAN status",
+    "GPS positioning status", "AE Metering", "Shake Reduction/Horizon Correction/Movie SR",
+    "Battery level", "Temperature warning", "Electronic Level (horizontal tilt)",
+    "Electronic Level (vertical tilt)", "Histogram", "EV Compensation", "EV bar scale",
+    "Operation guide", "AE Lock", "Shutter speed", "Aperture value", "Sensitivity",
+    "File Format", "Card slot number in use", "Image storage capacity",
+    "Face detection frame (when [Contrast AF] is set to [Face Detection])",
+)
+# 手册 p.13 画面的示例值（只用于版式示意，不是机内状态）
+LIVEVIEW_EXAMPLE = {
+    "exposure_mode": "P", "wb": "AWB", "filter": "HDR AUTO", "shutter": "1/2000",
+    "aperture": "F2.8", "iso": "1600", "iso_auto": "ISO AUTO", "capacity": "99999",
+    "ev": "+1.7EV", "ev_bar": "±0EV", "format": "RAW",
+}
+CAPTION_LIVEVIEW = (
+    "背屏：Live View（Standard Information Display）· 按官方手册 印刷 p.11（PDF p.13）近似复刻"
+    "（宿主绘制 · Live 画面为占位示意、非真实取景 · 数值为手册示例 · 非固件像素）"
 )
 
 STATUS_ITEMS = (
@@ -271,6 +299,86 @@ def render_info_select(width=W, height=H):
     return im
 
 
+def render_liveview(width=W, height=H):
+    """画 Live View（Standard Information Display）的宿主示意复刻（手册 印刷 p.11 / PDF p.13）。
+
+    **背景是占位示意**：模拟器没有相机输入/成像链路，直接读取不到取景画面；这里只画带
+    "LIVE VIEW placeholder" 字样的渐变占位，并叠 26 字段/手册示例值的近似 HUD（位置/图标近似）。
+    """
+    im = Image.new("RGB", (width, height), (18, 22, 26))
+    d = ImageDraw.Draw(im)
+    # 1) 取景画面占位：竖向渐变 + 斜向光带 + 居中字样
+    for y in range(height):
+        t = y / float(max(1, height - 1))
+        d.line((0, y, width - 1, y),
+               fill=(int(18 + 18 * t), int(24 + 14 * t), int(30 + 10 * t)))
+    d.polygon([(0, 230), (width, 60), (width, 140), (0, 310)], fill=(30, 40, 46))
+    _text(d, (width // 2, 150), "LIVE VIEW", 34, (70, 78, 86), anchor="mm")
+    _text(d, (width // 2, 182), "placeholder (host drawn · no camera image)", 9, (96, 102, 108),
+          anchor="mm")
+    # 2) 顶部 HUD（1–11 的图形/值近似）
+    d.rectangle((0, 0, width, 32), fill=(14, 16, 18))
+    _text(d, (8, 3), LIVEVIEW_EXAMPLE["exposure_mode"], 24, TEXT)
+    d.polygon([(44, 6), (36, 18), (42, 18), (38, 28), (50, 14), (44, 14)], fill=TEXT)   # Flash
+    d.rectangle((58, 9, 74, 25), outline=TEXT, width=1)                                   # Drive
+    d.rectangle((61, 6, 77, 22), outline=TEXT, width=1)
+    _text(d, (86, 8), LIVEVIEW_EXAMPLE["wb"], 12)
+    _sparkle(d, 122, 16, 7)                                                               # Custom Image
+    _text(d, (136, 9), LIVEVIEW_EXAMPLE["filter"], 11, DIM)
+    _wifi(d, 202, 16)
+    _text(d, (218, 8), "GPS", 10)
+    d.ellipse((250, 8, 270, 28), outline=TEXT, width=1)                                   # AE Metering
+    d.ellipse((258, 16, 262, 20), fill=TEXT)
+    _text(d, (280, 8), "SR", 10)
+    _battery(d, 452, 6)
+    # 3) 左侧温度警告（12）
+    d.polygon([(8, 40), (14, 40), (11, 46)], fill=ORANGE)
+    d.line((10, 48, 10, 64), fill=ORANGE, width=2)
+    _text(d, (6, 68), "TEMP", 7, DIM)
+    # 4) 右上水平电子水平仪（13）；右缘垂直（14）
+    d.line((330, 44, 468, 44), fill=DIM, width=1)
+    d.line((399, 40, 399, 48), fill=TEXT, width=2)
+    d.line((468, 80, 468, 250), fill=DIM, width=1)
+    d.line((464, 165, 472, 165), fill=TEXT, width=2)
+    # 5) 左下直方图（15）—— 放在底部状态行上方（避免被底部条盖住）
+    d.rectangle((8, 214, 86, 268), outline=EDGE)
+    hs = [6, 10, 14, 22, 28, 36, 30, 42, 34, 26, 20, 14, 9, 6]
+    bw = 72 // len(hs)
+    for i, hv in enumerate(hs):
+        x = 12 + i * bw
+        d.rectangle((x, 265 - hv, x + bw - 1, 265), fill=DIM)
+    _text(d, (8, 202), "HISTOGRAM", 6, DIM)
+    # 6) 右中 EV 补偿（16）+ EV 条（17）
+    _text(d, (470, 84), LIVEVIEW_EXAMPLE["ev"], 15, TEXT, anchor="ra")
+    for i in range(9):
+        x = 398 + i * 8
+        h = 8 if i == 4 else 5
+        d.line((x, 112, x, 112 + h), fill=DIM, width=1)
+    d.polygon([(430, 118), (426, 112), (434, 112)], fill=TEXT)
+    # 7) 中央人脸检测框（26）
+    for (x0, y0, dx, dy) in ((170, 108, 1, 1), (310, 108, -1, 1),
+                              (170, 192, 1, -1), (310, 192, -1, -1)):
+        d.line((x0, y0, x0 + 16 * dx, y0), fill=TEXT, width=2)
+        d.line((x0, y0, x0, y0 + 16 * dy), fill=TEXT, width=2)
+    _text(d, (240, 100), "Face Detection", 8, DIM, anchor="mm")
+    # 8) 底部状态行 19–25（+18 操作引导 ±0EV）
+    d.rectangle((0, 270, width, 310), fill=(12, 14, 16))
+    _text(d, (96, 280), "AE-L", 10, DIM)
+    _text(d, (128, 277), LIVEVIEW_EXAMPLE["shutter"], 16, TEXT)
+    _text(d, (190, 277), LIVEVIEW_EXAMPLE["aperture"], 16, TEXT)
+    _text(d, (238, 277), LIVEVIEW_EXAMPLE["iso"], 16, TEXT)
+    _text(d, (280, 280), LIVEVIEW_EXAMPLE["iso_auto"], 7, DIM)
+    _text(d, (320, 278), LIVEVIEW_EXAMPLE["format"], 13, TEXT)
+    d.rounded_rectangle((350, 279, 364, 297), radius=2, outline=TEXT, width=1)
+    _text(d, (357, 288), "1", 9, TEXT, anchor="mm")
+    _text(d, (372, 279), LIVEVIEW_EXAMPLE["capacity"], 14, TEXT)
+    _text(d, (470, 283), LIVEVIEW_EXAMPLE["ev_bar"], 10, DIM, anchor="ra")
+    _text(d, (width // 2, 314),
+          "host drawn · manual print p.11 (PDF p.13) · example values · live image is a placeholder",
+          6, DIM, anchor="mm")
+    return im
+
+
 class RealStatusSource:
     """屏幕源：手册复刻的 K-3 II 三屏（DISP/KEY8F 三态循环：Status → Control Panel → Info Display selection）。
 
@@ -283,16 +391,19 @@ class RealStatusSource:
     kind = "image"
     cheap = True
     caption = CAPTION
-    CAPTIONS = {"status": CAPTION, "panel": CAPTION_PANEL, "select": CAPTION_SELECT}
+    CAPTIONS = {"status": CAPTION, "panel": CAPTION_PANEL, "select": CAPTION_SELECT,
+                "liveview": CAPTION_LIVEVIEW}
     PAGE_ORDER = ("status", "panel", "select")
     SOURCES = {"status": "manual 印刷 p.10 (PDF p.12)",
                "panel": "manual 印刷 p.12 (PDF p.14)",
-               "select": "manual 印刷 p.13 (PDF p.15)"}
+               "select": "manual 印刷 p.13 (PDF p.15)",
+               "liveview": "manual 印刷 p.11 (PDF p.13)"}
 
     def __init__(self, png_path):
         self.png_path = png_path
         self.page = "status"
         self.caption = CAPTION
+        self._before_live = "status"
 
     def _render(self, page):
         if page == "status":
@@ -301,6 +412,8 @@ class RealStatusSource:
             im = render_panel()
         elif page == "select":
             im = render_info_select()
+        elif page == "liveview":
+            im = render_liveview()
         else:
             raise ValueError("未知页面 %r（可选 %s）" % (page, self.PAGE_ORDER))
         im.save(self.png_path)
@@ -309,6 +422,10 @@ class RealStatusSource:
             # 仅显示：取景器 4 选项（手册 印刷 p.13 表；Live View 的 2 项未画）
             info["options"] = list(INFO_SELECT_VIEWFINDER)
             info["select_implemented"] = False
+        elif page == "liveview":
+            # 手册 p.13 的 26 字段 + 示例值；背景是占位（非取景）
+            info["fields"] = len(LIVEVIEW_ITEMS)
+            info["live_view_placeholder"] = True
         return {"kind": "image", "path": str(self.png_path), "size": im.size, "info": info}
 
     def capture(self):
@@ -321,7 +438,17 @@ class RealStatusSource:
         DISP 是否就是 INFO 键未实机证实。第三态只显示取景器 4 个选项；C/D 选择、E 确认未实现。
         其它键一律不动作（return False）。
         """
-        if name == "KEY8F":
+        if name == "LIVE":
+            # m50：宿主演示入口（不是手册的 K 键；固件矩阵 group0 位7 / 开关 0x06 的固件名 LIVE）
+            if self.page == "liveview":
+                self.page = self._before_live
+            else:
+                self._before_live = self.page
+                self.page = "liveview"
+            self.caption = self.CAPTIONS[self.page]
+            return True
+        if name == "KEY8F" and self.page != "liveview":
+            # DISP 三态循环只在 status/panel/select 间；Live View 页时 DISP 不动作（未定义真机行为）
             i = self.PAGE_ORDER.index(self.page)
             self.page = self.PAGE_ORDER[(i + 1) % len(self.PAGE_ORDER)]
             self.caption = self.CAPTIONS[self.page]
@@ -337,6 +464,7 @@ def _demo(outdir):
     render_status().save(out / "k3ii_realscreen_status.png")
     render_panel().save(out / "k3ii_realscreen_panel.png")
     render_info_select().save(out / "k3ii_realscreen_select.png")
+    render_liveview().save(out / "k3ii_realscreen_liveview.png")
     return out
 
 
