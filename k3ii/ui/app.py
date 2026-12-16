@@ -14,6 +14,7 @@ import threading
 import time
 import tkinter as tk
 
+from .keylabels import KEY_LABELS
 from .layout import fit_inside, format_status, grid_rects, hit_test, subsample_factor
 from .screen import KIND_IMAGE
 
@@ -348,7 +349,8 @@ class TkApp:
         self._key_rects = grid_rects(len(KEY_ORDER), area, columns=len(KEY_ORDER), gap=6, pad=6)
         for name, (x, y, w, h) in zip(KEY_ORDER, self._key_rects):
             c.create_rectangle(x, y, x + w, y + h, fill="#262626", outline="#555555")
-            c.create_text(x + w // 2, y + h // 2, text=name, fill="#dddddd")
+            # 2026-12-16：显示有证据的开关名（DISP/MENU/S1 半按/S2 全按…），内部键名不变；见 keylabels.py
+            c.create_text(x + w // 2, y + h // 2, text=KEY_LABELS.get(name, name), fill="#dddddd")
 
     def _drain(self):
         """主线程：把 worker 的结果取出来执行（每 30 ms 一次）。"""

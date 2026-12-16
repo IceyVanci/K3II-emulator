@@ -103,8 +103,10 @@ KEY_RESOURCES = {
 # 这一层只做一件事：把「人嘴里的键名」映射到上面那张**实测**表里的资源 id。
 # 名字的出处：
 #   AF / S2 / S1 是机身刻字，也是固件状态位 byte5 的 bit0/bit1/bit4（见 BIT_* 常量）；
-#   0x8F/0x90/0x91 固件侧只有资源 id，镜像里没有可读的名字，所以**不编物理名字**，
-#   就叫 KEY8F / KEY90 / KEY91，等以后有证据再改名。
+#   **2026-12-16 补**（`_analysis/m44_keys_real_display.md`）：固件开关表 0x020BE3F0 + CSwitchTestMode：
+#     AF=0x1C(AF)、S2=0x1D(SWR)、S1=0x1E(SWS)、**0x8F→0x1F(DISP)**、**0x90→0x20(MENU)**；
+#     0x91→0x21 在 CSwitchTestMode 里**没有打印名字** → 仍叫 KEY91，不编。
+#   内部键名（AF/S1/S2/KEY8F/KEY90/KEY91）保持不变；界面显示标签见 k3ii/ui/keylabels.py。
 # 极性固定为「低电平 = 按下」：按下时把对应位清 0。set_resource(rid, True) 是置位，
 # 所以 press() 内部传的是 not pressed —— 这一点很容易写反，测试里专门钉住了。
 KEYS = {

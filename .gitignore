@@ -41,3 +41,4 @@ _analysis/soak/smoke_timeout/
 _analysis/soak/run_*.log
 _analysis/soak/_probe_logs.py
 _analysis/soak/*/run_*.log
+_analysis/refs/

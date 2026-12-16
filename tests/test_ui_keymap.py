@@ -23,7 +23,7 @@ def test_unmapped_returns_none_instead_of_guessing():
 
 
 def test_describe_separates_three_cases():
-    assert "固件按键" in describe("back.ok")
+    assert "固件按键" in describe("back.menu")   # 2026-12-16：back.ok 改为未映射（4WOK 是矩阵位）
     assert "未映射" in describe("back.dpad")
     assert "纯装饰" in describe("back.lcd")
 
