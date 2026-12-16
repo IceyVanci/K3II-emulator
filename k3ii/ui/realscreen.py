@@ -1,15 +1,19 @@
 # -*- coding: utf-8 -*-
-"""真机显示（路线 A）：按 K-3 II 官方手册版式复刻的 Status Screen / Control Panel（宿主绘制）。
+"""真机显示（路线 A）：按 K-3 II 官方手册的字段表/版式做 Status Screen / Control Panel 的宿主复刻（宿主绘制）。
 
-来源（本机 `_analysis/refs/k-3-2.pdf`，不入 git）：
-  * Pentax K-3 II 官方英文手册 PDF p.12–13「Monitor Display / Status Screen」：26 个字段 + 示意画面；
-  * PDF p.14「Control Panel」：28 个字段 + 示意画面；
-  * PDF p.10–11「Names and Functions of Working Parts」：按键正式名称。
+来源（本机 `_analysis/refs/k-3-2.pdf`，不入 git；**页码双标：印刷页（PDF 页 = 印刷 + 2）**）：
+  * 印刷 p.10（PDF p.12）「Monitor Display / Status Screen」：26 个字段 + 示意画面；
+  * 印刷 p.12（PDF p.14）「Control Panel」：28 个字段 + 示意画面（3 套模式画面；这里画 28 项字段表索引格）；
+  * 印刷 p.9（PDF p.11）「Names and Functions of Working Parts」：按键正式名称。
+  * 逐项对照见 `_analysis/m47_routea_manual_next.md` §3；m48（2026-12-17）据此把 28 项/26 项改成手册原文，
+    并把 Control Panel 的「版式复刻」措辞改正为「字段索引格（非手册版面）」。
 
 诚实边界（读前必看）：
-  * 这是**宿主绘制**的复刻示意：版式/字段/示例值来自手册示意图与手册文字，
+  * 这是**宿主绘制**的近似示意：字段/版式/示例值来自手册示意图与手册文字，
     **不是固件像素**，也不是可达的固件 UI（v17.1 §2.2：稳态 60M 条 14 个界面站点 0 命中）。
-  * 数值（P / 1/4000 / F5.6 / ISO 12800 / +1.0 / 12345 / 2000 …）是**手册示例**（p.12 画面），
+  * Status Screen 是手册 印刷 p.10（PDF p.12）画面的**近似版式**（26 个字段名取手册原文；图形只画了其中一部分，
+    不是像素级，也不是真机截图）。Control Panel 画面是**按 28 项字段表排的宿主索引格**，不是手册的面板版式。
+  * 数值（P / 1/4000 / F5.6 / ISO 12800 / +1.0 / 12345 / 2000 …）是**手册示例**（印刷 p.10/PDF p.12 画面），
     不是从机器状态读出的拍摄参数（模拟器的拍摄链路不可达）。
   * 按 DISP（内部键名 KEY8F，固件开关名 DISP）在 Status Screen ↔ Control Panel 间切换：
     这是按「DISP = 显示切换」做的**界面行为演示**，不是固件行为；DISP 是否等同手册 INFO 键尚未实机证实。
@@ -29,33 +33,42 @@ DIM = (170, 170, 170)
 ORANGE = (255, 190, 80)
 
 CAPTION = (
-    "背屏：K-3 II 状态屏 · 按官方手册 p.12 版式复刻（宿主绘制 · 数值为手册示例，非固件像素）"
+    "背屏：K-3 II 状态屏 · 按官方手册 印刷 p.10（PDF p.12）版式近似复刻"
+    "（宿主绘制 · 数值为手册示例，非固件像素）"
 )
 CAPTION_PANEL = (
-    "背屏：K-3 II 控制面板 · 按官方手册 p.14 版式复刻（宿主绘制 · 数值为手册示例，非固件像素）"
+    "背屏：K-3 II 控制面板 · 按官方手册 印刷 p.12（PDF p.14）的 28 项字段表绘制（宿主字段索引格 · 非手册版面）"
+    "（宿主绘制 · 数值为手册示例，非固件像素）"
 )
 
 STATUS_ITEMS = (
-    "Exposure Mode", "AE Lock", "Digital Filter/HDR/Pixel Shift", "Wireless LAN status",
-    "GPS positioning status", "Shake Reduction/Horizon Correction", "Battery level", "E-dial guide",
-    "Shutter speed", "Aperture value", "EV Compensation/Exposure Bracketing", "EV bar scale",
-    "Sensitivity", "AE Metering", "Focus Method", "Card slot number", "File Format",
-    "Image storage capacity", "Flash Exposure Compensation", "White Balance fine-tuning",
-    "Drive Mode", "White Balance", "Focusing area (AF point)", "Custom Image", "Flash Mode",
-    "Operation guide",
+    "Exposure Mode", "AE Lock", "Digital Filter/HDR Capture/Pixel Shift Resolution",
+    "Wireless LAN status", "GPS positioning status", "Shake Reduction/Horizon Correction",
+    "Battery level", "E-dial guide", "Shutter speed", "Aperture value",
+    "EV Compensation/Exposure Bracketing", "EV bar scale", "Sensitivity", "AE Metering",
+    "Focus Method", "Card slot number", "File Format", "Image storage capacity",
+    "Flash Exposure Compensation", "White Balance fine-tuning", "Drive Mode", "White Balance",
+    "Focusing area (AF point)", "Custom Image", "Flash Mode",
+    "Operation guide, and number of shots during Multi-exposure, Interval Shooting or Interval Composite",
 )
 
+# 手册 印刷 p.12（PDF p.14）Control Panel 的 28 项字段表原文（去页码；m47 §3.3 / txt 805–992）。
+# m48（2026-12-17）按 m47 审计逐项换回原文：旧表的「漏 6 / 混 5 项非面板项 / #9#10 对调 / #20 拆两槽 /
+# 多处截短」全部改正。注意：这只是字段名单；画面仍只是宿主 4×7 索引格（不是手册 3 套面板版式）。
 PANEL_ITEMS = (
-    "Function name", "Setting", "Card slot number", "Recordable pictures", "ISO AUTO Setting",
-    "Highlight Correction", "Shadow Correction", "Digital Filter", "Pixel Shift Resolution",
-    "HDR Capture", "Drive Mode", "Flash Mode", "White Balance", "Custom Image",
-    "Focus Method", "AF Mode", "Focusing area (AF point)", "Memory Card Options", "File Format",
-    "JPEG Recorded Pixels", "Movie Recorded Pixels", "Shake Reduction", "Exposure Setting",
-    "Recording Sound Level", "Playback Sound Volume", "Frame rate", "Current date and time",
-    "Destination",
+    "Function name", "Setting", "Card slot number",
+    "Number of recordable still pictures/Movie recordable time",
+    "ISO AUTO Setting", "Highlight Correction", "Shadow Correction", "Digital Filter",
+    "HDR Capture", "Pixel Shift Resolution", "High-ISO NR", "Slow Shutter Speed NR",
+    "Distortion Correction", "Peripheral Illumination Correction", "AF Assist Light",
+    "AF Mode/Contrast AF", "Focusing area (AF point)/Focus Peaking", "Memory Card Options",
+    "File Format", "JPEG Recorded Pixels and Quality Level/Movie Recorded Pixels",
+    "Shake Reduction/Movie SR", "AA Filter Simulator", "Exposure Setting",
+    "Recording Sound Level", "Playback Sound Volume", "Framerate",
+    "Current date and time", "Destination",
 )
 
-# 手册 p.12 状态屏画面上的示例值（只用于版式示意，不是机内状态）
+# 手册 印刷 p.10（PDF p.12）状态屏画面上的示例值（只用于版式示意，不是机内状态）
 STANDBY_EXAMPLE = {
     "exposure_mode": "P", "user": "USER1", "hyper": "HYPER",
     "shutter": "1/4000", "aperture": "F 5.6", "iso": "12800", "iso_auto": "AUTO",
@@ -173,17 +186,18 @@ def render_status(width=W, height=H):
     _text(d, (88, 272), STANDBY_EXAMPLE["jpeg"], 16)
     _text(d, (214, 274), STANDBY_EXAMPLE["wb_fine"], 12, DIM)
     _text(d, (470, 300), STANDBY_EXAMPLE["capacity"], 22, TEXT, anchor="ra")
-    _battery(d, 438, 282, 60)
+    # m48：删掉右下角第二只电池（m47 §3.4：手册画面电池只在右上；底部右是卡/存储容量）
     return im
 
 
 def render_panel(width=W, height=H):
-    """画 K-3 II Control Panel 的宿主复刻示意（把手册 p.14 的 28 个字段排成 4×7 格）。"""
+    """画 K-3 II Control Panel 的宿主字段索引格（手册 印刷 p.12/PDF p.14 的 28 项排成 4×7；非手册版面）。"""
     im = Image.new("RGB", (width, height), BG)
     d = ImageDraw.Draw(im)
-    _text(d, (8, 4), "Control Panel", 17)
-    _text(d, (470, 9), "1-28 = manual p.14", 8, DIM, anchor="ra")
-    # 4 列 × 7 行 = 28 个字段（名字取手册 p.14 的字段表）
+    # 标题与编号注是宿主加的（手册的 "Control Panel" 是页标题，不在屏内画面里）；1–28 是手册字段表编号。
+    _text(d, (8, 4), "Control Panel (host)", 16)
+    _text(d, (470, 9), "1-28 = manual print p.12 / PDF p.14", 8, DIM, anchor="ra")
+    # 4 列 × 7 行 = 28 个字段（名字取手册 印刷 p.12/PDF p.14 的字段表原文）
     cell_w, cell_h = 114, 37
     x0, y0 = 7, 30
     for i, name in enumerate(PANEL_ITEMS):
@@ -222,7 +236,8 @@ class RealStatusSource:
         im = render_status() if page == "status" else render_panel()
         im.save(self.png_path)
         return {"kind": "image", "path": str(self.png_path), "size": im.size,
-                "info": {"page": page, "example_values": True, "source": "manual p.12/p.14"}}
+                "info": {"page": page, "example_values": True,
+                         "source": "manual 印刷 p.10/p.12 (PDF p.12/p.14)"}}
 
     def capture(self):
         return self._render(self.page)

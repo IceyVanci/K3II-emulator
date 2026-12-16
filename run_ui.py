@@ -8,7 +8,7 @@
     python run_ui.py --no-capture    # 启动时不自动抓帧
     python run_ui.py --fwtext        # 屏幕区用**固件自己的字库渲染器**画状态（B2 档）
     python run_ui.py --camera        # 一条命令看虚拟相机（= --body --fwmenu）
-    python run_ui.py --realscreen    # 真机显示（路线A）：按官方手册复刻的 K-3 II 状态屏（宿主绘制）
+    python run_ui.py --realscreen    # 真机显示（路线A）：按官方手册 印刷 p.10（PDF p.12）近似复刻状态屏（宿主绘制）
 
 窗口内容：
   * 屏幕画布：优先显示**固件自己上传的一帧**；拿不到就退到状态面板（并写明「固件尚未绘制」）；
@@ -100,8 +100,9 @@ def main(argv=None):
     ap.add_argument("--no-capture", action="store_true", help="启动时不自动抓帧")
     ap.add_argument("--screen-scale", type=int, default=2, help="抓帧渲染倍率（默认 2）")
     ap.add_argument("--realscreen", action="store_true",
-                    help="真机显示（路线A）：按 K-3 II 官方手册 p.12 版式复刻 Status Screen；"
-                         "DISP/KEY8F 切换 Control Panel（宿主绘制，数值为手册示例，非固件像素）")
+                    help="真机显示（路线A）：按 K-3 II 官方手册 印刷 p.10（PDF p.12）近似复刻 Status Screen；"
+                         "DISP/KEY8F 切换 Control Panel（印刷 p.12/PDF p.14 的 28 项字段索引格；"
+                         "宿主绘制，数值为手册示例，非固件像素）")
     ap.add_argument("--fwtext", action="store_true",
                     help="屏幕区改用固件自己的字库渲染器画状态（B2 档：固件字库渲染 · 宿主触发（非自然调度））")
     ap.add_argument("--fwmenu", action="store_true",
@@ -184,8 +185,8 @@ def main(argv=None):
     if args.body:
         mode += "＋机身外壳（%s 主题）" % args.theme
     if args.realscreen:
-        mode = ("真机显示（路线A）：K-3 II 状态屏 · 官方手册 p.12 版式复刻（宿主绘制）"
-                "；DISP/KEY8F 切换 Control Panel")
+        mode = ("真机显示（路线A）：K-3 II 状态屏 · 官方手册 印刷 p.10（PDF p.12）近似复刻（宿主绘制）"
+                "；DISP/KEY8F 切换 Control Panel（28 项字段索引格 · 非手册版面）")
     elif args.fwmenu:
         mode = ("B2 固件字库菜单（宿主演示：4WU/4WD 上/下移 · 4WOK 进入子页 · MENU(KEY90) 返回上级；"
                 "像素/文案固件，排版/层级/触发宿主）")

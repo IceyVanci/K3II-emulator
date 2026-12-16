@@ -1,7 +1,37 @@
 # -*- coding: utf-8 -*-
-"""真机显示（路线 A：按官方手册版式复刻的 K-3 II 状态屏）单测 —— 2026-12-16。"""
+"""真机显示（路线 A：按官方手册字段/版式复刻的 K-3 II 屏幕）单测。
+
+2026-12-16 m45 初版；2026-12-17 m48：字段表 golden 对齐手册原文（PDF p.12 Status 26 / PDF p.14
+Control Panel 28；依据 _analysis/m47_routea_manual_next.md 审计与 _analysis/refs/k-3-2.txt）。
+"""
 
 import pathlib
+
+# 手册 PDF p.12（印刷 p.10）Status Screen 26 项原文（去页码；txt 564–629；m47 §3.2）
+MANUAL_STATUS_26 = (
+    "Exposure Mode", "AE Lock", "Digital Filter/HDR Capture/Pixel Shift Resolution",
+    "Wireless LAN status", "GPS positioning status", "Shake Reduction/Horizon Correction",
+    "Battery level", "E-dial guide", "Shutter speed", "Aperture value",
+    "EV Compensation/Exposure Bracketing", "EV bar scale", "Sensitivity", "AE Metering",
+    "Focus Method", "Card slot number", "File Format", "Image storage capacity",
+    "Flash Exposure Compensation", "White Balance fine-tuning", "Drive Mode", "White Balance",
+    "Focusing area (AF point)", "Custom Image", "Flash Mode",
+    "Operation guide, and number of shots during Multi-exposure, Interval Shooting or Interval Composite",
+)
+
+# 手册 PDF p.14（印刷 p.12）Control Panel 28 项原文（去页码；txt 805–992；m47 §3.3）
+MANUAL_PANEL_28 = (
+    "Function name", "Setting", "Card slot number",
+    "Number of recordable still pictures/Movie recordable time",
+    "ISO AUTO Setting", "Highlight Correction", "Shadow Correction", "Digital Filter",
+    "HDR Capture", "Pixel Shift Resolution", "High-ISO NR", "Slow Shutter Speed NR",
+    "Distortion Correction", "Peripheral Illumination Correction", "AF Assist Light",
+    "AF Mode/Contrast AF", "Focusing area (AF point)/Focus Peaking", "Memory Card Options",
+    "File Format", "JPEG Recorded Pixels and Quality Level/Movie Recorded Pixels",
+    "Shake Reduction/Movie SR", "AA Filter Simulator", "Exposure Setting",
+    "Recording Sound Level", "Playback Sound Volume", "Framerate",
+    "Current date and time", "Destination",
+)
 
 
 def test_status_screen_renders_manual_example_values(tmp_path):
@@ -14,7 +44,8 @@ def test_status_screen_renders_manual_example_values(tmp_path):
     assert src.page == "status"
     assert "手册" in src.caption and "宿主绘制" in src.caption
     assert "非固件像素" in src.caption
-    # 手册 p.12 示例数值标记为示意，不当成机内状态
+    assert "印刷 p.10" in src.caption and "PDF p.12" in src.caption
+    # 手册示例数值标记为示意，不当成机内状态
     assert cap["info"]["example_values"] is True
 
 
@@ -50,7 +81,41 @@ def test_run_ui_has_realscreen_flag():
     assert "screen_box = (480, 320) if args.realscreen" in text
 
 
-def test_manual_field_counts():
-    from k3ii.ui.realscreen import STATUS_ITEMS, PANEL_ITEMS
+# ---- m48：字段表 golden（m47 审计：旧测试只断言 len==28，漏了整张表大半对不上手册）----
+def test_status_items_are_exact_manual_26_text():
+    from k3ii.ui.realscreen import STATUS_ITEMS
     assert len(STATUS_ITEMS) == 26
+    assert STATUS_ITEMS == MANUAL_STATUS_26
+    # 两处旧截短（m47 §3.2）不得回潮
+    assert STATUS_ITEMS[2] == "Digital Filter/HDR Capture/Pixel Shift Resolution"
+    assert STATUS_ITEMS[25] == ("Operation guide, and number of shots during "
+                                "Multi-exposure, Interval Shooting or Interval Composite")
+
+
+def test_panel_items_are_exact_manual_28_text():
+    from k3ii.ui.realscreen import PANEL_ITEMS
     assert len(PANEL_ITEMS) == 28
+    assert PANEL_ITEMS == MANUAL_PANEL_28
+    # m47 §3.3 的旧错（不是面板字段 / 旧截短）逐项钉住：不许再混进来
+    for wrong in ("Drive Mode", "Flash Mode", "White Balance", "Custom Image",
+                  "Focus Method", "Recordable pictures", "Frame rate"):
+        assert wrong not in PANEL_ITEMS, wrong
+    # 旧表漏掉的 6 项（手册 #11–#15, #22）必须在
+    for must in ("High-ISO NR", "Slow Shutter Speed NR", "Distortion Correction",
+                 "Peripheral Illumination Correction", "AF Assist Light", "AA Filter Simulator"):
+        assert must in PANEL_ITEMS, must
+    # #9/#10 顺序：#9 HDR Capture、#10 Pixel Shift Resolution
+    assert PANEL_ITEMS[8] == "HDR Capture" and PANEL_ITEMS[9] == "Pixel Shift Resolution"
+    # #20 是合并一项（不再拆成 JPEG/Movie 两槽）
+    assert PANEL_ITEMS[19] == "JPEG Recorded Pixels and Quality Level/Movie Recorded Pixels"
+
+
+def test_captions_and_info_pages_are_double_labelled(tmp_path):
+    """m47 §3.1：页码口径 PDF=印刷+2；caption 同时给印刷页与 PDF 页，且不再把索引格说成版式复刻。"""
+    from k3ii.ui import realscreen as R
+    assert "印刷 p.10" in R.CAPTION and "PDF p.12" in R.CAPTION
+    assert "印刷 p.12" in R.CAPTION_PANEL and "PDF p.14" in R.CAPTION_PANEL
+    assert "字段" in R.CAPTION_PANEL and "非手册版面" in R.CAPTION_PANEL
+    src = R.RealStatusSource(tmp_path / "x.png")
+    info = src.capture()["info"]
+    assert "印刷 p.10" in info["source"] and "PDF p.12" in info["source"]
