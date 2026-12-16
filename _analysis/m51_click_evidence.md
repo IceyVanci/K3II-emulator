@@ -69,3 +69,9 @@
 - **G5 达成**：10 个遗留键全部实点验证（另 4WD 复验）；DISP 三态循环与 LIVE 进出实点验证（LIVE 一次异常已记录；5 次成功覆盖进出）。
 - 实点仍是 UI 事件路径证据；不证明固件真实按键功能。单次 LIVE 异常原因未确认，不歪曲。
 - 结束时进程：kill 掉 `--realscreen` 后台 job 后 `Get-Process python` = 0；窗口已关；日志移到 `_analysis/refs/`（gitignored）。
+
+## 4. 追记（m52/m53 后）
+
+- m52 改 `render_panel`（折行）：panel sha `19ac27d0f0ae → 1b3f115698f8`。
+- m53 改 `render_status`（顶栏/EV 标签/ISO 弧线等）：status sha `91178efa570e → cb26651370cb`；以 status 为底的 select sha `fba7143d9781 → 88d332755a23`；liveview 保持 `09a3a2392a17`。
+- 本报告表里的 sha 是 **03:18–03:19 当时**的事实；`m51_click_probe.py` 的 `rs_pages()` 每次从渲染函数现算期望值，重跑无需改。复跑建议在最终代码冻结后做一次（若桌面空闲）。

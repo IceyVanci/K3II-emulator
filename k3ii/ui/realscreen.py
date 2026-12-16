@@ -12,8 +12,10 @@
 诚实边界（读前必看）：
   * 这是**宿主绘制**的近似示意：字段/版式/示例值来自手册示意图与手册文字，
     **不是固件像素**，也不是可达的固件 UI（v17.1 §2.2：稳态 60M 条 14 个界面站点 0 命中）。
-  * Status Screen 是手册 印刷 p.10（PDF p.12）画面的**近似版式**（26 个字段名取手册原文；图形只画了其中一部分，
-    不是像素级，也不是真机截图）。Control Panel 画面是**按 28 项字段表排的宿主索引格**，不是手册的面板版式。
+  * Status Screen 是手册 印刷 p.10（PDF p.12）画面的**近似版式**（26 个字段名取手册原文；m53 起 21 项有
+    近似图形/文字，另 5 项 **STATUS_LIST_ONLY**（AE Lock、Digital Filter/HDR Capture/Pixel Shift Resolution、
+    Drive Mode、Custom Image、Operation guide）只列名未画——不假装画了；不是像素级，也不是真机截图）。
+    Control Panel 画面是**按 28 项字段表排的宿主索引格**（全名折行显示；m52），不是手册的面板版式。
   * 数值（P / 1/4000 / F5.6 / ISO 12800 / +1.0 / 12345 / 2000 …）是**手册示例**（印刷 p.10/PDF p.12 画面），
     不是从机器状态读出的拍摄参数（模拟器的拍摄链路不可达）。
   * Live View（m50）**没有真实取景画面**：模拟器没有相机输入/成像链路；画面是带 "LIVE VIEW placeholder"
@@ -118,6 +120,18 @@ STANDBY_EXAMPLE = {
     "wb_fine": "WB G1 A1", "raw": "12345", "jpeg": "12345", "capacity": "2000",
 }
 
+# m53（诚实清单）：状态屏 26 项里，本近似画面**只列名、没有可辨识图形/文字**的字段。
+# 其余 21 项各有近似呈现（见 render_status）。依据 m47 §3.4 + m53 自查：
+#   AE Lock：没有可辨识图元；Digital Filter/HDR/Pixel Shift、Drive Mode、Custom Image：
+#   顶部星标/小图元与右侧簇的归属无法从示意图确认（不硬说）；Operation guide：p.10 画面无醒目标注。
+STATUS_LIST_ONLY = (
+    "AE Lock",
+    "Digital Filter/HDR Capture/Pixel Shift Resolution",
+    "Drive Mode",
+    "Custom Image",
+    "Operation guide, and number of shots during Multi-exposure, Interval Shooting or Interval Composite",
+)
+
 
 def _font(size):
     """Windows 自带 Arial Bold；缺字时退回 PIL 默认 bitmap 字体（不引入第三方字体依赖）。"""
@@ -169,18 +183,24 @@ def _wifi(d, cx, cy, fill=TEXT):
 
 
 def render_status(width=W, height=H):
-    """画 K-3 II Status Screen 的宿主复刻示意（版式按手册 p.12 画面）。返回 PIL.Image。"""
+    """画 K-3 II Status Screen 的宿主近似复刻（手册 印刷 p.10 / PDF p.12 画面）。返回 PIL.Image。
+
+    m53 打磨：顶栏右侧按手册顺序 Wi-Fi → GPS/LOG → SR ON → 电池；去掉顶部弧线、改在 ISO 行左侧画
+    e-dial 弧线；EV 条刻度标签按手册 -5 4 3 2 1 ▲ 1 2 3 4 +5（无 0）；+1.0 前补闪光曝光补偿小图标；
+    2000 前补卡/存储图标。仅列名未画的字段见 STATUS_LIST_ONLY（5 项）。
+    """
     im = Image.new("RGB", (width, height), BG)
     d = ImageDraw.Draw(im)
-    # --- 顶栏：曝光模式 / USER 模式 / 星标 / 无线 LAN / GPS / Wi-Fi / 电池
+    # --- 顶栏：曝光模式 / USER 模式 / 星标 / [Wi-Fi → GPS/LOG → SR ON → 电池]（m53 按手册顺序）
     _text(d, (8, 0), "P", 30)
     _text(d, (40, 5), "USER1", 9, DIM)
     _text(d, (40, 17), "HYPER", 9, DIM)
     _sparkle(d, 86, 18, 7)
-    _dial(d, 106, 18, 12)
-    _text(d, (358, 6), "LOG", 10, DIM)
-    _text(d, (386, 6), "GPS", 10, DIM)
-    _wifi(d, 429, 15)
+    _wifi(d, 360, 15)
+    _text(d, (380, 2), "GPS", 8, DIM)
+    _text(d, (380, 12), "LOG", 8, DIM)
+    _text(d, (414, 2), "SR", 8, DIM)
+    _text(d, (414, 12), "ON", 8, DIM)
     _battery(d, 452, 8)
     # --- 左列：快门 / 光圈
     _box(d, (10, 36, 234, 96))
@@ -198,12 +218,17 @@ def render_status(width=W, height=H):
         d.line((x, 62 - h, x, 62), fill=TEXT, width=1)
     # 0 位的三角指示（手册画面上指针在中央）
     d.polygon([(274 + 5 * 17, 64), (274 + 5 * 17 - 5, 54), (274 + 5 * 17 + 5, 54)], fill=TEXT)
-    _text(d, (268, 66), "-5", 9, DIM)
-    _text(d, (352, 66), "0", 9, DIM, anchor="ma")
-    _text(d, (438, 66), "+5", 9, DIM)
+    # m53：刻度标签按手册 -5 4 3 2 1 ▲ 1 2 3 4 +5（无 0 字样）
+    _text(d, (274, 66), "-5", 7, DIM, anchor="ma")
+    for i, lab in ((1, "4"), (2, "3"), (3, "2"), (4, "1"),
+                   (6, "1"), (7, "2"), (8, "3"), (9, "4")):
+        _text(d, (274 + i * 17, 66), lab, 7, DIM, anchor="ma")
+    _text(d, (274 + 10 * 17, 66), "+5", 7, DIM, anchor="ma")
     _box(d, (246, 102, 470, 162))
-    _text(d, (252, 108), "ISO", 13)
-    _text(d, (252, 128), STANDBY_EXAMPLE["iso_auto"], 9, DIM)
+    # m53：e-dial 弧线移到 ISO 行（m47 §3.4：手册在 ISO 行左侧也有弧线）
+    _dial(d, 256, 136, 9)
+    _text(d, (270, 108), "ISO", 13)
+    _text(d, (270, 128), STANDBY_EXAMPLE["iso_auto"], 9, DIM)
     _text(d, (468, 108), STANDBY_EXAMPLE["iso"], 36, TEXT, anchor="ra")
     # --- 中左：AF 点框 + 对焦方式（AF.S）
     _box(d, (30, 172, 108, 232), fill=(20, 20, 20))
@@ -221,14 +246,19 @@ def render_status(width=W, height=H):
     _text(d, (28, 246), "1", 10, DIM)
     _text(d, (40, 244), "RAW", 15)
     _text(d, (86, 244), STANDBY_EXAMPLE["raw"], 16)
+    # m53：#19 闪光曝光补偿（+1.0 前的小 ± 图标；手册画在 RAW 行右侧）
+    d.rounded_rectangle((190, 246, 208, 258), radius=2, outline=DIM, width=1)
+    _text(d, (199, 252), "±", 8, DIM, anchor="mm")
     _text(d, (214, 246), STANDBY_EXAMPLE["ev"], 15)
     d.polygon([(14, 278), (14, 290), (24, 284)], fill=TEXT)
     _text(d, (28, 274), "2", 10, DIM)
     _text(d, (40, 272), "JPEG", 15)
     _text(d, (88, 272), STANDBY_EXAMPLE["jpeg"], 16)
     _text(d, (214, 274), STANDBY_EXAMPLE["wb_fine"], 12, DIM)
+    # m53：手册底部右侧是 卡/存储图标 + 2000（m48 已删掉多余的右下第二只电池）
+    d.rounded_rectangle((394, 286, 414, 302), radius=2, outline=TEXT, width=1)
+    d.line((398, 293, 410, 293), fill=TEXT, width=1)
     _text(d, (470, 300), STANDBY_EXAMPLE["capacity"], 22, TEXT, anchor="ra")
-    # m48：删掉右下角第二只电池（m47 §3.4：手册画面电池只在右上；底部右是卡/存储容量）
     return im
 
 

@@ -232,3 +232,17 @@ def test_wrap_label_keeps_full_manual_names_within_cell():
     # 最长的两项确实需要折行（不是靠截断）
     assert len(wrap_label("JPEG Recorded Pixels and Quality Level/Movie Recorded Pixels", 23)) >= 2
     assert len(wrap_label("Number of recordable still pictures/Movie recordable time", 23)) >= 2
+
+
+def test_status_drawn_field_coverage_is_honest():
+    """m53：状态屏 26 项里 21 项有近似呈现；5 项只列名（STATUS_LIST_ONLY）—— 写清不假装画了。"""
+    from k3ii.ui.realscreen import STATUS_ITEMS, STATUS_LIST_ONLY
+    assert len(STATUS_LIST_ONLY) == len(set(STATUS_LIST_ONLY)) == 5
+    assert set(STATUS_LIST_ONLY) < set(STATUS_ITEMS)
+    drawn = [s for s in STATUS_ITEMS if s not in STATUS_LIST_ONLY]
+    assert len(drawn) == 21
+    assert "AE Lock" in STATUS_LIST_ONLY
+    assert any(s.startswith("Operation guide") for s in STATUS_LIST_ONLY)
+    # m53 补过的字段不再属于「只列名」：
+    for now_drawn in ("Shake Reduction/Horizon Correction", "Flash Exposure Compensation"):
+        assert now_drawn in drawn and now_drawn not in STATUS_LIST_ONLY
