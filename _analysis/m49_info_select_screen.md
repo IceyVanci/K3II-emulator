@@ -29,7 +29,7 @@
 | `run_ui.py` | --realscreen help / 模式行 / docstring：三屏（印刷 p.10/12/13 ↔ PDF p.12/14/15）与三态循环说明 |
 
 未改：没有新增任何按键/绑定；不绑 KEY90/KEY91/四向/4WOK 到选择屏；选择/确认交互不做（诚实边界）。
-预览（gitignored 本机）：`_analysis/refs/m49_select_preview.png`、`m49_panel_preview.png`、`m49_status_preview.png`（03:09 生成并肉眼看过：select 清晰；panel 长名仍按旧逻辑截短带 "." —— 属显示打磨项，数据已为原文；状态屏右下重复电池已删）。
+预览（gitignored 本机临时物）：`_analysis/refs/m49_select_preview.png` 等；**m56 注**：临时预览不入库/可清理；当前 select 图由 `docs/images/k3ii-realscreen-select.png` 覆盖（m54），panel 旧截短问题已在 m52 修掉，状态屏在 m53 打磨。
 
 ## 3. 测试（tests/test_ui_realscreen.py，5→7→8 条）
 

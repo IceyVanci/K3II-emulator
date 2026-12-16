@@ -36,7 +36,7 @@
 | **MENU(KEY90) 根页** | 03:17:44 | (767,797) | 不变（无更上级） | ✅ 不改页 |
 | STATE 收尾 | 03:17:46 | — | band4 351c… 03:17:23 | 窗口仍 Tk 前台 |
 
-- 所有 14 次点击 guard=OK、fg_after=Tk；无 SKIP。
+- 所有 **15 次点击** guard=OK、fg_after=Tk；无 SKIP（15 个存盘帧：`refs/m51_cam*`）。点击序：4WU、4WD×4、4WL、4WR、4WOK、MENU、S1、S2、DISP、AF、KEY91、根页 MENU = 15。
 - 结论：**m46 的 10 个遗留键（4WU/4WL/4WR/4WOK/MENU/S1/S2/DISP/AF/KEY91）全部实点复核通过**；4WD 再次实证（4 连点循环）。m46 只有 4WD 的证据补齐。
 
 ## 2. --realscreen：DISP 三态 + LIVE（m48–m50 的 UI 路径）
@@ -59,19 +59,20 @@
 | **DISP** | 03:19:34 | (598,621) | select → **status 9117…** 03:19:34 | ✅ |
 | STATE | 03:19:36 | — | status 9117… 03:19:34 | 收尾后关窗 |
 
-- **LIVE 首次点击异常（03:18:19）**：守卫通过（WindowFromPoint==key_canvas、fg==主窗），但 frame 未变；该步记录到 canvas left=184（相邻成功步为 227/348），且本轮出现 CUA 通知「窗口被用户或自动程序交互」（可能用户移动/点击窗口，或 Tk 重排竞态）。**原因未确认**；不把它当成 LIVE 键失败证据，也不掩盖。随后 5 次 LIVE 点击均按预期切换（进出回原页）。
+- **LIVE 首次点击异常（03:18:19）**：守卫通过（WindowFromPoint==key_canvas、fg==主窗），但 frame 未变；该步记录到 canvas left=184（相邻成功步为 227/348），且本轮出现 CUA 通知「窗口被用户或自动程序交互」（可能用户移动/点击窗口，或 Tk 重排竞态）。**原因未确认**；不把它当成 LIVE 键失败证据，也不掩盖。随后 **4 次 LIVE 点击均按预期切换**（03:18:21 进、03:18:53 退、03:18:55 进、03:18:58 退；回原页/原页退出）。LIVE 点击共 5 次 = 1 次未生效 + 4 次成功。
 - 03:19:00 的 CUA 截图（当时 status 页）状态栏可见：`矩阵键 LIVE：固件采样 group0 位7 → 按下边沿=0x80 松开边沿=0x80（0x0209BFE8）` → LIVE 走 `tap_matrix` 固件采样路径的直接 UI 证据。
 - 03:19:22 CUA 窗口截图（select 页）存 `_analysis/refs/m51_rs_select_window.png`（770×572，gitignored）：浮层 "Status Screen" + 4 图标 + 下面 caption「背屏：Shooting Info Display selection · 按官方手册 印刷 p.13（PDF p.15）取景器 4 选项示意（宿主绘制 · 仅显示、未实现 C/D/E 选择 · 非固件像素）」+ 按钮条（含 LIVE）。
 - 页面判定为 sha256 与 render_* 的 PNG **逐字节相同**（四页 hash 均命中，无 unknown）。
 
 ## 3. 结论 / 边界
 
-- **G5 达成**：10 个遗留键全部实点验证（另 4WD 复验）；DISP 三态循环与 LIVE 进出实点验证（LIVE 一次异常已记录；5 次成功覆盖进出）。
+- **G5 达成**：10 个遗留键全部实点验证（另 4WD 复验）；DISP 三态循环与 LIVE 进出实点验证（LIVE 一次异常已记录；**4 次成功**覆盖进出）。
+- **m56 计数更正**（diff-reviewer）：原稿误写「14 次点击」「后 5 次成功」→ 实为 camera **15 次**、LIVE 成功 **4 次**；已全处更正（README/入口/推进记录/本报告）。
 - 实点仍是 UI 事件路径证据；不证明固件真实按键功能。单次 LIVE 异常原因未确认，不歪曲。
 - 结束时进程：kill 掉 `--realscreen` 后台 job 后 `Get-Process python` = 0；窗口已关；日志移到 `_analysis/refs/`（gitignored）。
 
 ## 4. 追记（m52/m53 后）
 
 - m52 改 `render_panel`（折行）：panel sha `19ac27d0f0ae → 1b3f115698f8`。
-- m53 改 `render_status`（顶栏/EV 标签/ISO 弧线等）：status sha `91178efa570e → cb26651370cb`；以 status 为底的 select sha `fba7143d9781 → 88d332755a23`；liveview 保持 `09a3a2392a17`。
+- m53 改 `render_status`（顶栏/EV 标签/ISO 弧线等）：status sha `91178efa570e → cb26651370cb`；以 status 为底的 select sha `fba7143d9781 → 88d332755a23`；liveview 保持 `09a3a2392a17`；**m56** 改 Live View（竖线右移 6px）→ liveview `c17401466729`（其它三页不变）。
 - 本报告表里的 sha 是 **03:18–03:19 当时**的事实；`m51_click_probe.py` 的 `rs_pages()` 每次从渲染函数现算期望值，重跑无需改。复跑建议在最终代码冻结后做一次（若桌面空闲）。

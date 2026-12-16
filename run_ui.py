@@ -34,7 +34,7 @@ PNG = ROOT / "_analysis" / "frame_ui.png"
 
 
 def _selfcheck(session):
-    """不开窗口的自检：三种屏幕源各抓一次，打印耗时/标注/产物，返回是否全部成功。"""
+    """不开窗口的自检：四种屏幕源各抓一次，打印耗时/标注/产物，返回是否全部成功。"""
     import time
 
     from k3ii.ui.fwmenu import LABEL_MENU, default_stack
@@ -51,7 +51,7 @@ def _selfcheck(session):
         ("固件字库状态页", FirmwareTextSource(session, PNG.with_name("frame_selfcheck_text.png"))),
         ("固件字库菜单页", FirmwareMenuSource(session, PNG.with_name("frame_selfcheck_menu.png"),
                                         model=default_stack())),
-        ("真机状态屏（手册版式复刻）", RealStatusSource(PNG.with_name("frame_selfcheck_realscreen.png"))),
+        ("真机状态屏（手册字段/近似版式复刻）", RealStatusSource(PNG.with_name("frame_selfcheck_realscreen.png"))),
     ]
     ok = True
     for name, source in cases:
@@ -120,7 +120,7 @@ def main(argv=None):
     ap.add_argument("--screenshot", metavar="PNG", default=None,
                     help="不开交互：起窗口、画完第一帧、把**客户区**截成 PNG 后退出")
     ap.add_argument("--selfcheck", action="store_true",
-                    help="不打开窗口：依次抓三种屏幕源并打印耗时与标注，全部成功才退出 0")
+                    help="不打开窗口：依次抓四种屏幕源并打印耗时与标注，全部成功才退出 0")
     args = ap.parse_args(argv)
     if args.camera:
         # 只是等价写法，不改变任何语义：便于把它当作单一入口记住

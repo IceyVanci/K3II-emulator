@@ -12,9 +12,12 @@
 诚实边界（读前必看）：
   * 这是**宿主绘制**的近似示意：字段/版式/示例值来自手册示意图与手册文字，
     **不是固件像素**，也不是可达的固件 UI（v17.1 §2.2：稳态 60M 条 14 个界面站点 0 命中）。
-  * Status Screen 是手册 印刷 p.10（PDF p.12）画面的**近似版式**（26 个字段名取手册原文；m53 起 21 项有
-    近似图形/文字，另 5 项 **STATUS_LIST_ONLY**（AE Lock、Digital Filter/HDR Capture/Pixel Shift Resolution、
-    Drive Mode、Custom Image、Operation guide）只列名未画——不假装画了；不是像素级，也不是真机截图）。
+  * Status Screen 是手册 印刷 p.10（PDF p.12）画面的**近似版式**（26 个字段名取手册原文；m53 起 23 项有
+    近似图形/文字，另 3 项 **STATUS_LIST_ONLY**（Digital Filter/HDR Capture/Pixel Shift Resolution、
+    Drive Mode、Custom Image）只列名未画——不假装画了；不是像素级，也不是真机截图）。
+    按手册 p.12 编号图：#2 AE Lock = 顶栏星标、#26 Operation guide… = 右下卡图标+2000、#11 EV 补偿 = EV 框左上 ±（无数值）；
+    #14 AE Metering(SPOT) 与 #23 AF 框位置相对编号图对调（近似，两者可辨）。
+    （m55 独立审查更正：此前误把 #2/#26 列为「只列名」。）
     Control Panel 画面是**按 28 项字段表排的宿主索引格**（全名折行显示；m52），不是手册的面板版式。
   * 数值（P / 1/4000 / F5.6 / ISO 12800 / +1.0 / 12345 / 2000 …）是**手册示例**（印刷 p.10/PDF p.12 画面），
     不是从机器状态读出的拍摄参数（模拟器的拍摄链路不可达）。
@@ -120,16 +123,16 @@ STANDBY_EXAMPLE = {
     "wb_fine": "WB G1 A1", "raw": "12345", "jpeg": "12345", "capacity": "2000",
 }
 
-# m53（诚实清单）：状态屏 26 项里，本近似画面**只列名、没有可辨识图形/文字**的字段。
-# 其余 21 项各有近似呈现（见 render_status）。依据 m47 §3.4 + m53 自查：
-#   AE Lock：没有可辨识图元；Digital Filter/HDR/Pixel Shift、Drive Mode、Custom Image：
-#   顶部星标/小图元与右侧簇的归属无法从示意图确认（不硬说）；Operation guide：p.10 画面无醒目标注。
+# m53/m56（诚实清单，经 m55 独立审查更正）：状态屏 26 项里，本近似画面**只列名、没有对应图形/文字**的
+# 是这 3 项（#3、#21、#24）。其余 23 项按手册 印刷 p.10（PDF p.12）编号图各有近似呈现：
+#   #2 AE Lock = 顶栏星标（编号图 #2 在星标；本实现已画星标）；
+#   #26 Operation guide… = 右下卡图标 + 2000（编号图 #26 在该区；#18 是 12345 两个值）；
+#   #11 EV Compensation/Exposure Bracketing = EV 框左上 ± + EV 条（无数值；+1.0 属 #19 闪光曝光补偿）；
+#   #14 AE Metering(SPOT) 与 #23 AF 框位置相对编号图对调（近似；两者可辨）。
 STATUS_LIST_ONLY = (
-    "AE Lock",
     "Digital Filter/HDR Capture/Pixel Shift Resolution",
     "Drive Mode",
     "Custom Image",
-    "Operation guide, and number of shots during Multi-exposure, Interval Shooting or Interval Composite",
 )
 
 
@@ -187,7 +190,8 @@ def render_status(width=W, height=H):
 
     m53 打磨：顶栏右侧按手册顺序 Wi-Fi → GPS/LOG → SR ON → 电池；去掉顶部弧线、改在 ISO 行左侧画
     e-dial 弧线；EV 条刻度标签按手册 -5 4 3 2 1 ▲ 1 2 3 4 +5（无 0）；+1.0 前补闪光曝光补偿小图标；
-    2000 前补卡/存储图标。仅列名未画的字段见 STATUS_LIST_ONLY（5 项）。
+    2000 前补卡/存储图标。仅列名未画的字段见 STATUS_LIST_ONLY（3 项：Digital Filter/HDR+Pixel Shift、Drive Mode、
+    Custom Image）；#2 星标 / #26 卡图标+2000 / #11 EV 框 ± 按手册编号图计为已画（m56 更正）。
     """
     im = Image.new("RGB", (width, height), BG)
     d = ImageDraw.Draw(im)
@@ -304,9 +308,15 @@ def render_panel(width=W, height=H):
         _text(d, (x + 3, y + 2), str(i + 1), 7, DIM)
         # m52：完整字段名折行（≤3 行 × ≤23 字符，7px 字体，垂直居中；不再截短）
         lines = wrap_label(name, 23)
-        y_start = y + max(2, (cell_h - 8 * len(lines)) // 2)
+        # m56（审查 S6）：像素宽度守护——正常字体（Arial/Segoe 7px）行宽 ≤81px < 可用 101px；若字体回退到
+        # 默认位图（更宽，23 字符可达 112px>101px）则自动降字号，避免压到右格。
+        size = 7
+        while size > 4 and any(d.textlength(ln, font=_font(size)) > 100 for ln in lines):
+            size -= 1
+        lh = max(6, size + 1)
+        y_start = y + max(2, (cell_h - lh * len(lines)) // 2)
         for li, ln in enumerate(lines):
-            _text(d, (x + 13, y_start + li * 8), ln, 7, TEXT)
+            _text(d, (x + 13, y_start + li * lh), ln, size, TEXT)
     return im
 
 
@@ -388,8 +398,8 @@ def render_liveview(width=W, height=H):
     # 4) 右上水平电子水平仪（13）；右缘垂直（14）
     d.line((330, 44, 468, 44), fill=DIM, width=1)
     d.line((399, 40, 399, 48), fill=TEXT, width=2)
-    d.line((468, 80, 468, 250), fill=DIM, width=1)
-    d.line((464, 165, 472, 165), fill=TEXT, width=2)
+    d.line((474, 80, 474, 250), fill=DIM, width=1)   # m56：右移 6px，避免穿 +1.7EV 字形
+    d.line((470, 165, 478, 165), fill=TEXT, width=2)
     # 5) 左下直方图（15）—— 放在底部状态行上方（避免被底部条盖住）
     d.rectangle((8, 214, 86, 268), outline=EDGE)
     hs = [6, 10, 14, 22, 28, 36, 30, 42, 34, 26, 20, 14, 9, 6]
@@ -430,10 +440,11 @@ def render_liveview(width=W, height=H):
 
 
 class RealStatusSource:
-    """屏幕源：手册复刻的 K-3 II 三屏（DISP/KEY8F 三态循环：Status → Control Panel → Info Display selection）。
+    """屏幕源：手册近似复刻的 K-3 II 四屏（DISP/KEY8F 三态循环 status/panel/select；LIVE 进出 liveview 回原页）。
 
     m49（2026-12-17）：第三态是手册 印刷 p.13（PDF p.15）的「Shooting Info Display selection」取景器
     4 选项版，**只显示**（不做 C/D 选择 / E 确认，不绑其它键假选择）。
+    m50：Live View 页（占位画面 + 26 字段 HUD；LIVE 宿主演示键进出；不是真机 K 键）。
     `cheap=True`：只靠 PIL 画图，不碰机器 → 可自动刷新；但**不读任何机内状态**（数值是手册示例）。
     全部是宿主界面演示；DISP 是否等同手册 INFO 键未实机证实。
     """
@@ -443,6 +454,7 @@ class RealStatusSource:
     caption = CAPTION
     CAPTIONS = {"status": CAPTION, "panel": CAPTION_PANEL, "select": CAPTION_SELECT,
                 "liveview": CAPTION_LIVEVIEW}
+    # PAGE_ORDER 只是 DISP(KEY8F) 三态循环的顺序（不含 liveview；liveview 由 LIVE 进出，liveview 页 KEY8F 不动作）
     PAGE_ORDER = ("status", "panel", "select")
     SOURCES = {"status": "manual 印刷 p.10 (PDF p.12)",
                "panel": "manual 印刷 p.12 (PDF p.14)",
@@ -465,7 +477,7 @@ class RealStatusSource:
         elif page == "liveview":
             im = render_liveview()
         else:
-            raise ValueError("未知页面 %r（可选 %s）" % (page, self.PAGE_ORDER))
+            raise ValueError("未知页面 %r（可选 status/panel/select/liveview）" % (page,))
         im.save(self.png_path)
         info = {"page": page, "example_values": True, "source": self.SOURCES[page]}
         if page == "select":
@@ -507,7 +519,7 @@ class RealStatusSource:
 
 
 def _demo(outdir):
-    """自检/文档用：把三页 PNG 存出来。"""
+    """自检/文档用：把四页 PNG 存出来（status/panel/select/liveview）。"""
     import pathlib
     out = pathlib.Path(outdir)
     out.mkdir(parents=True, exist_ok=True)

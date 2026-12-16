@@ -131,6 +131,17 @@ def test_captions_and_info_pages_are_double_labelled(tmp_path):
     src = R.RealStatusSource(tmp_path / "x.png")
     info = src.capture()["info"]
     assert "印刷 p.10" in info["source"] and "PDF p.12" in info["source"]
+    # m56 补：四页 SOURCES 都双标（panel/select/liveview）
+    assert src.handle_key("KEY8F") is True
+    info = src.capture()["info"]
+    assert "印刷 p.12" in info["source"] and "PDF p.14" in info["source"]
+    assert src.handle_key("KEY8F") is True
+    info = src.capture()["info"]
+    assert "印刷 p.13" in info["source"] and "PDF p.15" in info["source"]
+    assert src.handle_key("LIVE") is True
+    info = src.capture()["info"]
+    assert "印刷 p.11" in info["source"] and "PDF p.13" in info["source"]
+    assert src.handle_key("LIVE") is True and src.page == "select"
 
 
 def test_info_select_screen_renders_manual_options():
@@ -184,7 +195,7 @@ def test_liveview_items_and_example_are_manual_text():
 
 def test_liveview_screen_renders_and_live_key_toggles(tmp_path):
     from k3ii.ui.realscreen import (RealStatusSource, CAPTION, CAPTION_PANEL,
-                                    CAPTION_LIVEVIEW, render_liveview, W, H)
+                                    CAPTION_SELECT, CAPTION_LIVEVIEW, render_liveview, W, H)
     im = render_liveview()
     assert im.size == (W, H) == (480, 320) and im.mode == "RGB"
     im2 = render_liveview()
@@ -210,6 +221,11 @@ def test_liveview_screen_renders_and_live_key_toggles(tmp_path):
     assert src.handle_key("LIVE") is True and src.page == "liveview"
     assert src.handle_key("LIVE") is True and src.page == "panel"
     assert src.caption == CAPTION_PANEL
+    # m56 补测：select → LIVE → select 也保留原页（_before_live 对 select 同样正确）
+    assert src.handle_key("KEY8F") is True and src.page == "select"
+    assert src.handle_key("LIVE") is True and src.page == "liveview"
+    assert src.handle_key("LIVE") is True and src.page == "select"
+    assert src.caption == CAPTION_SELECT
 
 
 def test_run_ui_wires_real_key_order_for_realscreen():
@@ -222,27 +238,40 @@ def test_run_ui_wires_real_key_order_for_realscreen():
 
 
 def test_wrap_label_keeps_full_manual_names_within_cell():
-    """m52：Control Panel 索引格不再截短字段名 —— 28 项原文都折成 ≤3 行 × ≤23 字符且不丢字。"""
-    from k3ii.ui.realscreen import PANEL_ITEMS, wrap_label
+    """m52/m56：Control Panel 索引格不截短 —— 28 项原文折成 ≤3 行 × ≤23 字符、不丢字、像素宽 ≤100px。"""
+    from PIL import Image, ImageDraw
+    from k3ii.ui.realscreen import PANEL_ITEMS, W, H, _font, render_panel, wrap_label
+    d = ImageDraw.Draw(Image.new("RGB", (8, 8)))
+    f7 = _font(7)
     for name in PANEL_ITEMS:
         lines = wrap_label(name, 23)
         assert 1 <= len(lines) <= 3, (name, lines)
         assert all(len(ln) <= 23 for ln in lines), (name, lines)
         assert "".join(lines).replace(" ", "") == name.replace(" ", ""), (name, lines)
+        # m56：在当前字体下像素宽必须放进格内可用宽度（x+13 → 格右缘 114，留余量 → ≤100px）
+        assert max(d.textlength(ln, font=f7) for ln in lines) <= 100, (name, lines)
     # 最长的两项确实需要折行（不是靠截断）
     assert len(wrap_label("JPEG Recorded Pixels and Quality Level/Movie Recorded Pixels", 23)) >= 2
     assert len(wrap_label("Number of recordable still pictures/Movie recordable time", 23)) >= 2
+    # 画面确实能渲染（不是只测纯函数）
+    assert render_panel().size == (W, H) == (480, 320)
 
 
 def test_status_drawn_field_coverage_is_honest():
-    """m53：状态屏 26 项里 21 项有近似呈现；5 项只列名（STATUS_LIST_ONLY）—— 写清不假装画了。"""
+    """m53/m56：状态屏 26 项里 23 项有近似呈现；3 项只列名（STATUS_LIST_ONLY）—— 写清不假装画了。
+
+    手册 印刷 p.10（PDF p.12）编号图：#2 AE Lock=顶栏星标、#26 Operation guide…=右下卡图标+2000、
+    #11 EV 补偿=EV 框左上 ±；真正没有对应图元的是 #3、#21、#24（m55 独立审查更正）。
+    """
     from k3ii.ui.realscreen import STATUS_ITEMS, STATUS_LIST_ONLY
-    assert len(STATUS_LIST_ONLY) == len(set(STATUS_LIST_ONLY)) == 5
+    assert len(STATUS_LIST_ONLY) == len(set(STATUS_LIST_ONLY)) == 3
     assert set(STATUS_LIST_ONLY) < set(STATUS_ITEMS)
     drawn = [s for s in STATUS_ITEMS if s not in STATUS_LIST_ONLY]
-    assert len(drawn) == 21
-    assert "AE Lock" in STATUS_LIST_ONLY
-    assert any(s.startswith("Operation guide") for s in STATUS_LIST_ONLY)
-    # m53 补过的字段不再属于「只列名」：
-    for now_drawn in ("Shake Reduction/Horizon Correction", "Flash Exposure Compensation"):
-        assert now_drawn in drawn and now_drawn not in STATUS_LIST_ONLY
+    assert len(drawn) == 23
+    for only in ("Digital Filter/HDR Capture/Pixel Shift Resolution", "Drive Mode", "Custom Image"):
+        assert only in STATUS_LIST_ONLY, only
+    # 按手册编号图已画（m56 从 list-only 移除）：#2 星标(AE Lock)、#26 卡图标+2000(Operation guide 全文)、#19 +1.0+±
+    assert "AE Lock" in drawn and "AE Lock" not in STATUS_LIST_ONLY
+    assert any(s.startswith("Operation guide") for s in drawn)
+    assert "Flash Exposure Compensation" in drawn
+    assert "Shake Reduction/Horizon Correction" in drawn

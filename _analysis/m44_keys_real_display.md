@@ -132,3 +132,13 @@
 - §1 的按键正名（AF / SWS / SWR / DISP / MENU；KEY91=0x21 未定）不变，仍是当前口径。
 - §2 的 24 位矩阵键名（4WOK/4WL/4WR/4WU/4WD…）在 m46 被接入 `--camera/--fwmenu` 菜单导航：4WU 上 / 4WD 下 / 4WOK 进入 / MENU 返回上级（`_analysis/m46_matrix_menu_keys.md`）；旧「KEY90 上移 / KEY91 下移 / S1 进入 / S2 返回」已删。
 - §5 未知项经 m47 只读探针复核：0x91/0x21 仍无名字、DISP↔INFO 仍不能定（新增只是否证/调用图，见 `_analysis/m47_key_unknown_probe.md`）。
+
+---
+
+## 7. 追记（m47–m56，2026-12-16 晚–12-17 凌晨）：§4.1 的显示体系表已过时
+
+- **页码口径**：§4.1 的「PDF pXX」是 PDF 页序；印刷页 = PDF − 2。m48 起一律双标：Status = 印刷 p.10（PDF p.12）；Control Panel = 印刷 p.12（PDF p.14）；Live View = 印刷 p.11（PDF p.13）；selection = 印刷 p.13（PDF p.15）。
+- **Shooting Info Display selection 不是「状态屏上按 INFO 循环」一屏 6 项**（m47 §2.1/§4.1）：手册 印刷 p.13 表分两组——取景器 4 项（Status Screen / Electronic Level / Display Off / Electronic Compass）与 Live View 2 项（Standard Information Display / No Information Display）；进入是**控制面板显示时按 G(INFO)**，C/D 选、E 确认。
+- **字段表以 m47/m48 为准**：Control Panel 28 项为手册原文（含 High-ISO NR / Slow Shutter Speed NR / Distortion Correction / Peripheral Illumination Correction / AF Assist Light / AA Filter Simulator 等）；Status 26 项、Live View 26 项见 `m48_routea_corrections.md` / `m47_routea_manual_next.md` / `m48_manual_tables_verify.md`。
+- **已落地（m48–m56）**：`--realscreen` 四屏宿主近似复刻（Status / Control Panel 字段索引格 / selection 仅显示 / Live View 占位+HUD；DISP 三态 + LIVE 宿主演示键）；仍是宿主 PIL 示意、手册示例值、非固件像素。见 `README.md` §0.5.2、`m56_review_fixes.md`。
+- 本报告 §4.1 表原文保留为 12-16 傍晚时点的旧读法（未改旧文）；§4.3 路线 A 已在 m45–m50 实现。
