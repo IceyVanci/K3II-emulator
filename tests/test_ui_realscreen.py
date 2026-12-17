@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""真机显示（路线 A：按官方手册字段/版式复刻的 K-3 II 屏幕）单测。
+"""手册示意屏（路线 A：按官方手册字段/版式复刻的 K-3 II 屏幕）单测。
 
 2026-12-16 m45 初版；2026-12-17 m48：字段表 golden 对齐手册原文（PDF p.12 Status 26 / PDF p.14
 Control Panel 28；依据 _analysis/m47_routea_manual_next.md 审计与 _analysis/refs/k-3-2.txt）。

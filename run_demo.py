@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """run_demo：一条命令看完模拟器能做什么。
 
-用法（必须用内置 Python，系统 Python 3.13 已损坏）：
+用法（项目解释器 = 系统 Python 3.13；见 README）：
     python run_demo.py             # 基线启动 + 按键探针 + 屏幕探针
     python run_demo.py --fast      # 只跑基线启动
     python run_demo.py --screen    # 基线启动 + 屏幕探针（旁路：直调层上传函数）

@@ -33,7 +33,7 @@
 > 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动，`--screen` 走旁路出帧，`--bringup` 走「固件自己的 API 上电 -> 上传 -> 出帧」，需检查点）。
 > 3. 改任何东西之后跑四项检查（应当全部通过）：
 >    & $PY -u _analysis/check_all.py --fast        # 约 30 秒
->    & $PY -m pytest tests -q                     # 测试 **532 项**（1 项按环境跳过）
+>    & $PY -m pytest tests -q                     # 测试 **532 项**（1 条行为条件跳过：test_host_fwstate.py:125）
 >    & $PY -u _analysis/sandbox_gate.py           # 本会话 workspace-write 沙箱专用等价入口（垫片入库；全量 510 实测 509 passed, 1 skipped / 378.69 s；普通环境仍用 check_all.py）
 >
 > **当前状态（2026-12-15 更新，最新）**
@@ -306,7 +306,7 @@ python run_ui.py --fwmenu        # 窗口里出现一页固件字库菜单；点
 ### 0.5.2 真机显示（路线 A：`--realscreen`，m45 → m62）
 
 > **不是固件 UI**：这是宿主按 K-3 II 官方英文手册（`_analysis/refs/k-3-2.pdf`，不入库）的字段表/画面做的**近似复刻示意**——
-> 全部像素由 PIL 画（不 import unicorn / 不碰 Cpu）；字段名/选项是手册原文，数值是**手册示例**（非机内状态），
+> 渲染模块全部像素由 PIL 画（只 import PIL/stdlib，不 import unicorn/machine）；字段名/选项是手册原文，数值是**手册示例**（非机内状态；注意：--realscreen 整条运行仍启动 EmulatorSession，LIVE/4WL/4WR/4WOK 走固件矩阵采样、S1/KEY91 走折叠快路径），
 > 不是固件像素、不是真机截图。DISP 切页是界面行为演示；DISP 是否等同手册 INFO 键未实机证实。
 
 ```bash

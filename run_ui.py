@@ -2,13 +2,13 @@
 # -*- coding: utf-8 -*-
 """run_ui：打开虚拟界面窗口（A 阶段的交付入口）。
 
-用法（必须用内置 Python，系统 Python 3.13 已损坏）：
+用法（项目解释器 = 系统 Python 3.13；见 README）：
     python run_ui.py                 # 有检查点就用检查点（能抓固件帧）
     python run_ui.py --cold          # 强制冷启动（只有状态面板）
     python run_ui.py --no-capture    # 启动时不自动抓帧
     python run_ui.py --fwtext        # 屏幕区用**固件自己的字库渲染器**画状态（B2 档）
     python run_ui.py --camera        # 一条命令看虚拟相机（= --body --fwmenu）
-    python run_ui.py --realscreen    # 真机显示（路线A）：四屏 + Playback 组（Standard/selection/Histogram/Detailed stub；PLAY 宿主演示键；11 键 2 行）
+    python run_ui.py --realscreen    # 手册示意屏（路线 A）：四屏 + Playback 组（Standard/selection/Histogram/Detailed Still 46·Movies 28；PLAY 宿主演示键；11 键 2 行）
 
 窗口内容：
   * 屏幕画布：优先显示**固件自己上传的一帧**；拿不到就退到状态面板（并写明「固件尚未绘制」）；
@@ -100,11 +100,11 @@ def main(argv=None):
     ap.add_argument("--no-capture", action="store_true", help="启动时不自动抓帧")
     ap.add_argument("--screen-scale", type=int, default=2, help="抓帧渲染倍率（默认 2）")
     ap.add_argument("--realscreen", action="store_true",
-                    help="真机显示（路线A）：按 K-3 II 官方手册 印刷 p.10/12/13/11/14/15（PDF p.12/14/15/13/16/17）近似复刻："
+                    help="手册示意屏（路线 A）：按 K-3 II 官方手册 印刷 p.10/12/13/11/14/15（PDF p.12/14/15/13/16/17）近似复刻："
                          "Status Screen → Control Panel（28 项字段索引格）→ Shooting Info Display selection"
                          "（取景器 4 选项 · 仅显示）；DISP/KEY8F 三态循环；LIVE 宿主演示键进 Live View（占位 + 26 字段 HUD）；"
                          "m60 键条 11 键 2 行：加 PLAY（宿主演示键，非真机 Playback 键）+ 4WL/4WR/4WOK → Playback 组"
-                         "（Standard / 5 项 selection 浮层 / Histogram Brightness·RGB；Detailed 为 stub）；回放画面皆占位，非固件像素")
+                         "（Standard / 5 项 selection 浮层 / Histogram Brightness·RGB；Detailed Still 46 项 / Movies 28 项）；回放画面皆占位，非固件像素")
     ap.add_argument("--fwtext", action="store_true",
                     help="屏幕区改用固件自己的字库渲染器画状态（B2 档：固件字库渲染 · 宿主触发（非自然调度））")
     ap.add_argument("--fwmenu", action="store_true",
@@ -192,8 +192,8 @@ def main(argv=None):
     if args.body:
         mode += "＋机身外壳（%s 主题）" % args.theme
     if args.realscreen:
-        mode = ("真机显示（路线A）：K-3 II 四屏 + Playback 组 · 官方手册 印刷 p.10/12/13/11/14–15（PDF p.12/14/15/13/16–17）近似复刻（宿主绘制）"
-                "；DISP/KEY8F 三态循环；LIVE 进 Live View（占位）；PLAY（宿主演示键）+4WL/4WR/4WOK → Playback：selection/Histogram/Detailed stub（回放画面占位）")
+        mode = ("手册示意屏（路线 A）：K-3 II 四屏 + Playback 组 · 官方手册 印刷 p.10/12/13/11/14–15（PDF p.12/14/15/13/16–17）近似复刻（宿主绘制）"
+                "；DISP/KEY8F 三态循环；LIVE 进 Live View（占位）；PLAY（宿主演示键）+4WL/4WR/4WOK → Playback：selection/Histogram/Detailed Still 46·Movies 28（回放画面占位）")
     elif args.fwmenu:
         mode = ("B2 固件字库菜单（宿主演示：4WU/4WD 上/下移 · 4WOK 进入子页 · MENU(KEY90) 返回上级；"
                 "像素/文案固件，排版/层级/触发宿主）")

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""真机显示（路线 A）：按 K-3 II 官方手册的字段表/版式做 Status Screen / Control Panel 的宿主复刻（宿主绘制）。
+"""手册示意屏（路线 A）：按 K-3 II 官方手册的字段表/版式做 Status Screen / Control Panel 的宿主复刻（宿主绘制）。
 
 来源（本机 `_analysis/refs/k-3-2.pdf`，不入 git；**页码双标：印刷页（PDF 页 = 印刷 + 2）**）：
   * 印刷 p.10（PDF p.12）「Monitor Display / Status Screen」：26 个字段 + 示意画面；
@@ -945,7 +945,7 @@ def render_pb_detail(part=1, width=W, height=H):
     """Detailed Information Display · Still（m61；手册 印刷 p.14–15 / PDF p.16–17 页图近似）。
 
     part=1：Still 第 1 页（字段 1–38，38 项）；part=2：Page 2（新字段 43–50 = 8 项，回显 1,2,3,5,6,7,8）。
-    图标为自绘近似；数值是手册示例；回放照片为占位；不是像素级/不是固件像素；Movies 28 项（m62）未画。
+    图标为自绘近似；数值是手册示例；回放照片为占位；不是像素级/不是固件像素；Movies 28 项见 render_pb_detail_movie()（m62）。
     """
     if part not in (1, 2):
         raise ValueError("part 必须是 1 或 2")
