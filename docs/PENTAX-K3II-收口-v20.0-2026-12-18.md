@@ -98,3 +98,4 @@ v20.0 = 对 [独立审计报告-2026-12-18](PENTAX-K3II-独立审计报告-2026-
 - **复核整改后终检（05:35–05:39，95d59f0）**：`pytest 全量 360.9s` / **533 passed, 1 warning in 360.29 s** / AV 148 / verify_all 19.2 / verify_lv 10.8 / consistency 0.6 → **四项 391.4 s**；exit 0。日志 `_analysis/m73_gate_full_533_final2.txt`。（m73 首检 05:04：341.43 s / 372.2 s，也 533 passed。）
 - **e66（05:39:31–05:58:47，HEAD 95d59f0）**：3/3，每次 **533 passed**；durations 341.87/343.44/350.22 s（mean 345.18）；AV 148/run；source_dirty_runs []；run3 因 goal-round 边界中止后 `--resume --runs 1` 补跑（ledger resumed=true）。`_analysis/soak/e66/soak_result.json`、`m73_soak_e66.md`。
 - **final clean-clone（06:02–06:03，HEAD 20e85d7）**：**3836 = tracked 3834 + 2 资产**；selfcheck OK；focused 43 passed（3.09 s）；fast 31.4 s；demo 0。`_analysis/m73_clean_clone_v20_final.md`。
+- **复核确认（06:07）**：diff-reviewer 最终确认 M-1/S-1/S-2/S-3/N-1/N-2/N-3 全部闭合，无新阻断/应修；见 `_analysis/review_v20_m73_fixes.md`。

@@ -29,6 +29,7 @@
 | 05:35–05:39 | **复核整改后终检**（95d59f0）：pytest 360.9 s / **533 passed, 1 warning in 360.29 s** / 四项 **391.4 s** / AV 148 / exit 0（首检 341.43 / 372.2） | `_analysis/m73_gate_full_533_final2.txt` |
 | 05:39–05:58 | **e66 soak**（HEAD 95d59f0，533）：run1/2 341.25/342.83 s；run3 被 round 边界中止 → `--resume --runs 1` 补跑 349.46 s；**3/3，533 passed×3，mean 345.18，AV 148/run，source_dirty_runs []** | `_analysis/soak/e66/soak_result.json`、`m73_soak_e66.md` |
 | 06:02–06:03 | **final clean-clone**（20e85d7）：3836=3834+2；selfcheck OK；focused **43 passed**；fast 31.4 s；demo 0 | `_analysis/m73_clean_clone_v20_final.md` |
+| 06:07 | **diff-reviewer 最终确认**：m73 复核整改全部闭合（review_v20_m73_fixes.md）；无新阻断/应修 | 报告 |
 
 ## 已做（按计划 A1–A6 + A7 / 复核整改）
 
