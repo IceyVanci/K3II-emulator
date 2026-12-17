@@ -41,5 +41,5 @@
 - 测试：更新 4 条 m60 测试（pb_detail/翻页/渲染/info）；新增 3 条（golden+并集 50、渲染+像素、翻页/重置/info）；realscreen 23 条；聚焦 38 passed（23+10+5；2.66 s）；collect 525→**528**。
 - 图：新增 `pb-detail-p1.png` `c671b4042398`、`pb-detail-p2.png` `8aeb86f6971b`；合图 `404815991fd1`；`pb-detail-stub.png` 删除；其它图不变。
 - 报告 `_analysis/m61_detailed_still.md`；README（顶部/§0.5.2 表两行/预览说明/528）、入口（§1/§4/§5/§6/§8）、计划行更新。
-- 门禁：19:31:5x `--fast` **31.8 s 四绿**（verify_all 20.2 / verify_lv 10.9 / consistency 0.7）；consistency 一致（528；源 def 514；首次入口 `**测试 528 项**` 被正则抓到 m61 行 `**46 项**` → 改回 `测试 **528 项**` 后一致）；doc audit 162/162/0；全量 528 见 `m61_final_gate.md`。
+- 门禁：19:31:5x `--fast` **31.8 s 四绿**（verify_all 20.2 / verify_lv 10.9 / consistency 0.7）；consistency 一致（528；源 def 514；首次入口 `**测试 528 项**` 被正则抓到 m61 行 `**46 项**` → 改回 `测试 **528 项**` 后一致）；doc audit 162/162/0；**全量 528：19:32:31→19:39:11，527 passed, 1 skipped in 366.96 s；check_all 399.4 s**（`m61_final_gate.md`）。提交 `0289ce5`（19:32）。
 - 下一步：**m62 Movies 28 项**（含 39–42；KEY91 切 Still/Movies 宿主示例；并集 50 闭环）→ 收口。

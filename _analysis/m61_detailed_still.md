@@ -49,7 +49,7 @@
 
 - 19:31:5x `sandbox_gate.py --fast` → **四项全通过 31.8 s**（verify_all 20.2 s / verify_lv 10.9 s / consistency 0.7 s）；consistency 一致（入口/README 528；源文件 def 514）；`m41_doc_audit` 162/162/0；collect **528**。
 - （首次 consistency 曾因入口把 528 写成 `**测试 528 项**`、正则先抓到 m61 行里的 `**46 项**` 而报 46；改回 `测试 **528 项**` 后一致。记录防回归。）
-- 全量 528 + verify_evening 见 `m61_final_gate.md`（单独复测）。
+- **全量 528（m61 后）**：19:32:31→**19:39:11**，**527 passed, 1 skipped, 1 warning in 366.96 s**；verify_all 20.2 s、verify_lv 10.7 s、consistency 0.7 s → **四项全通过 399.4 s**（`m61_gate_full_528_1933.txt`；`m61_final_gate.md`）。verify_evening 留待 m62 收口/下轮。
 
 ## 6. 诚实边界
 
