@@ -19,7 +19,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 PAGES = [
     ("status", "Status Screen", R.render_status(), "k3ii-realscreen-status.png"),
-    ("panel", "Control Panel (host field index)", R.render_panel(), "k3ii-realscreen-panel.png"),
+    ("panel", "Control Panel (A mode, 24/28 fields, host schematic)", R.render_panel(), "k3ii-realscreen-panel.png"),
     ("select", "Shooting Info Display selection (viewfinder)", R.render_info_select(), "k3ii-realscreen-select.png"),
     ("liveview", "Live View (host placeholder image)", R.render_liveview(), "k3ii-realscreen-liveview.png"),
 ]

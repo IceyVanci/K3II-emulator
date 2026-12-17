@@ -3,11 +3,11 @@
 
 来源（本机 `_analysis/refs/k-3-2.pdf`，不入 git；**页码双标：印刷页（PDF 页 = 印刷 + 2）**）：
   * 印刷 p.10（PDF p.12）「Monitor Display / Status Screen」：26 个字段 + 示意画面；
-  * 印刷 p.12（PDF p.14）「Control Panel」：28 个字段 + 示意画面（3 套模式画面；这里画 28 项字段表索引格）；
+  * 印刷 p.12（PDF p.14）「Control Panel」：28 个字段 + 3 套模式画面；**m73 画 A 模式（6 模式）24/28 字段的近似版式**（1–22,27,28；23–26 属 C 模式未画）；
   * 印刷 p.11（PDF p.13）「Live View（Standard Information Display）」：26 个字段 + 示意画面（m50）；
   * 印刷 p.9（PDF p.11）「Names and Functions of Working Parts」：按键正式名称。
   * 逐项对照见 `_analysis/m47_routea_manual_next.md` §3；m48（2026-12-17）据此把 28 项/26 项改成手册原文，
-    并把 Control Panel 的「版式复刻」措辞改正为「字段索引格（非手册版面）」。
+    把 Control Panel 的「版式复刻」措辞改正为「字段索引格（非手册版面）」（历史）；**m73 起改成 A 模式 24/28 字段的近似版式**。
 
 诚实边界（读前必看）：
   * 这是**宿主绘制**的近似示意：字段/版式/示例值来自手册示意图与手册文字，
@@ -19,7 +19,7 @@
     #14/#23 不换位：页图编号引线称 #14 在左框、#23 在中央，但图内中央写着 SPOT（AE Metering 示例值）——
     编号与可见文字互相矛盾；本实现按可见内容归属（SPOT=AE Metering 放在右簇、AF 靶框在左框）。
     （m55 独立审查更正 #2/#26；m59 补 #3/#21/#24 后无只列名项。）
-    Control Panel 画面是**按 28 项字段表排的宿主索引格**（全名折行显示；m52），不是手册的面板版式。
+    Control Panel 画面自 **m73** 起是**A 模式（6 模式）24/28 字段的近似版式**（5 列×3 行 + header/值行/底行；23–26 属 C 模式未画；1–22,27,28 在屏；旧 4×7 索引格为历史）。
   * 数值（P / 1/4000 / F5.6 / ISO 12800 / +1.0 / 12345 / 2000 …）是**手册示例**（印刷 p.10/PDF p.12 画面），
     不是从机器状态读出的拍摄参数（模拟器的拍摄链路不可达）。
   * Live View（m50）**没有真实取景画面**：模拟器没有相机输入/成像链路；画面是带 "LIVE VIEW placeholder"
@@ -58,8 +58,8 @@ CAPTION = (
     "（宿主绘制 · 数值为手册示例，非固件像素）"
 )
 CAPTION_PANEL = (
-    "背屏：K-3 II 控制面板 · 按官方手册 印刷 p.12（PDF p.14）的 28 项字段表绘制（宿主字段索引格 · 非手册版面）"
-    "（宿主绘制 · 数值为手册示例，非固件像素）"
+    "背屏：K-3 II 控制面板（A 模式）· 按官方手册 印刷 p.12（PDF p.14）A 模式画面近似复刻"
+    "（宿主绘制 · 24/28 字段；23–26 属 C 模式未画 · 数值为手册示例 · 非固件像素）"
 )
 
 # ---- m49：Shooting Info Display selection（手册 印刷 p.13 / PDF p.15）----------------
@@ -206,7 +206,7 @@ STATUS_ITEMS = (
 
 # 手册 印刷 p.12（PDF p.14）Control Panel 的 28 项字段表原文（去页码；m47 §3.3 / txt 805–992）。
 # m48（2026-12-17）按 m47 审计逐项换回原文：旧表的「漏 6 / 混 5 项非面板项 / #9#10 对调 / #20 拆两槽 /
-# 多处截短」全部改正。注意：这只是字段名单；画面仍只是宿主 4×7 索引格（不是手册 3 套面板版式）。
+# 多处截短」全部改正。这只是字段名单；**m73 起画面按 A 模式（6 模式）24/28 字段近似版式**（1–22,27,28；23–26 属 C 模式未画）。
 PANEL_ITEMS = (
     "Function name", "Setting", "Card slot number",
     "Number of recordable still pictures/Movie recordable time",
@@ -422,8 +422,7 @@ def render_status(width=W, height=H):
 def wrap_label(name, width=23):
     """把字段名折成 <= width 个字符的多行（优先按空格折，超长词硬折）；不改字。
 
-    m52：render_panel 用它在 114×37 的索引格内显示**完整**手册字段名
-    （m48 数据已是原文，但旧画法把长名截短成 "…."；现不再截断）。
+    m52：旧 4×7 索引格用它在 114×37 的格内显示**完整**手册字段名（m73 起 render_panel 改用 A 模式版式，不再调用；函数保留）。
     """
     lines = []
     cur = ""
@@ -443,33 +442,126 @@ def wrap_label(name, width=23):
     return lines
 
 
+# ---- m73：Control Panel A 模式（手册 印刷 p.12 / PDF p.14 左上“6 mode”画面）--------
+# 只做 A 模式：24/28 个字段（1–22,27,28；23–26 属 C 模式，A 画面没有）。5 列×3 行 + header + 宽值行 + 底行。
+# 坐标是本机为 480×320 重排的近似（扫描约 30–40px 级）；图标均自绘近似，不是像素级复刻。
+PANEL_A_IDS = tuple(range(1, 23)) + (27, 28)                  # 24
+PANEL_A_OMITTED_IDS = (23, 24, 25, 26)                       # C 模式 only
+PANEL_A_SELECTED_ID = 5                                       # ISO AUTO Setting（值行高亮）
+PANEL_A_FIELD_RECTS = {
+    1: (14, 6, 310, 30), 2: (14, 30, 310, 56), 3: (332, 6, 370, 56),
+    4: (372, 6, 469, 56), 5: (10, 64, 284, 106), 6: (289, 64, 377, 106),
+    7: (382, 64, 470, 106), 8: (10, 110, 98, 158), 9: (103, 110, 191, 158),
+    10: (196, 110, 284, 158), 11: (289, 110, 377, 158), 12: (382, 110, 470, 158),
+    13: (10, 162, 98, 210), 14: (103, 162, 191, 210), 15: (196, 162, 284, 210),
+    16: (289, 162, 377, 210), 17: (382, 162, 470, 210), 18: (10, 214, 98, 262),
+    19: (103, 214, 191, 262), 20: (196, 214, 284, 262), 21: (289, 214, 377, 262),
+    22: (382, 214, 470, 262), 27: (10, 266, 377, 304), 28: (382, 266, 470, 304),
+}
+
+
 def render_panel(width=W, height=H):
-    """画 K-3 II Control Panel 的宿主字段索引格（手册 印刷 p.12/PDF p.14 的 28 项排成 4×7；非手册版面）。"""
+    """画 K-3 II Control Panel 的 **A 模式**（6 模式）宿主近似复刻（m73；手册 印刷 p.12/PDF p.14 左上屏）。
+
+    只画 A 模式的 24/28 个字段（1–22,27,28）；23–26 属 C 模式（不画）——不宣称 28/28 在屏。
+    #5 ISO AUTO Setting 为选中高亮（TEXT 2px 边 + (40,40,40) 底）；#1/#2 是文本行不是高亮。
+    坐标按 480×320 重排（页图扫描很小），图标为自绘近似；非像素级、非固件像素。
+    """
     im = Image.new("RGB", (width, height), BG)
     d = ImageDraw.Draw(im)
-    # 标题与编号注是宿主加的（手册的 "Control Panel" 是页标题，不在屏内画面里）；1–28 是手册字段表编号。
-    _text(d, (8, 4), "Control Panel (host)", 16)
-    _text(d, (470, 9), "1-28 = manual print p.12 / PDF p.14", 8, DIM, anchor="ra")
-    # 4 列 × 7 行 = 28 个字段（名字取手册 印刷 p.12/PDF p.14 的字段表原文）
-    cell_w, cell_h = 114, 37
-    x0, y0 = 7, 30
-    for i, name in enumerate(PANEL_ITEMS):
-        r, c = divmod(i, 4)
-        x = x0 + c * (cell_w + 3)
-        y = y0 + r * (cell_h + 3)
-        _box(d, (x, y, x + cell_w, y + cell_h), radius=3, fill=PANEL, outline=EDGE)
-        _text(d, (x + 3, y + 2), str(i + 1), 7, DIM)
-        # m52：完整字段名折行（≤3 行 × ≤23 字符，7px 字体，垂直居中；不再截短）
-        lines = wrap_label(name, 23)
-        # m56（审查 S6）：像素宽度守护——正常字体（Arial/Segoe 7px）行宽 ≤81px < 可用 101px；若字体回退到
-        # 默认位图（更宽，23 字符可达 112px>101px）则自动降字号，避免压到右格。
-        size = 7
-        while size > 4 and any(d.textlength(ln, font=_font(size)) > 100 for ln in lines):
-            size -= 1
-        lh = max(6, size + 1)
-        y_start = y + max(2, (cell_h - lh * len(lines)) // 2)
-        for li, ln in enumerate(lines):
-            _text(d, (x + 13, y_start + li * lh), ln, size, TEXT)
+    # 所有字段格：EDGE 1px + PANEL 底；#5 例外（选中高亮）
+    for i, r in PANEL_A_FIELD_RECTS.items():
+        if i == PANEL_A_SELECTED_ID:
+            _box(d, r, radius=4, fill=(40, 40, 40), outline=TEXT, width=2)
+        else:
+            _box(d, r, radius=4, fill=PANEL, outline=EDGE)
+    # 1/2：Function name / Setting（文本行；非高亮）
+    _text(d, (16, 8), "ISO AUTO Setting", 19)
+    _text(d, (16, 31), "Adjustment Range", 19)
+    # 3：卡槽 1/2 + ▶（三角语义未知，只照剪影）
+    d.polygon([(332, 17), (344, 21), (332, 25)], fill=TEXT)
+    for yy, lab in ((8, "1"), (32, "2")):
+        d.rounded_rectangle((346, yy, 368, yy + 20), radius=2, outline=TEXT, width=1)
+        _text(d, (357, yy + 10), lab, 11, TEXT, anchor="mm")
+    # 4：可拍张数 ×2（12345）
+    _text(d, (466, 8), "12345", 16, TEXT, anchor="ra")
+    _text(d, (466, 32), "12345", 16, TEXT, anchor="ra")
+    # 5：ISO AUTO Setting（选中高亮；100-3200）
+    _text(d, (18, 68), "ISO", 7, DIM)
+    _text(d, (18, 80), "AUTO", 7, DIM)
+    _text(d, (60, 85), "100-3200", 27, TEXT, anchor="lm")
+    d.line([(264, 82), (270, 90), (276, 82)], fill=TEXT, width=2)
+    # 6：Highlight Correction（菱形 + AUTO）
+    d.line([(304, 74), (316, 85), (304, 96), (292, 85), (304, 74)], fill=DIM, width=1)
+    _text(d, (331, 84), "AUTO", 11, TEXT, anchor="lm")
+    # 7：Shadow Correction（圆拱 + AUTO）
+    d.arc((391, 74, 415, 104), 180, 360, fill=DIM, width=1)
+    d.line((391, 104, 415, 104), fill=DIM, width=1)
+    _text(d, (423, 84), "AUTO", 11, TEXT, anchor="lm")
+    # 8：Digital Filter（同心圆 + OFF）
+    d.ellipse((16, 124, 34, 142), outline=DIM, width=1)
+    d.ellipse((21, 129, 29, 137), outline=DIM, width=1)
+    _text(d, (41, 134), "OFF", 12, TEXT, anchor="lm")
+    # 9：HDR Capture（HDR / OFF 两行）
+    _text(d, (147, 118), "HDR", 9, DIM, anchor="ma")
+    _text(d, (147, 131), "OFF", 12, TEXT, anchor="ma")
+    # 10：Pixel Shift Resolution（3×3 方块 + OFF）
+    for gy in range(3):
+        for gx in range(3):
+            d.rectangle((203 + gx * 6, 124 + gy * 6, 206 + gx * 6, 127 + gy * 6), fill=DIM)
+    _text(d, (228, 134), "OFF", 12, TEXT, anchor="lm")
+    # 11：High-ISO NR（ISONR / AUTO）
+    _text(d, (333, 118), "ISONR", 9, DIM, anchor="ma")
+    _text(d, (333, 131), "AUTO", 9, TEXT, anchor="ma")
+    # 12：Slow Shutter Speed NR（小钟 + NR / AUTO）
+    d.ellipse((391, 123, 409, 141), outline=DIM, width=1)
+    d.line((400, 126, 400, 132), fill=DIM, width=1)
+    d.line((400, 132, 405, 135), fill=DIM, width=1)
+    _text(d, (412, 120), "NR", 9, DIM, anchor="lm")
+    _text(d, (412, 135), "AUTO", 9, TEXT, anchor="lm")
+    # 13：Distortion Correction（3×3 点阵 + OFF）
+    for gy in range(3):
+        for gx in range(3):
+            d.point((18 + gx * 5, 180 + gy * 5), fill=DIM)
+    _text(d, (41, 185), "OFF", 12, TEXT, anchor="lm")
+    # 14：Peripheral Illumination Correction（方框 + OFF）
+    d.rectangle((110, 178, 128, 196), outline=DIM, width=1)
+    d.rectangle((114, 182, 124, 192), outline=DIM, width=1)
+    _text(d, (133, 185), "OFF", 12, TEXT, anchor="lm")
+    # 15：AF Assist Light（四芒星 + ON）
+    _sparkle(d, 215, 184, 8, DIM)
+    _text(d, (239, 185), "ON", 12, TEXT, anchor="lm")
+    # 16：AF Mode/Contrast AF（AF.S）
+    _text(d, (302, 185), "AF.S", 17, TEXT, anchor="lm")
+    # 17：Focusing area（黑底圆角框 + 中心白点）
+    d.rounded_rectangle((394, 173, 446, 199), radius=4, fill=(8, 8, 8))
+    d.rectangle((416, 182, 426, 192), fill=TEXT)
+    # 18：Memory Card Options（→ + 1/2 徽标）
+    d.line((15, 235, 28, 235), fill=DIM, width=1)
+    d.polygon([(28, 231), (32, 235), (28, 239)], fill=DIM)
+    for yy, lab in ((219, "1"), (240, "2")):
+        d.rounded_rectangle((35, yy, 55, yy + 19), radius=2, outline=TEXT, width=1)
+        _text(d, (45, yy + 10), lab, 10, TEXT, anchor="mm")
+    # 19：File Format（JPEG）
+    _text(d, (112, 236), "JPEG", 17, TEXT, anchor="lm")
+    # 20：JPEG Recorded Pixels...（L + ★★☆ 三颗星，质量推断）
+    _text(d, (205, 227), "L", 26, TEXT, anchor="lm")
+    _sparkle(d, 236, 224, 6, TEXT)
+    _sparkle(d, 236, 235, 6, TEXT)
+    _sparkle(d, 236, 246, 6, TEXT)
+    # 21：Shake Reduction/Movie SR（SR + ON；手形以文字近似）
+    _text(d, (300, 236), "SR", 13, TEXT, anchor="lm")
+    _text(d, (325, 237), "ON", 9, TEXT, anchor="lm")
+    # 22：AA Filter Simulator（斜线阴影方框 + OFF）
+    d.rectangle((391, 225, 414, 248), outline=DIM, width=1)
+    for k in (4, 10, 16, 22):
+        d.line((391, 225 + k, 391 + 23 - (k - 4), 248), fill=DIM, width=1)
+    _text(d, (420, 237), "OFF", 12, TEXT, anchor="lm")
+    # 27：Current date and time（手册示例）
+    _text(d, (16, 279), "05/05/2015  10:30 AM", 20, TEXT, anchor="lm")
+    # 28：Destination（A 图不可辨；借 C 模式箭头作推断占位）
+    d.line((414, 285, 445, 285), fill=DIM, width=1)
+    d.polygon([(445, 285), (436, 280), (436, 290)], fill=DIM)
     return im
 
 

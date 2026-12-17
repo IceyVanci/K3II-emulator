@@ -20,8 +20,12 @@
 | 04:21–04:30 | **A6 终检**：verify_evening **16 OK / 0 FAIL**；selfcheck 4 源 OK；demo exit 0；doc audit 162/162/0；consistency 一致；**终全量 532 passed, 0 skipped, 1 warning in 357.06 s；四项 389.2 s；AV 148 行**；exit 0 | `_analysis/m69_verify_evening.txt`、`_analysis/m69_gate_full_532_final.txt` |
 | 04:32–04:33 | **clean-clone v20**（HEAD 2d31c8f）：3827=3825+2；selfcheck OK；聚焦 42 passed；fast 32.3 s；demo 0 | `_analysis/m69_clean_clone_v20.md` |
 | 04:36–04:38 | **A7 / m71**：TkApp 按键分发接线测试（matrix4 → tap_matrix、S1/KEY91 折叠、AF/S2/KEY8F/KEY90/PLAY 纯 UI、press+release 门控）；27 passed；count 仍 532 | `_analysis/m71_ui_dispatch_test.md` |
+| 04:39–04:53 | **m71 设计**（routea 只读）：`m71_control_panel_design.md`（196 行；A 模式 24/28 字段、坐标/值/golden/guard 设计）；未改代码 | 设计报告 |
+| 04:54–05:04 | **A7 / m73**：Control Panel **A 模式 24/28 字段**近似版式；`PANEL_A_*` + 重写 render_panel + caption + new test + 新图 panel `e0759a4e8bcd` / four `37fd5ab41f03` | `_analysis/m73_control_panel_a.md`、`m71_control_panel_design.md` |
+| 05:00–05:04 | **m73 终检**：**533 passed, 1 warning in 341.43 s**；四项 372.2 s；AV 148 行；exit 0 | `_analysis/m73_gate_full_533.txt` |
+| 05:04–05:05 | m73 后 `verify_evening` 16 OK / 0 FAIL；selfcheck 4 源 OK；demo exit 0；doc audit 162/162/0；consistency 533=533 | 记录 |
 
-## 已做（按计划 A1–A6 + 复核整改）
+## 已做（按计划 A1–A6 + A7 / 复核整改）
 
 - **A1 / m65**：修 `k3ii/ui/realscreen.py` 的 M1（KEY8F 取消按 `_pb_detail_kind` 选 caption）+ `_pb_detail_kind` 残留清理；新增 `test_detailed_movie_overlay_cancel_restores_movie_caption`、`test_playback_caption_matches_state_for_all_reachable_states`。
 - 复测修复后序列：page=pb_detail, kind=movie, fields_drawn=28, caption==CAPTION_PB_DETAIL_MOVIE；BFS 3720 状态 0 mismatch（修复前 5460 状态 60 mismatch）。
@@ -35,3 +39,4 @@
 - **收尾文档**：新建 `docs/PENTAX-K3II-当前入口-2026-12-18.md`、`docs/PENTAX-K3II-收口-v20.0-2026-12-18.md`；README/plan 指针更新。04:30 后继续 A7 / 复核（不早停至 07:30）。
 - **A7 / m72（04:44–04:45）**：`_analysis/verify_evening.py` 加范围声明（docstring + 末尾 `范围：E36–E54 子集（不含 m59–m62 / 路线 A）`）；重跑 verify_evening **16 OK / 0 FAIL**。
 - **A7 / m71（04:36–04:38）**：在现有 `test_run_ui_wires_real_key_order_for_realscreen` 末尾加 TkApp dispatch 接线断言：LIVE/4WL/4WR/4WOK→`tap_matrix`；S1/KEY91→tap(mode3/2)；AF/S2/KEY8F/KEY90/PLAY→只 handle_key；`_on_matrix_tap` 需 press_ok 且 release_ok 才调 handle_key。27 passed（1.66 s）；仍 532。见 `_analysis/m71_ui_dispatch_test.md`。
+- **A7 / m73（04:54–05:04）**：Control Panel 从 4×7 字段索引格 → **A 模式 24/28 字段近似版式**（1–22,27,28；23–26 属 C 模式未画）；5 列×3 行 + header/选中值行/底行；#5 ISO AUTO Setting 高亮；24 项 ink 守卫；new test + caption；新图 panel `e0759a4e8bcd` / four `37fd5ab41f03`。最终终检 **533 passed, 0 skipped, 1 warning in 341.43 s**；四项 **372.2 s**；AV 148；verify 16 OK；selfcheck/demo OK。见 `_analysis/m73_control_panel_a.md`、`m71_control_panel_design.md`。

@@ -1,6 +1,6 @@
 # PENTAX K-3 II 固件模拟器 · 收口 v20.0（2026-12-18 · 审计整改 + 验证加固）
 
-> 执行窗口：T0 **2026-12-18 03:14:10** 本机（goal；目标持续到 **07:30**）→ 主整改 + 终检 **04:30 完成**（本文件时点）；之后继续 A7 拉伸/复核，不早停。
+> 执行窗口：T0 **2026-12-18 03:14:10** 本机（goal；目标持续到 **07:30**）→ 主整改 + 终检 **04:30 完成**；继续 A7 → **05:04 最终终检 533 passed**（见 §7）。
 > 计划：[自主长程计划 v20.0](PENTAX-K3II-自主长程计划-v20.0-2026-12-18.md)；记录：[自主推进-v20.0](PENTAX-K3II-自主推进-v20.0-2026-12-18.md)；入口：[当前入口-2026-12-18](PENTAX-K3II-当前入口-2026-12-18.md)。
 > 审计链：[审计文档-2026-12-17](PENTAX-K3II-审计文档-2026-12-17.md)（c6e5e58 自报快照）→ [独立审计报告-2026-12-18](PENTAX-K3II-独立审计报告-2026-12-18.md) → [对照复核-2026-12-18](PENTAX-K3II-独立审计报告-对照复核-2026-12-18.md) → [diff-reviewer](_analysis/review_v20_diff.md) / [复查](_analysis/review_v20_fixes.md)。全部数字本机实测并标时点。
 
@@ -72,10 +72,20 @@ v20.0 = 对 [独立审计报告-2026-12-18](PENTAX-K3II-独立审计报告-2026-
 1. **AV 148/run 仍在**（unicorn mem_map first-chance；exit 0、532 passed；根因未定位）。不能把“e64 3/3”读成“日志干净”。
 2. **AF 经 mode3 写 byte5**仍不成立（不在该快路径）；m67 只证 S1→bit4。
 3. **CUA systemInput** 审批超时（未发出输入）；真鼠标用 m51 风格 Win32 守卫；CUA 只观察/截图；矩阵采样失败静默 no-op 未直接实点。
-4. Control Panel 仍是 4×7 字段索引格（非手册 3 套面板版式）；#3 语义、#14/#23 引线矛盾、`fields_drawn` 常量、golden 来源等近似/边界照旧。
+4. Control Panel 在 m73 前是 4×7 字段索引格；**m73 后是 A 模式 24/28 字段近似版式**（不是 28/28；Live View/C 模式两套未做；非像素级）；#3 语义、#14/#23 引线矛盾、`fields_drawn` 常量、golden 来源等近似/边界照旧。
 5. 不重开已结案逆向；不改镜像/检查点/冻结基线；不把宿主 PIL 近似说成固件像素/真机截图。
 
 ## 6. 下一步
 
-- 04:30 → 07:30：继续 A7 拉伸（进一步证据/打磨）与复核；到 07:30 再最终收口。
-- 未完成保留：Control Panel 手册真版式、AV 根因、矩阵采样失败实点等（见 §5 / 审计 R 项）。
+- 04:30 → 07:30：继续 A7 拉伸（证据/打磨）与复核；到 07:30 再最终收口。
+- 未完成保留：AV 根因、矩阵采样失败实点、Control Panel 的 Live View/C 模式两套等（见 §5 / 审计 R 项）。
+
+---
+
+## 7. A7 后记（04:36–05:04 本机；最终终检）
+
+- **m71**（04:36–04:38）：TkApp 按键分发接线测试（matrix4 → `tap_matrix`；S1/KEY91 → tap(mode3/2)；AF/S2/KEY8F/KEY90/PLAY 纯 UI；press+release 门控）；`_analysis/m71_ui_dispatch_test.md`；27 passed，count 仍 532。
+- **m72**（04:44–04:45）：`verify_evening.py` 范围声明（仅 E36–E54 子集，不含 m59–m62/路线 A）；重跑 16 OK；`_analysis/verify_evening.py`。
+- **m73**（04:54–05:04）：**Control Panel A 模式 24/28 字段近似版式**：`PANEL_A_IDS/FIELD_RECTS/SELECTED_ID`; 5 列×3 行 + header/选中值行/底行; #5 ISO AUTO Setting 高亮; 24 项 ink guard; new test `test_panel_a_mode_layout_and_ink_guards`; caption/docstring/help/README updated; 预览重生成 panel `e0759a4e8bcd`（19956 B）、four `37fd5ab41f03`（85548 B）；旧 4×7 已退。**24/28 不是 28/28**；23–26 属 C 模式未画；Live View/C 模式未做；图标为扫描近似（#28 推断占位、#20 星=质量推断）。`_analysis/m73_control_panel_a.md`、`m71_control_panel_design.md`。
+- **最终终检（05:00–05:04，A7 后）**：`pytest 全量` **533 passed, 1 warning in 341.43 s**（342.0 s）；verify_all 19.3、verify_lv 10.3、consistency 0.6 → **四项 372.2 s**；**AV 148 行**；exit 0。`verify_evening` 16 OK / 0 FAIL；selfcheck 4 源 OK；demo `--fast` exit 0；doc audit 162/162/0；consistency 一致。测试 **533 collected**（源 def 519；较 m70 的 532 是 m73 新增 1 test）。
+- 边界：AV 148/run 仍在；Control Panel 的 A 模式为 480×320 重排近似（非扫描直译，非像素级）；m71–m73 只动宿主 UI/测试/文档，未动固件、镜像、基线。

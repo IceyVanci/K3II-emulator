@@ -135,7 +135,8 @@ def test_captions_and_info_pages_are_double_labelled(tmp_path):
     from k3ii.ui import realscreen as R
     assert "印刷 p.10" in R.CAPTION and "PDF p.12" in R.CAPTION
     assert "印刷 p.12" in R.CAPTION_PANEL and "PDF p.14" in R.CAPTION_PANEL
-    assert "字段" in R.CAPTION_PANEL and "非手册版面" in R.CAPTION_PANEL
+    assert "A 模式" in R.CAPTION_PANEL and "近似复刻" in R.CAPTION_PANEL and "24/28" in R.CAPTION_PANEL
+    assert "字段索引格" not in R.CAPTION_PANEL and "非手册版面" not in R.CAPTION_PANEL
     src = R.RealStatusSource(tmp_path / "x.png")
     info = src.capture()["info"]
     assert "印刷 p.10" in info["source"] and "PDF p.12" in info["source"]
@@ -347,6 +348,52 @@ def test_wrap_label_keeps_full_manual_names_within_cell():
     assert len(wrap_label("Number of recordable still pictures/Movie recordable time", 23)) >= 2
     # 画面确实能渲染（不是只测纯函数）
     assert render_panel().size == (W, H) == (480, 320)
+
+
+PANEL_A_INK_FLOORS = {1: 400, 2: 400, 3: 70, 4: 200, 5: 500, 6: 70, 7: 70, 8: 60, 9: 70, 10: 80,
+                      11: 80, 12: 80, 13: 40, 14: 80, 15: 60, 16: 80, 17: 45, 18: 70,
+                      19: 100, 20: 100, 21: 60, 22: 80, 27: 500, 28: 30}
+
+
+def test_panel_a_mode_layout_and_ink_guards():
+    """m73：Control Panel A 模式 24/28 字段的版式/边界/24 项 ink guard/选中高亮（手册 印刷 p.12/PDF p.14）。"""
+    from k3ii.ui.realscreen import (render_panel, PANEL_A_IDS, PANEL_A_OMITTED_IDS,
+                                    PANEL_A_SELECTED_ID, PANEL_A_FIELD_RECTS,
+                                    CAPTION_PANEL, BG, TEXT, EDGE)
+    assert PANEL_A_IDS == tuple(range(1, 23)) + (27, 28) and len(PANEL_A_IDS) == 24
+    assert PANEL_A_OMITTED_IDS == (23, 24, 25, 26)
+    assert set(PANEL_A_IDS) | set(PANEL_A_OMITTED_IDS) == set(range(1, 29))
+    assert not (set(PANEL_A_IDS) & set(PANEL_A_OMITTED_IDS))
+    assert PANEL_A_SELECTED_ID == 5 and set(PANEL_A_FIELD_RECTS) == set(PANEL_A_IDS)
+    im = render_panel()
+    assert im.size == (480, 320) and im.mode == "RGB"
+    assert im.tobytes() == render_panel().tobytes()
+
+    def ink(box):
+        return sum(c for c, col in im.crop(box).getcolors(1 << 20) if max(col) >= 60)
+
+    ids = list(PANEL_A_FIELD_RECTS)
+    rects = PANEL_A_FIELD_RECTS
+    for i in ids:
+        x0, y0, x1, y1 = rects[i]
+        assert 10 <= x0 < x1 <= 470 and 4 <= y0 < y1 <= 304, (i, rects[i])
+    for ai in range(len(ids)):
+        for bi in range(ai + 1, len(ids)):
+            a, b = rects[ids[ai]], rects[ids[bi]]
+            iw = min(a[2], b[2]) - max(a[0], b[0])
+            ih = min(a[3], b[3]) - max(a[1], b[1])
+            assert iw <= 0 or ih <= 0, (ids[ai], ids[bi], iw, ih)
+    for band in ((0, 0, 10, 320), (471, 0, 480, 320), (0, 0, 480, 4), (0, 305, 480, 320)):
+        assert ink(band) == 0, ("outside A panel", band, ink(band))
+    for i in PANEL_A_IDS:
+        x0, y0, x1, y1 = rects[i]
+        got = ink((x0 + 3, y0 + 3, x1 - 3, y1 - 3))
+        assert got >= PANEL_A_INK_FLOORS[i], (i, got, PANEL_A_INK_FLOORS[i])
+    assert im.getpixel((147, 64)) == tuple(TEXT)   # #5 选中高亮顶边
+    assert im.getpixel((333, 64)) == tuple(EDGE)   # #6 普通格顶边
+    assert "A 模式" in CAPTION_PANEL and "近似复刻" in CAPTION_PANEL
+    assert "24/28" in CAPTION_PANEL and "23–26" in CAPTION_PANEL
+    assert "字段索引格" not in CAPTION_PANEL and "非手册版面" not in CAPTION_PANEL
 
 
 def test_status_drawn_field_coverage_is_honest():

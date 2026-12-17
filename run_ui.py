@@ -101,7 +101,7 @@ def main(argv=None):
     ap.add_argument("--screen-scale", type=int, default=2, help="抓帧渲染倍率（默认 2）")
     ap.add_argument("--realscreen", action="store_true",
                     help="手册示意屏（路线 A）：按 K-3 II 官方手册 印刷 p.10/12/13/11/14/15（PDF p.12/14/15/13/16/17）近似复刻："
-                         "Status Screen → Control Panel（28 项字段索引格）→ Shooting Info Display selection"
+                         "Status Screen → Control Panel（A 模式 24/28 字段近似版式）→ Shooting Info Display selection"
                          "（取景器 4 选项 · 仅显示）；DISP/KEY8F 三态循环；LIVE 宿主演示键进 Live View（占位 + 26 字段 HUD）；"
                          "m60 键条 11 键 2 行：加 PLAY（宿主演示键，非真机 Playback 键）+ 4WL/4WR/4WOK → Playback 组"
                          "（Standard / 5 项 selection 浮层 / Histogram Brightness·RGB；Detailed Still 46 项 / Movies 28 项）；回放画面皆占位，非固件像素")
