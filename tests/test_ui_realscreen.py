@@ -298,7 +298,7 @@ def test_status_drawn_field_coverage_is_honest():
 
 
 # m70：Status 26 项逐项 ink 守卫（区域级粗证；坐标来自本机 render_status 实测）。
-# ink = max(R,G,B) >= 60 的像素（排除 BG/PANEL/暗底）；阈值取实测值的 ~40–60%。
+# ink = max(R,G,B) >= 60 的像素（排除 BG/PANEL/暗底）；阈值取实测值的 ~30–49%。
 # 意义：把“STATUS_LIST_ONLY==() 空黑名单”换成 26 个可失败断言——删掉某项图元/文字，对应框即掉到阈值下。
 # 局限：只证“该区域有亮像素”，不等于语义/逐像素；#14/#23 归位仍按可见 SPOT 内容。
 STATUS_INK_GUARDS = (
@@ -322,7 +322,7 @@ STATUS_INK_GUARDS = (
     ((84, 242, 128, 292), 150),   # 18 Image storage capacity (12345 x2)
     ((188, 244, 240, 264), 60),   # 19 Flash Exposure Compensation (± +1.0)
     ((212, 272, 290, 288), 80),   # 20 White Balance fine-tuning (WB G1 A1)
-    ((338, 160, 385, 186), 80),   # 21 Drive Mode (full badge bbox; 实测 291)
+    ((338, 160, 385, 186), 80),   # 21 Drive Mode (full badge bbox; ink 实测 197)
     ((282, 205, 318, 228), 80),   # 22 White Balance (AWB)
     ((52, 186, 86, 216), 60),     # 23 Focusing area (AF frame)
     ((400, 186, 451, 226), 250),  # 24 Custom Image (photo+wheel)
@@ -354,7 +354,7 @@ def test_status_icons_are_actually_drawn():
         if got < floor:
             weak.append((n, name, box, got, floor))
     assert not weak, "26 项中有区域 ink 不足: %r" % (weak,)
-    assert ink((338, 160, 385, 186)) >= 80  # #21 完整徽章区（含下沿/内框；实测 291）
+    assert ink((338, 160, 385, 186)) >= 80  # #21 完整徽章区（含下沿/内框；ink 实测 197）
 
 
 # ---- m60：Playback 组（入口 / selection 浮层 / Histogram / stub）-----------------

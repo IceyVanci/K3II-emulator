@@ -1,0 +1,80 @@
+# PENTAX K-3 II 固件模拟器 · 收口 v20.0（2026-12-18 · 审计整改 + 验证加固）
+
+> 执行窗口：T0 **2026-12-18 03:14:10** 本机（goal；目标持续到 **07:30**）→ 主整改 + 终检 **04:30 完成**（本文件时点）；之后继续 A7 拉伸/复核，不早停。
+> 计划：[自主长程计划 v20.0](PENTAX-K3II-自主长程计划-v20.0-2026-12-18.md)；记录：[自主推进-v20.0](PENTAX-K3II-自主推进-v20.0-2026-12-18.md)；入口：[当前入口-2026-12-18](PENTAX-K3II-当前入口-2026-12-18.md)。
+> 审计链：[审计文档-2026-12-17](PENTAX-K3II-审计文档-2026-12-17.md)（c6e5e58 自报快照）→ [独立审计报告-2026-12-18](PENTAX-K3II-独立审计报告-2026-12-18.md) → [对照复核-2026-12-18](PENTAX-K3II-独立审计报告-对照复核-2026-12-18.md) → [diff-reviewer](_analysis/review_v20_diff.md) / [复查](_analysis/review_v20_fixes.md)。全部数字本机实测并标时点。
+
+## 0. 一句话
+
+v20.0 = 对 [独立审计报告-2026-12-18](PENTAX-K3II-独立审计报告-2026-12-18.md) 的**整改闭环**，不新增屏幕：**m65 修 M1 → m66 更正审计文档 → m67 验证/门禁硬化 → m68 Playback 实点 → m69 e64 soak 3/3 → m70 26 项 ink 守卫**；终检 **532 passed, 0 skipped, 1 warning in 357.06 s**、`check_all` 389.2 s、verify_evening 16 OK、doc audit 162/162/0、e64 3/3；独立 diff-reviewer 两轮复核闭合。
+
+## 1. 时间线（本机）
+
+| 时刻 | 事件 |
+|---|---|
+| 03:14:10 | T0：HEAD daa03d1、clean、530 collected；`--fast` 50.8 s |
+| 03:15–03:19 | **m65**：修 M1 + 2 回归（530→532）；fast 41.4 s |
+| 03:19–03:24 | **m66**：审计文档更正（D1–D9 + 证据范围）+ 旧文案；doc audit 162/162/0 |
+| 03:24–03:33 | **m67**：skip→S1 真断言；字体条件化；`check_all` AV 计数；AST import；全量 **532 passed, 0 skipped / 453.73 s**，四项 491.6 s，AV 148 |
+| 03:34–03:39 | **m68** 首轮实点 32/32 guard OK |
+| 03:39:55–03:58:13 | e63 3/3 但 run3 source_dirty（补测开窗产生 debug.log）→ 弃用、移 refs |
+| 03:50–04:04 | diff-reviewer 复核 + 整改（S-1 补测 17 clicks → 49/49、16/16；S-2/S-3/N-1/N-3；M-1 审计文档追改）；**m70** 26 项 ink 守卫 |
+| 04:02:23–04:20:20 | **e64 干净 3/3**：532 passed×3；AV 148/run；source_dirty_runs [] |
+| 04:21–04:23 | `verify_evening` **16 OK / 0 FAIL**；selfcheck 4 源 OK；demo exit 0 |
+| 04:24–04:30 | **终全量**：532 passed, 0 skipped, 1 warning in 357.06 s；四项 **389.2 s**；AV 148 行；exit 0 |
+
+## 2. 审计发现 → 整改对照（全部闭合，除注明）
+
+| 审计发现 | 处置 | 证据 |
+|---|---|---|
+| **M1**（Movies→浮层→DISP 取消 caption 错回 Still） | **m65 修**（按 `_pb_detail_kind` 选 caption）；清 kind 残留；+2 tests（序列 + 全态 BFS） | `_analysis/m65_m1_caption_fix.md`；BFS 3720 状态 0 mismatch（旧 5460/60） |
+| D1 commit 30；D5 +22 | 审计文档改 **26**（含审计提交 27）；v19 新增 **+21** | 审计文档 §1/§9 |
+| D3 clean-clone 口径 | 标 36878c2（3803+2=3805）、3807/3808；审计文档 §2/§5 | 审计文档 §2 |
+| D4 skip 归因 | m66 改行为条件 skip；**m67 改 S1→byte5.bit4 真断言**（7 passed→0 skipped） | `_analysis/m67_evidence_hardening.md` |
+| D6 AV 噪声 | 审计文档 R1/§0-7/§7-B + AV 计数入 `check_all` 成功输出；e64 记 148/run（不写 0） | `_analysis/m69_soak_e63_e64.md` |
+| R7 跨环境字体 | 审计文档改述；m67 条件化 → m70 改 fallback 时 `pytest.skip`（无字体 26 passed,1 skipped；正常 27） | `_analysis/m70_evidence_seeds.md` |
+| C20 占位 / C21 范围 | 审计文档逐屏细述；C21 限定仅渲染模块，写清 4 矩阵键 + 2 折叠键 | 审计文档 §5/§6 |
+| D8 旧文案 / D9 措辞 | m66 清 `run_ui.py`/`run_demo.py`/`realscreen.py` 旧文案 + README/入口 no-CPU 限定；撤“不影响三条硬声明” | `_analysis/m66_audit_corrections.md` |
+| 证据强度（空黑名单/常量导出等） | **m70** 26 项逐项 ink 守卫 + #21 全徽章框；其余边界仍在文档明示（`fields_drawn` 常量等） | `_analysis/m70_evidence_seeds.md` |
+| 独立复审 | 12-18 独立报告覆盖 m59–m62；v20 又经 diff-reviewer 两轮复核（review_v20_diff/fixes） | `_analysis/review_v20_*.md` |
+
+**未闭合/未做（不谎报）**：AV 根因；AF 经 mode3 写 byte5；矩阵采样失败静默 no-op 的直接实点；Control Panel 手册真版式；其它近似边界。见 §5。
+
+## 3. 终值（04:30 本机）
+
+| 项 | 值 | 证据 |
+|---|---|---|
+| 测试 | **532 collected / 532 passed, 0 skipped**（m67 起；源 def 518）；1 warning（pytest cache 权限） | `pytest --collect-only`；终 gate |
+| 终全量 gate | **pytest 357.06 s（357.8 s）**；verify_all 20.1、verify_lv 10.7、consistency 0.7 → **四项 389.2 s**；AV **148 行**；exit 0 | `_analysis/m69_gate_full_532_final.txt` |
+| m67 全量（前次） | 532 passed, 0 skipped, 453.73 s；四项 491.6 s；AV 148 | `_analysis/m67_gate_full_532.txt` |
+| verify_evening | **16 OK / 0 FAIL**；exit 0 | `_analysis/m69_verify_evening.txt` |
+| 其它 | doc audit 162/162/0；consistency 一致；selfcheck 4 源 OK；demo --fast exit 0；fast 31.1 s（m70 后） | 记录/日志 |
+| soak e64 | **3/3 ok**；每次 **532 passed**；duration 366.08 / 355.71 / 355.10 s（mean 358.96）；AV 148/run；`source_dirty_runs []`；heads [75019c2] | `_analysis/soak/e64/soak_result.json` |
+| 基线/镜像 | 3,539,094 / 1,247 / 37 / 0 / `Root` 未动；镜像 sha `1B87BF35…14CFC` 未改 | verify_all |
+| 实点 | 两轮 **49/49 guard=OK**、**16/16** 画面、11 键；截图 `06ad0df0fe24` | `_analysis/m68_playback_clicks.md` |
+
+## 4. 提交（本段）
+
+| 提交 | 内容 |
+|---|---|
+| d538dcc | m65 M1 修复 + 回归 |
+| 63336bf | m66 审计文档更正 + 旧文案 |
+| fb7718a | m67 验证/门禁硬化 + 全量门禁 |
+| b536c6d | m68 Playback 实点 + 截图 |
+| 75019c2 | 复核整改（M-1/S-1/S-2/S-3/N-1/N-3）+ m70 ink/字体 skip |
+| （本文件所在提交） | 收口 v20.0 / 当前入口 12-18 / e64 记录 / README 指针 |
+
+更早：daa03d1（v20 计划）、3e6fb9d（审计报告+对照复核）、c6e5e58（审计文档）。
+
+## 5. 诚实边界 / 未完成（照旧）
+
+1. **AV 148/run 仍在**（unicorn mem_map first-chance；exit 0、532 passed；根因未定位）。不能把“e64 3/3”读成“日志干净”。
+2. **AF 经 mode3 写 byte5**仍不成立（不在该快路径）；m67 只证 S1→bit4。
+3. **CUA systemInput** 审批超时（未发出输入）；真鼠标用 m51 风格 Win32 守卫；CUA 只观察/截图；矩阵采样失败静默 no-op 未直接实点。
+4. Control Panel 仍是 4×7 字段索引格（非手册 3 套面板版式）；#3 语义、#14/#23 引线矛盾、`fields_drawn` 常量、golden 来源等近似/边界照旧。
+5. 不重开已结案逆向；不改镜像/检查点/冻结基线；不把宿主 PIL 近似说成固件像素/真机截图。
+
+## 6. 下一步
+
+- 04:30 → 07:30：继续 A7 拉伸（进一步证据/打磨）与复核；到 07:30 再最终收口。
+- 未完成保留：Control Panel 手册真版式、AV 根因、矩阵采样失败实点等（见 §5 / 审计 R 项）。
