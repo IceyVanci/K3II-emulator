@@ -26,3 +26,4 @@
 
 - 图都是**宿主 PIL 绘制示意**（手册版式近似 / 手册示例值）；不是固件像素、不是真机截图；Live View 画面为占位。
 - `docs/images` 的旧图被覆盖是预期（它们是「当前交付预览」）；历史 m45 版式只在报告文字与 git 历史里保留。
+- （m59 追记：Status 图标补齐后再次重生成；sha status `efca484d9370` / select `714bd8c72b58` / four `15e94501457e` / panel、liveview 不变；见 `m59_status_icons.md`。）

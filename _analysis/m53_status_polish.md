@@ -62,3 +62,7 @@
 | 依据 | m47 §3.4 初判 + 自查 | m47 + **m55 diff-reviewer 对 `m47_routea_p12_status_annot.png` 编号图的复核** |
 
 代码 `STATUS_LIST_ONLY`、docstring、`tests/test_ui_realscreen.py::test_status_drawn_field_coverage_is_honest`、README §0.5.2、入口/推进记录均已同步为 3/23（m56）。渲染像素本身未因此改动（仅 Live View 竖线右移、Panel 字体回退守护等见 `m56_review_fixes.md`）。
+
+## 7. 追记（m59，v19.0，2026-12-17 18:5x）
+
+- **m59 已补上 #3（竖片+方框+斜笔）、#21（盾形徽章+内框）、#24（照片+8 辐色轮）的近似图形**，并加 pixel guard；`STATUS_LIST_ONLY = ()` → **26/26 均有近似呈现**（m56 的 3 项缺口清零）。#11 由裸 ± 改为对角分割方框（无数值）；#14/#23 不换位（按可见 SPOT 内容归属，引线矛盾见 m59 报告 §3）。status sha `cb26651370cb → efca484d9370`、select `88d332755a23 → 714bd8c72b58`；测试 518→**519**。见 `m59_status_icons_design.md` / `m59_status_icons.md`。本文件 §2 的 3/23 与 §6 记录为 m53/m56 时点事实。

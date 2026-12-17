@@ -76,3 +76,4 @@
 - m52 改 `render_panel`（折行）：panel sha `19ac27d0f0ae → 1b3f115698f8`。
 - m53 改 `render_status`（顶栏/EV 标签/ISO 弧线等）：status sha `91178efa570e → cb26651370cb`；以 status 为底的 select sha `fba7143d9781 → 88d332755a23`；liveview 保持 `09a3a2392a17`；**m56** 改 Live View（竖线右移 6px）→ liveview `c17401466729`（其它三页不变）。
 - 本报告表里的 sha 是 **03:18–03:19 当时**的事实；`m51_click_probe.py` 的 `rs_pages()` 每次从渲染函数现算期望值，重跑无需改。复跑建议在最终代码冻结后做一次（若桌面空闲）。
+- **m59 后（v19.0）**：Status/select 渲染再变——status `cb26651370cb → efca484d9370`、select `88d332755a23 → 714bd8c72b58`、four `15e94501457e`；panel/liveview 不变。探针仍自动取新 sha。

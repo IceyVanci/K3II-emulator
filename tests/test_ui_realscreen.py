@@ -258,20 +258,31 @@ def test_wrap_label_keeps_full_manual_names_within_cell():
 
 
 def test_status_drawn_field_coverage_is_honest():
-    """m53/m56：状态屏 26 项里 23 项有近似呈现；3 项只列名（STATUS_LIST_ONLY）—— 写清不假装画了。
+    """m59：状态屏 26 项全部有近似图形/文字（STATUS_LIST_ONLY 空）—— m56 的 3 项缺口已补 #3/#21/#24。
 
-    手册 印刷 p.10（PDF p.12）编号图：#2 AE Lock=顶栏星标、#26 Operation guide…=右下卡图标+2000、
-    #11 EV 补偿=EV 框左上 ±；真正没有对应图元的是 #3、#21、#24（m55 独立审查更正）。
+    手册 印刷 p.10（PDF p.12）编号图：#2 AE Lock=顶栏星标、#3=星标后画板+斜笔、#21=右簇顶部取景框、
+    #24=右簇右侧照片+六边徽记、#26=右下卡图标+2000、#11=EV 框左上小方框 ±。
     """
     from k3ii.ui.realscreen import STATUS_ITEMS, STATUS_LIST_ONLY
-    assert len(STATUS_LIST_ONLY) == len(set(STATUS_LIST_ONLY)) == 3
-    assert set(STATUS_LIST_ONLY) < set(STATUS_ITEMS)
+    assert STATUS_LIST_ONLY == ()
     drawn = [s for s in STATUS_ITEMS if s not in STATUS_LIST_ONLY]
-    assert len(drawn) == 23
-    for only in ("Digital Filter/HDR Capture/Pixel Shift Resolution", "Drive Mode", "Custom Image"):
-        assert only in STATUS_LIST_ONLY, only
-    # 按手册编号图已画（m56 从 list-only 移除）：#2 星标(AE Lock)、#26 卡图标+2000(Operation guide 全文)、#19 +1.0+±
-    assert "AE Lock" in drawn and "AE Lock" not in STATUS_LIST_ONLY
+    assert len(drawn) == len(STATUS_ITEMS) == 26
+    for must in ("AE Lock", "Digital Filter/HDR Capture/Pixel Shift Resolution", "Drive Mode",
+                 "Custom Image", "Flash Exposure Compensation", "Shake Reduction/Horizon Correction"):
+        assert must in drawn, must
     assert any(s.startswith("Operation guide") for s in drawn)
-    assert "Flash Exposure Compensation" in drawn
-    assert "Shake Reduction/Horizon Correction" in drawn
+
+
+def test_status_icons_are_actually_drawn():
+    """m59：不只测常量——#3 竖片+方框 / #21 盾形徽章顶条 / #24 照片+色轮 / #11 方框上沿 的像素实测。
+
+    阈值来自设计原型（m59_status_icons_design.md §4）：#3 原型 156、#21 顶条 32、#24 746；旧渲染对应区域约 0。
+    """
+    from k3ii.ui.realscreen import render_status, BG, TEXT
+    im = render_status()
+    def nonbg(box):
+        return sum(c for c, col in im.crop(box).getcolors(1 << 20) if col != tuple(BG))
+    assert nonbg((102, 5, 132, 27)) >= 80      # #3（原型 156；旧 0）
+    assert nonbg((345, 163, 377, 168)) >= 20   # #21 徽章顶条（原型 32；旧空矩形上方 0）
+    assert nonbg((400, 186, 451, 226)) >= 300  # #24（原型 746；旧 0）
+    assert im.getpixel((250, 39)) == tuple(TEXT)  # #11 方框上沿（旧为 PANEL 背景）

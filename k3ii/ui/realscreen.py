@@ -12,12 +12,13 @@
 诚实边界（读前必看）：
   * 这是**宿主绘制**的近似示意：字段/版式/示例值来自手册示意图与手册文字，
     **不是固件像素**，也不是可达的固件 UI（v17.1 §2.2：稳态 60M 条 14 个界面站点 0 命中）。
-  * Status Screen 是手册 印刷 p.10（PDF p.12）画面的**近似版式**（26 个字段名取手册原文；m53 起 23 项有
-    近似图形/文字，另 3 项 **STATUS_LIST_ONLY**（Digital Filter/HDR Capture/Pixel Shift Resolution、
-    Drive Mode、Custom Image）只列名未画——不假装画了；不是像素级，也不是真机截图）。
-    按手册 p.12 编号图：#2 AE Lock = 顶栏星标、#26 Operation guide… = 右下卡图标+2000、#11 EV 补偿 = EV 框左上 ±（无数值）；
-    #14 AE Metering(SPOT) 与 #23 AF 框位置相对编号图对调（近似，两者可辨）。
-    （m55 独立审查更正：此前误把 #2/#26 列为「只列名」。）
+  * Status Screen 是手册 印刷 p.10（PDF p.12）画面的**近似版式**（26 个字段名取手册原文；**m59 起 26 项全部**
+    有近似图形/文字：补上 #3 Digital Filter/HDR/Pixel Shift 的顶栏画板+斜笔、#21 Drive Mode 的右簇顶部取景框、
+    #24 Custom Image 的右簇右侧照片+六边徽记；`STATUS_LIST_ONLY = ()`）。不是像素级，也不是真机截图。
+    按手册 p.12 编号图：#2 AE Lock = 顶栏星标、#26 Operation guide… = 右下卡图标+2000、#11 EV 补偿 = EV 框左上方框 ±（m59 加框/斜分）；
+    #14/#23 不换位：页图编号引线称 #14 在左框、#23 在中央，但图内中央写着 SPOT（AE Metering 示例值）——
+    编号与可见文字互相矛盾；本实现按可见内容归属（SPOT=AE Metering 放在右簇、AF 靶框在左框）。
+    （m55 独立审查更正 #2/#26；m59 补 #3/#21/#24 后无只列名项。）
     Control Panel 画面是**按 28 项字段表排的宿主索引格**（全名折行显示；m52），不是手册的面板版式。
   * 数值（P / 1/4000 / F5.6 / ISO 12800 / +1.0 / 12345 / 2000 …）是**手册示例**（印刷 p.10/PDF p.12 画面），
     不是从机器状态读出的拍摄参数（模拟器的拍摄链路不可达）。
@@ -123,17 +124,14 @@ STANDBY_EXAMPLE = {
     "wb_fine": "WB G1 A1", "raw": "12345", "jpeg": "12345", "capacity": "2000",
 }
 
-# m53/m56（诚实清单，经 m55 独立审查更正）：状态屏 26 项里，本近似画面**只列名、没有对应图形/文字**的
-# 是这 3 项（#3、#21、#24）。其余 23 项按手册 印刷 p.10（PDF p.12）编号图各有近似呈现：
-#   #2 AE Lock = 顶栏星标（编号图 #2 在星标；本实现已画星标）；
-#   #26 Operation guide… = 右下卡图标 + 2000（编号图 #26 在该区；#18 是 12345 两个值）；
-#   #11 EV Compensation/Exposure Bracketing = EV 框左上 ± + EV 条（无数值；+1.0 属 #19 闪光曝光补偿）；
-#   #14 AE Metering(SPOT) 与 #23 AF 框位置相对编号图对调（近似；两者可辨）。
-STATUS_LIST_ONLY = (
-    "Digital Filter/HDR Capture/Pixel Shift Resolution",
-    "Drive Mode",
-    "Custom Image",
-)
+# m53/m56/m59（诚实清单）：状态屏 26 项里，本近似画面**只列名、没有对应图形/文字**的字段。
+# m53 初版 5 项（错）→ m55 审查后 m56 更正为 3 项 → m59 补上 #3/#21/#24 的近似图形后为 **0 项**（26/26 均有呈现）。
+# 各项对应（按手册 印刷 p.10（PDF p.12）编号图）：
+#   #2 AE Lock = 顶栏星标；#3 = 星标后的画板+斜笔（m59 `_filter_pad`）；
+#   #21 Drive Mode = 右簇顶部取景框图元（m59 `_drive_icon`）；#24 Custom Image = 右簇右侧照片+六边徽记（m59 `_custom_image_icon`）；
+#   #26 Operation guide… = 右下卡图标 + 2000；#11 EV 补偿 = EV 框左上小方框 ±（m59 加框/斜分）+ EV 条（无数值；+1.0 属 #19）；
+#   #14 AE Metering(SPOT) = 右簇顶部文本；#23 Focusing area = 右簇中央框（左框对焦图标保留；位置关系近似）。
+STATUS_LIST_ONLY = ()
 
 
 def _font(size):
@@ -185,13 +183,60 @@ def _wifi(d, cx, cy, fill=TEXT):
     d.ellipse((cx - 2, cy + 2, cx + 2, cy + 6), fill=fill)
 
 
+def _filter_pad(d, x=104, y=7, fill=TEXT, dim=DIM):
+    """#3 Digital Filter/HDR Capture/Pixel Shift Resolution：星标后的圆角竖片+方框+斜笔（m59；手册顶栏图元剪影近似）。
+
+    只能确认剪影（约 26×18）；确切语义（画板/叠帧/滤镜笔）无法从 30–40px 扫描确认，按可见形状近似、不宣称语义。
+    """
+    d.rounded_rectangle((x, y, x + 10, y + 18), radius=3, outline=dim, width=1)  # 左圆角竖片
+    d.rectangle((x + 9, y + 1, x + 26, y + 16), outline=fill, width=1)           # 方框
+    d.line((x + 12, y + 14, x + 23, y + 4), fill=fill, width=2)                  # 斜笔
+    d.polygon([(x + 10, y + 15), (x + 17, y + 13), (x + 14, y + 8)], fill=fill)  # 笔尖
+
+
+def _drive_badge(d, fill=DIM, ink=TEXT):
+    """#21 Drive Mode：右簇顶部横卧盾形徽章 + 内框（m59；手册 印刷 p.10 图近似，x341..379 / y163..184）。"""
+    d.line([(360, 163), (379, 168), (375, 181), (360, 184), (345, 181), (341, 168), (360, 163)],
+           fill=fill, width=1, joint="curve")
+    d.rectangle((351, 168, 369, 178), outline=ink, width=1)
+
+
+def _custom_image_icon(d, ink=TEXT, bg=None):
+    """#24 Custom Image：右簇右侧小照片（白框+镜头+山形）+ 8 辐色轮（m59；近似，x402..446×y188..223）。"""
+    import math
+    bg = BG if bg is None else bg
+    d.rounded_rectangle((402, 188, 436, 214), radius=2, fill=ink)
+    d.ellipse((407, 193, 420, 206), fill=bg)
+    d.ellipse((411, 197, 416, 202), fill=ink)
+    d.polygon([(402, 212), (412, 203), (422, 212)], fill=bg)
+    cx, cy, r = 437, 214, 9
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=bg, outline=ink, width=1)
+    for ang in (0, 45, 90, 135):
+        a = math.radians(ang)
+        dx, dy = r * math.cos(a), r * math.sin(a)
+        d.line((cx - dx, cy - dy, cx + dx, cy + dy), fill=ink, width=1)
+    d.ellipse((cx - 2, cy - 2, cx + 2, cy + 2), fill=bg)
+
+
+def _evcomp_icon(d, ink=TEXT, dim=DIM):
+    """#11 EV Compensation/Exposure Bracketing：EV 框左上 (250,39)-(266,55) 对角分割方框：上左 +、下右 −；无数值。"""
+    d.rectangle((250, 39, 266, 55), outline=ink, width=1)
+    d.line((250, 55, 266, 39), fill=dim, width=1)                    # 对角分半
+    d.line((253, 44, 259, 44), fill=ink, width=1)                    # 上左 +
+    d.line((256, 41, 256, 47), fill=ink, width=1)
+    d.line((259, 51, 265, 51), fill=ink, width=1)                    # 下右 −
+
+
 def render_status(width=W, height=H):
     """画 K-3 II Status Screen 的宿主近似复刻（手册 印刷 p.10 / PDF p.12 画面）。返回 PIL.Image。
 
     m53 打磨：顶栏右侧按手册顺序 Wi-Fi → GPS/LOG → SR ON → 电池；去掉顶部弧线、改在 ISO 行左侧画
     e-dial 弧线；EV 条刻度标签按手册 -5 4 3 2 1 ▲ 1 2 3 4 +5（无 0）；+1.0 前补闪光曝光补偿小图标；
-    2000 前补卡/存储图标。仅列名未画的字段见 STATUS_LIST_ONLY（3 项：Digital Filter/HDR+Pixel Shift、Drive Mode、
-    Custom Image）；#2 星标 / #26 卡图标+2000 / #11 EV 框 ± 按手册编号图计为已画（m56 更正）。
+    2000 前补卡/存储图标。
+    m59（按 `m59_status_icons_design.md` 原型坐标）：补 #3（星标后圆角竖片+方框+斜笔 `_filter_pad`，x104..130/y7..25）、
+    #21（右簇顶部盾形徽章+内框 `_drive_badge`，x341..379/y163..184）、#24（右簇右侧照片+8 辐色轮
+    `_custom_image_icon`，x402..446/y188..223）；SPOT anchor 186→192 给徽章让位；#11 改对角分割方框 ± `_evcomp_icon`。
+    `STATUS_LIST_ONLY = ()`（26/26 均有近似呈现）；#14/#23 不换位（页图编号引线与可见 SPOT 文字矛盾，按可见内容归属）。
     """
     im = Image.new("RGB", (width, height), BG)
     d = ImageDraw.Draw(im)
@@ -200,6 +245,7 @@ def render_status(width=W, height=H):
     _text(d, (40, 5), "USER1", 9, DIM)
     _text(d, (40, 17), "HYPER", 9, DIM)
     _sparkle(d, 86, 18, 7)
+    _filter_pad(d, 104, 7)                      # m59 #3 Digital Filter/HDR/Pixel Shift 图元（剪影近似）
     _wifi(d, 360, 15)
     _text(d, (380, 2), "GPS", 8, DIM)
     _text(d, (380, 12), "LOG", 8, DIM)
@@ -215,7 +261,7 @@ def render_status(width=W, height=H):
     _text(d, (228, 108), STANDBY_EXAMPLE["aperture"], 36, TEXT, anchor="ra")
     # --- 右列：EV 条 / ISO
     _box(d, (246, 36, 470, 96))
-    _text(d, (252, 40), "±", 12, DIM)
+    _evcomp_icon(d)                             # m59 #11 EV 补偿：框内 ± 斜分（原为裸 ± 文本）
     for i in range(11):
         x = 274 + i * 17
         h = 12 if i == 5 else (9 if i % 5 == 0 else (7 if i % 2 == 0 else 4))
@@ -240,11 +286,14 @@ def render_status(width=W, height=H):
     d.rectangle((66, 198, 72, 204), fill=TEXT)
     _box(d, (114, 172, 202, 232), fill=(20, 20, 20))
     _text(d, (158, 199), STANDBY_EXAMPLE["focus"], 17, TEXT, anchor="mm")
-    # --- 中右：测光（SPOT）簇 + AWB + 闪光
-    _text(d, (360, 186), STANDBY_EXAMPLE["metering"], 16, TEXT, anchor="mm")
-    _text(d, (300, 216), STANDBY_EXAMPLE["wb"], 14, DIM, anchor="mm")
-    d.polygon([(360, 224), (372, 240), (364, 240), (369, 256), (350, 236), (359, 236)], fill=TEXT)
-    d.rectangle((344, 168, 376, 178), outline=EDGE)
+    # --- 中右：右簇（#21 徽章在上 / #22 AWB 左 / #14 SPOT 文本 / #24 右 / #25 下）
+    # 页图编号引线称 #14 在左框、#23 在中央，但图内中央明明写着 SPOT（AE Metering 示例值）——按可见内容
+    # 不换位（SPOT 在右簇上、AF 靶框在左框）；这是读图归属近似，不是手册标注的严格复刻。
+    _drive_badge(d)                                             # m59 #21 Drive Mode（盾形徽章+内框 y163..184）
+    _text(d, (360, 192), STANDBY_EXAMPLE["metering"], 16, TEXT, anchor="mm")   # #14 AE Metering（SPOT）
+    _text(d, (300, 216), STANDBY_EXAMPLE["wb"], 14, DIM, anchor="mm")          # #22 AWB
+    _custom_image_icon(d)                                       # m59 #24 Custom Image（照片+8 辐色轮 x402..446）
+    d.polygon([(360, 224), (372, 240), (364, 240), (369, 256), (350, 236), (359, 236)], fill=TEXT)  # #25 闪光
     # --- 底部：文件格式 / 张数 / 存储容量
     d.polygon([(14, 250), (14, 262), (24, 256)], fill=TEXT)
     _text(d, (28, 246), "1", 10, DIM)
