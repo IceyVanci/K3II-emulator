@@ -671,3 +671,62 @@ def test_detailed_movie_toggle_caption_and_info(tmp_path):
     assert src.handle_key("4WR") is True and src.handle_key("4WOK") is True and src.page == "pb_detail"
     assert info()["detail_kind"] == "still" and src.caption == CAPTION_PB_DETAIL
     assert PB_DISPLAY_MODES[1] == "Detailed Information Display"
+
+
+def test_detailed_movie_overlay_cancel_restores_movie_caption(tmp_path):
+    """m65/M1：Movies Detailed → 浮层 → DISP 取消，caption 必须回 Movies（不是 Still）；离开后 kind 清回 still。"""
+    from k3ii.ui.realscreen import (RealStatusSource, CAPTION_PB_DETAIL, CAPTION_PB_DETAIL_MOVIE)
+    src = RealStatusSource(tmp_path / "x.png")
+    for k in ("PLAY", "KEY8F", "4WR", "4WOK", "KEY91", "KEY8F", "KEY8F"):
+        assert src.handle_key(k) is True, k
+    assert src.page == "pb_detail" and src._pb_detail_kind == "movie"
+    i = src.capture()["info"]
+    assert i["detail_kind"] == "movie" and i["fields_drawn"] == 28 and i["fields_on_page"] == 28
+    assert src.caption == CAPTION_PB_DETAIL_MOVIE and src.caption != CAPTION_PB_DETAIL
+    # 离开 Playback 后 kind 清回 still（便于重进从 Still 开始）
+    assert src.handle_key("PLAY") is True and src.page == "status"
+    assert src._pb_detail_kind == "still"
+    assert src.handle_key("PLAY") is True and src.page == "pb_std"
+    assert src._pb_detail_kind == "still"
+
+
+def test_playback_caption_matches_state_for_all_reachable_states(tmp_path):
+    """m65/M1 回归网：枚举 11 键下所有可达状态，caption 必须与 (page, detail_kind) 一致（修复前 60 个 movie 状态错）。"""
+    from collections import deque
+    from k3ii.ui.realscreen import (RealStatusSource, CAPTION_PB_DETAIL, CAPTION_PB_DETAIL_MOVIE)
+    from k3ii.ui.keylabels import REALSCREEN_KEY_ORDER
+    attrs = ("page", "caption", "_before_live", "_before_playback", "_pb_mode",
+             "_pb_sel", "_pb_detail_part", "_pb_detail_kind")
+
+    def make(state):
+        s = RealStatusSource(tmp_path / "x.png")
+        for a, v in zip(attrs, state):
+            setattr(s, a, v)
+        return s
+
+    def state_of(s):
+        return tuple(getattr(s, a) for a in attrs)
+
+    start = state_of(RealStatusSource(tmp_path / "x.png"))
+    seen = {start}
+    todo = deque([start])
+    while todo:
+        st = todo.popleft()
+        for k in REALSCREEN_KEY_ORDER:
+            nxt = make(st)
+            nxt.handle_key(k)
+            s2 = state_of(nxt)
+            if s2 not in seen:
+                seen.add(s2)
+                todo.append(s2)
+    bad = []
+    for st in seen:
+        page = st[0]
+        if page == "pb_detail":
+            want = CAPTION_PB_DETAIL_MOVIE if st[7] == "movie" else CAPTION_PB_DETAIL
+        else:
+            want = RealStatusSource.CAPTIONS[page]
+        if st[1] != want:
+            bad.append(st)
+    assert not bad, "caption 与状态不一致（%d 个）: %r" % (len(bad), bad[:3])
+    assert len(seen) >= 3000, "可达状态异常少: %d" % len(seen)

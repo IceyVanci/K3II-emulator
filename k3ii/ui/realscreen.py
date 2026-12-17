@@ -1275,7 +1275,12 @@ class RealStatusSource:
                 if self.page in PB_MODE_PAGES:
                     self._pb_sel = PB_MODE_PAGES.index(self.page)
                 self.page = "pb_select"
-            self.caption = self.CAPTIONS[self.page]
+            # m65/M1：从浮层取消回 pb_detail 时，caption 必须跟 _pb_detail_kind 走；
+            # CAPTIONS["pb_detail"] 固定是 Still，movie 状态会得到“Movies 画面 + Still caption”。
+            if self.page == "pb_detail" and self._pb_detail_kind == "movie":
+                self.caption = CAPTION_PB_DETAIL_MOVIE
+            else:
+                self.caption = self.CAPTIONS[self.page]
             return True
         if self.page == "pb_select":
             if name in ("4WL", "4WR"):
@@ -1287,6 +1292,8 @@ class RealStatusSource:
                 if self._pb_mode == "pb_detail":
                     self._pb_detail_part = 1          # 每次确认进入 Detailed 从 Still p1 起（m61）
                     self._pb_detail_kind = "still"      # m62：默认 Still 示例
+                else:
+                    self._pb_detail_kind = "still"       # m65：离开 Detailed 不留 movie 残留
                 self.page = self._pb_mode
                 self.caption = self.CAPTIONS[self.page]
                 return True
@@ -1329,6 +1336,7 @@ class RealStatusSource:
             if self.page.startswith("pb_"):
                 self.page = self._before_playback
                 self.caption = self.CAPTIONS[self.page]
+                self._pb_detail_kind = "still"           # m65：离开 Playback 不留 movie 残留
                 return True
             return self._enter_playback(self.page)
         if self.page.startswith("pb_"):
