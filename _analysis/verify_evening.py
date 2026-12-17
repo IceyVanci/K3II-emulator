@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """一条命令复核 2026-12-13/14/15 的关键结论（E36–E54）。
 
+范围：仅 E36–E54 相关子集（第二核/字库/键矩阵/帧缓存子集、E47/E48/E49/E52/E54、selfcheck）。
+**不含 v19 m59–m62 / 路线 A / Playback UI**（那些看 tests/test_ui_realscreen.py 与 sandbox_gate）。
 用法： & "<python>" _analysis/verify_evening.py
 返回码：0 = 全部通过；1 = 有失败项。
 """
@@ -101,5 +103,6 @@ ok_e54 = (
 step("矩阵：AP=1 User 拒 / AP=2 XN0 放行 / XN1 拒 / dom0 manager 放行 + DACR 0x5555FFFF", ok_e54)
 
 print()
+print("范围：E36–E54 子集（不含 m59–m62 / 路线 A）")
 print("结论：" + ("全部通过" if not fails else "有 %d 项失败: %s" % (len(fails), fails)))
 sys.exit(0 if not fails else 1)

@@ -47,7 +47,7 @@ v20.0 = 对 [独立审计报告-2026-12-18](PENTAX-K3II-独立审计报告-2026-
 | 测试 | **532 collected / 532 passed, 0 skipped**（m67 起；源 def 518）；1 warning（pytest cache 权限） | `pytest --collect-only`；终 gate |
 | 终全量 gate | **pytest 357.06 s（357.8 s）**；verify_all 20.1、verify_lv 10.7、consistency 0.7 → **四项 389.2 s**；AV **148 行**；exit 0 | `_analysis/m69_gate_full_532_final.txt` |
 | m67 全量（前次） | 532 passed, 0 skipped, 453.73 s；四项 491.6 s；AV 148 | `_analysis/m67_gate_full_532.txt` |
-| verify_evening | **16 OK / 0 FAIL**；exit 0 | `_analysis/m69_verify_evening.txt` |
+| verify_evening | **16 OK / 0 FAIL**；exit 0；脚本已加范围声明 `范围：E36–E54 子集（不含 m59–m62 / 路线 A）`（04:45 重跑） | `_analysis/m69_verify_evening.txt`；`_analysis/verify_evening.py` |
 | 其它 | doc audit 162/162/0；consistency 一致；selfcheck 4 源 OK；demo --fast exit 0；fast 31.1 s（m70 后） | 记录/日志 |
 | soak e64 | **3/3 ok**；每次 **532 passed**；duration 366.08 / 355.71 / 355.10 s（mean 358.96）；AV 148/run；`source_dirty_runs []`；heads [75019c2] | `_analysis/soak/e64/soak_result.json` |
 | 基线/镜像 | 3,539,094 / 1,247 / 37 / 0 / `Root` 未动；镜像 sha `1B87BF35…14CFC` 未改 | verify_all |
