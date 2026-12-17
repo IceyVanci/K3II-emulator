@@ -29,5 +29,5 @@
 - 测试：更新 2 条旧断言（11 键/PLAY not matrix）；新增 6 条 PB 测试（模式/14 字段 golden；PLAY 进出回原页+LIVE 忽略；浮层循环/确认/取消；Histogram 切换；渲染 480×320 确定性差异；caption/source/info）；realscreen 20 条；聚焦 35 passed（20+10+5；2.21 s）；collect 519→**525**。
 - 图：新增 `k3ii-realscreen-pb-{select,hist,hist-rgb,standard,none,detail-stub}.png` + `k3ii-realscreen-playback.png`（1472×734）；重生成 `k3ii-realscreen-window.png`（11 键；`9847f01570b0`）；status/select/panel/liveview/four 不变。
 - 报告 `_analysis/m60_playback.md`；文档：README 顶部/§0.5.2（+Playback 行/预览图/键条 11 键/525）、入口 2026-12-17（§1/§4/§5/§6/§8）、计划行更新。
-- 门禁：19:13:1x `--fast` **32.2 s 四绿**（verify_all 20.5 / verify_lv 10.9 / consistency 0.7）；consistency 一致（525；源 def 511）；doc audit 162/162/0；全量 525 见 `m60_final_gate.md`。
+- 门禁：19:13:1x `--fast` **32.2 s 四绿**（verify_all 20.5 / verify_lv 10.9 / consistency 0.7）；consistency 一致（525；源 def 511）；doc audit 162/162/0；**全量 525：19:14:12→19:20:40，524 passed, 1 skipped in 367.32 s；check_all 399.7 s**（`m60_final_gate.md`）。提交 `f310b93`（19:14）。
 - 下一步：**m61 Detailed Still**（p1 1–38 + Page2 43–50 = 46 项；4WL/4WR 翻页；stub 换真页；DETAILED_ITEMS 50 原文/并集测试）→ m62 Movies 28（并集 50）。
