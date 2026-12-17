@@ -24,6 +24,8 @@
 | 04:54–05:04 | **A7 / m73**：Control Panel **A 模式 24/28 字段**近似版式；`PANEL_A_*` + 重写 render_panel + caption + new test + 新图 panel `e0759a4e8bcd` / four `37fd5ab41f03` | `_analysis/m73_control_panel_a.md`、`m71_control_panel_design.md` |
 | 05:00–05:04 | **m73 终检**：**533 passed, 1 warning in 341.43 s**；四项 372.2 s；AV 148 行；exit 0 | `_analysis/m73_gate_full_533.txt` |
 | 05:04–05:05 | m73 后 `verify_evening` 16 OK / 0 FAIL；selfcheck 4 源 OK；demo exit 0；doc audit 162/162/0；consistency 533=533 | 记录 |
+| 05:10–05:27 | **e65 soak**（HEAD 48069b4，533 tests）：3/3 ok，每 run **533 passed**；durations 345.99/343.86/341.60 s（mean 343.82）；AV 148/run；source_dirty_runs [] | `_analysis/soak/e65/soak_result.json`、`m73_soak_e65.md` |
+| 05:28–05:37 | **m73 复核整改**（review_v20_m73）：fallback skip（A test + status ink → 无字体 25 passed,3 skipped）；独立 rect/value/hash golden；6 mode→A mode；R2 49/49；floors 31.8–38.5%；README 标题 m45→m73；#28 披露 | `_analysis/review_v20_m73.md` |
 
 ## 已做（按计划 A1–A6 + A7 / 复核整改）
 
@@ -33,10 +35,11 @@
 - **A3 / m67**：`tests/test_host_fwstate.py` 的 skip 改真断言（S1→byte5.bit4；7 passed）→ 全量 0 skipped；`test_ui_realscreen.py` 字体断言只在真 Windows 字体路径下；`check_all.py` 成功时打印 AV 计数；`test_realscreen_does_not_touch_machine` 改 AST import 检查。`--fast` 41.9 s；见 `_analysis/m67_evidence_hardening.md`。
 - **A4 / m68**：CUA 观察窗口；CUA 默认 click 对 Tk 无效、systemInput 审批超时（未发输入）；改用 m51 风格 Win32 守卫点击（`_analysis/m68_playback_click_probe.py`，11 键中心由 640×132 网格重算、16 个画面 sha 对照）：首轮 32/32 guard=OK，0 SKIP；补测 17 clicks 后 **49/49 guard=OK、16/16 页 visited**（含 4WL 移高亮、Still p1→p2→p1、M1 取消路径）；CUA 截图证明 M1 取消后 caption 为 Movies。见 `_analysis/m68_playback_clicks.md`。
 - **复核整改（04:00–04:04）**：diff-reviewer `_analysis/review_v20_diff.md` 报 M-1（审计文档未随 m67/m68 追改）→ 已修（§0/§4/§6-9/§7-B/§7-D/R7 等）；S-1（m68 覆盖缺口）→ 补 17 clicks；S-3 → run_ui 日志移 refs、报告改“归因推断”；N-1 → fallback 时 pytest.skip；N-3 → m66 报告 269→280。
-- **A7 / m70**：`STATUS_INK_GUARDS` 26 项（`max(R,G,B)>=60` 区域 ink 阈值约实测 30–49%；#21 full-box ink 197）+ #21 全徽章框加宽；fallback 字体 `pytest.skip`（无字体 26 passed,1 skipped；正常 27 passed）。测试数仍 532。见 `_analysis/m70_evidence_seeds.md`。
+- **A7 / m70**：`STATUS_INK_GUARDS` 26 项（`max(R,G,B)>=60` 区域 ink 阈值约实测 30–49%；#21 full-box ink 197）+ #21 全徽章框加宽；fallback 字体 `pytest.skip`（m70 时点：无字体 26 passed,1 skipped；正常 27 passed；m73 后 28 条：25 passed,3 skipped / 正常 28）。测试数 532→533。见 `_analysis/m70_evidence_seeds.md`。
 - **A5 / m69**：e63 3/3 但补测开窗产生 `debug.log` → run3 source_dirty → **弃用并移 refs**；**e64（75019c2）3/3 干净**：每 run 532 passed，durations 366.08/355.71/355.10 s，mean 358.96 s，**AV 148/run**，source_dirty_runs []。见 `_analysis/m69_soak_e63_e64.md`。
 - **A6 终检（04:21–04:30）**：`verify_evening` **16 OK / 0 FAIL**；`run_ui --selfcheck` 4 源 OK；`run_demo --fast` exit 0；`m41_doc_audit` 162/162/0；`consistency_check` 全部一致；**final full gate：pytest 532 passed, 0 skipped, 1 warning in 357.06 s；四项 389.2 s；AV 148 行；exit 0**。见 `_analysis/m69_verify_evening.txt`、`_analysis/m69_gate_full_532_final.txt`。
 - **收尾文档**：新建 `docs/PENTAX-K3II-当前入口-2026-12-18.md`、`docs/PENTAX-K3II-收口-v20.0-2026-12-18.md`；README/plan 指针更新。04:30 后继续 A7 / 复核（不早停至 07:30）。
 - **A7 / m72（04:44–04:45）**：`_analysis/verify_evening.py` 加范围声明（docstring + 末尾 `范围：E36–E54 子集（不含 m59–m62 / 路线 A）`）；重跑 verify_evening **16 OK / 0 FAIL**。
 - **A7 / m71（04:36–04:38）**：在现有 `test_run_ui_wires_real_key_order_for_realscreen` 末尾加 TkApp dispatch 接线断言：LIVE/4WL/4WR/4WOK→`tap_matrix`；S1/KEY91→tap(mode3/2)；AF/S2/KEY8F/KEY90/PLAY→只 handle_key；`_on_matrix_tap` 需 press_ok 且 release_ok 才调 handle_key。27 passed（1.66 s）；仍 532。见 `_analysis/m71_ui_dispatch_test.md`。
 - **A7 / m73（04:54–05:04）**：Control Panel 从 4×7 字段索引格 → **A 模式 24/28 字段近似版式**（1–22,27,28；23–26 属 C 模式未画）；5 列×3 行 + header/选中值行/底行；#5 ISO AUTO Setting 高亮；24 项 ink 守卫；new test + caption；新图 panel `e0759a4e8bcd` / four `37fd5ab41f03`。最终终检 **533 passed, 0 skipped, 1 warning in 341.43 s**；四项 **372.2 s**；AV 148；verify 16 OK；selfcheck/demo OK。见 `_analysis/m73_control_panel_a.md`、`m71_control_panel_design.md`。
+- **m73 复核整改（05:28–05:37）**：diff-reviewer `review_v20_m73.md` M-1 → fallback skip（A test + status ink）→ 无字体 **25 passed,3 skipped**（正常 28 passed）；S-1 → 独立 `PANEL_A_RECTS_GOLDEN` + `_text` 值文字 golden + 整图 sha golden（bbox 适框仍粗证已声明）；S-2 → A mode 命名；S-3 → R2 49/49、16/16；N-1 → floors 31.8–38.5%；N-2 → README m45→m73；N-3 → #28 披露。**e65**（05:10–05:27）：3/3，533 passed×3，mean 343.82 s，AV 148/run，source_dirty_runs []。

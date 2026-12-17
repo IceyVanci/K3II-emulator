@@ -15,7 +15,7 @@
 - 原断言在 WINDIR 无字体时 `102.0 <= 100` 失败（1 failed, 24 passed）。
 - 改：只在 `getattr(f7, "path", None)` 是 str（真 Windows 字体路径；Pillow 12 fallback 是 BytesIO）时断言 100px；fallback 不拿 Windows 版式当通过。
 - 实测：正常字体 27 passed（2.30 s）；WINDIR 指向不存在目录 27 passed（2.28 s，不再 failed）。**降级仍是降级**：该环境不验证 100px 版式，已在报告/审计 R7 写明。
-- **m70（12-18 04:0x，review N-1）后记**：不再静默 PASS —— fallback 时 `pytest.skip("无 Windows 字体（fallback）；Control Panel 100px 版式未验证")`；无字体 26 passed,1 skipped；正常字体 27 passed。`m70` 报告见 `_analysis/m70_evidence_seeds.md`。
+- **m70（12-18 04:0x，review N-1）后记**：不再静默 PASS —— fallback 时 `pytest.skip("无 Windows 字体（fallback）；Control Panel 100px 版式未验证")`；（m70 时点 27 条）无字体 26 passed,1 skipped；正常字体 27 passed。m73 后 28 条：无字体 25 passed,3 skipped；正常 28 passed。`m70` 报告见 `_analysis/m70_evidence_seeds.md`。
 
 ## 3. `check_all.py` 成功时打印 AV 计数（D6）
 

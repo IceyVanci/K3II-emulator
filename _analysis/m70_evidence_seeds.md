@@ -14,7 +14,8 @@
 ## 2. 字体 fallback：从静默跳过改 `pytest.skip`（review N-1）
 
 - 改 `test_wrap_label_keeps_full_manual_names_within_cell`：若 `_font(7).path` 不是 str（Pillow 12 fallback 是 BytesIO）→ `pytest.skip("无 Windows 字体（fallback）；Control Panel 100px 版式未验证")`；否则 100px 断言。
-- 实测：WINDIR 无字体 → **26 passed, 1 skipped**；正常 → **27 passed**。不再显示 27 passed 的“假安静”。
+- 实测（m70 时点，27 条）：WINDIR 无字体 → **26 passed, 1 skipped**；正常 → **27 passed**。不再显示 27 passed 的“假安静”。
+- **m73 后记**：realscreen 28 条；A 版式 test 与 status ink test 也加 fallback skip → 无字体 **25 passed, 3 skipped**（wrap / A 版式 / status ink）；正常 **28 passed**。
 
 ## 3. 验证与提交
 

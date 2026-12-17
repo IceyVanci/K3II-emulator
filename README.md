@@ -305,7 +305,7 @@ python run_ui.py --fwmenu        # 窗口里出现一页固件字库菜单；点
 这就是 v12.0 的 R01/R02（里程碑 M14），也是目前唯一既零补丁、又能产出固件像素的路线。
 （界面统一标注「固件字库渲染 · 宿主触发（非自然调度）」——不冒充自然调度。）
 
-### 0.5.2 真机显示（路线 A：`--realscreen`，m45 → m62）
+### 0.5.2 真机显示（路线 A：`--realscreen`，m45 → m73）
 
 > **不是固件 UI**：这是宿主按 K-3 II 官方英文手册（`_analysis/refs/k-3-2.pdf`，不入库）的字段表/画面做的**近似复刻示意**——
 > 渲染模块全部像素由 PIL 画（只 import PIL/stdlib，不 import unicorn/machine）；字段名/选项是手册原文，数值是**手册示例**（非机内状态；注意：--realscreen 整条运行仍启动 EmulatorSession，LIVE/4WL/4WR/4WOK 走固件矩阵采样、S1/KEY91 走折叠快路径），
@@ -318,7 +318,7 @@ python run_ui.py --realscreen     # 四屏（Status↔Control Panel↔selection�
 | 页 | 手册页（印刷 / PDF） | 内容（宿主绘制近似） | 进入 |
 |---|---|---|---|
 | Status Screen（初始） | 印刷 p.10 / PDF p.12 | 26 字段近似版式：P USER1 HYPER、1/4000、F5.6、ISO 12800、EV 条（-5 4 3 2 1 ▲ 1 2 3 4 +5）、SPOT/AF.S/AWB、RAW/JPEG 12345、±框+1.0（#19）、2000（#26）等；**26/26** 字段均有近似图形/文字（m59：补 #3 竖片+方框+斜笔、#21 盾形徽章+内框、#24 照片+8 辐色轮；#2 星标=AE Lock、#26 卡图标+2000、#11 EV 框左上对角 ± 方框按编号图；#14/#23 页图编号引线与可见 SPOT 矛盾→按可见内容不换位；`STATUS_LIST_ONLY = ()`） | 启动 |
-| Control Panel | 印刷 p.12 / PDF p.14 | 28 项字段表**原文**；画面自 **m73** 起是 **A 模式 24/28 字段近似版式**（1–22,27,28；23–26 属 C 模式未画；旧 4×7 索引格为历史）；**不是**像素级复刻 | 按 DISP (KEY8F) |
+| Control Panel | 印刷 p.12 / PDF p.14 | 28 项字段表**原文**；画面自 **m73** 起是 **A 模式 24/28 字段近似版式**（1–22,27,28；23–26 属 C 模式未画；旧 4×7 索引格为历史）；含 #28 推断箭头（借 C 图）、#20 星=质量推断等；**不是**像素级复刻 | 按 DISP (KEY8F) |
 | Shooting Info Display selection | 印刷 p.13 / PDF p.15 | 取景器 4 项原文：Status Screen / Electronic Level / Display Off / Electronic Compass（浮层近似；**仅显示**，C/D/E 选择未实现）；Live View 的 2 项只存常量 | 再按 DISP |
 | Live View（Standard Information Display） | 印刷 p.11 / PDF p.13 | 26 字段 HUD + 示例值（P/AWB/HDR AUTO/1/2000/F2.8/1600/99999/+1.7EV/±0EV/RAW）；**背景是 "LIVE VIEW placeholder" 占位（无相机输入，不是取景）** | 按 **LIVE**（宿主演示键；手册是 K，非真机 K） |
 | **Playback 组（m60，v19.0）**：Standard Information Display | 印刷 p.14 / PDF p.16 | 回放画面**占位** + 右上 `1 100-0001`、`AEL`/`RAW` 徽标 + 底条 `JPEG 1/2000 F2.8 ISO 200 ⚡+0.3`（手册示例值） | 按 **PLAY**（宿主演示键；非真机 Playback(3)） |

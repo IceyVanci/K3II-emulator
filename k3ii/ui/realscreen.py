@@ -3,7 +3,7 @@
 
 来源（本机 `_analysis/refs/k-3-2.pdf`，不入 git；**页码双标：印刷页（PDF 页 = 印刷 + 2）**）：
   * 印刷 p.10（PDF p.12）「Monitor Display / Status Screen」：26 个字段 + 示意画面；
-  * 印刷 p.12（PDF p.14）「Control Panel」：28 个字段 + 3 套模式画面；**m73 画 A 模式（6 模式）24/28 字段的近似版式**（1–22,27,28；23–26 属 C 模式未画）；
+  * 印刷 p.12（PDF p.14）「Control Panel」：28 个字段 + 3 套模式画面；**m73 画 A 模式（A mode）24/28 字段的近似版式**（1–22,27,28；23–26 属 C 模式未画）；
   * 印刷 p.11（PDF p.13）「Live View（Standard Information Display）」：26 个字段 + 示意画面（m50）；
   * 印刷 p.9（PDF p.11）「Names and Functions of Working Parts」：按键正式名称。
   * 逐项对照见 `_analysis/m47_routea_manual_next.md` §3；m48（2026-12-17）据此把 28 项/26 项改成手册原文，
@@ -19,7 +19,7 @@
     #14/#23 不换位：页图编号引线称 #14 在左框、#23 在中央，但图内中央写着 SPOT（AE Metering 示例值）——
     编号与可见文字互相矛盾；本实现按可见内容归属（SPOT=AE Metering 放在右簇、AF 靶框在左框）。
     （m55 独立审查更正 #2/#26；m59 补 #3/#21/#24 后无只列名项。）
-    Control Panel 画面自 **m73** 起是**A 模式（6 模式）24/28 字段的近似版式**（5 列×3 行 + header/值行/底行；23–26 属 C 模式未画；1–22,27,28 在屏；旧 4×7 索引格为历史）。
+    Control Panel 画面自 **m73** 起是**A 模式（A mode）24/28 字段的近似版式**（5 列×3 行 + header/值行/底行；23–26 属 C 模式未画；1–22,27,28 在屏；旧 4×7 索引格为历史）。
   * 数值（P / 1/4000 / F5.6 / ISO 12800 / +1.0 / 12345 / 2000 …）是**手册示例**（印刷 p.10/PDF p.12 画面），
     不是从机器状态读出的拍摄参数（模拟器的拍摄链路不可达）。
   * Live View（m50）**没有真实取景画面**：模拟器没有相机输入/成像链路；画面是带 "LIVE VIEW placeholder"
@@ -206,7 +206,7 @@ STATUS_ITEMS = (
 
 # 手册 印刷 p.12（PDF p.14）Control Panel 的 28 项字段表原文（去页码；m47 §3.3 / txt 805–992）。
 # m48（2026-12-17）按 m47 审计逐项换回原文：旧表的「漏 6 / 混 5 项非面板项 / #9#10 对调 / #20 拆两槽 /
-# 多处截短」全部改正。这只是字段名单；**m73 起画面按 A 模式（6 模式）24/28 字段近似版式**（1–22,27,28；23–26 属 C 模式未画）。
+# 多处截短」全部改正。这只是字段名单；**m73 起画面按 A 模式（A mode）24/28 字段近似版式**（1–22,27,28；23–26 属 C 模式未画）。
 PANEL_ITEMS = (
     "Function name", "Setting", "Card slot number",
     "Number of recordable still pictures/Movie recordable time",
@@ -442,7 +442,7 @@ def wrap_label(name, width=23):
     return lines
 
 
-# ---- m73：Control Panel A 模式（手册 印刷 p.12 / PDF p.14 左上“6 mode”画面）--------
+# ---- m73：Control Panel A 模式（手册 印刷 p.12 / PDF p.14 左上“A mode”画面）--------
 # 只做 A 模式：24/28 个字段（1–22,27,28；23–26 属 C 模式，A 画面没有）。5 列×3 行 + header + 宽值行 + 底行。
 # 坐标是本机为 480×320 重排的近似（扫描约 30–40px 级）；图标均自绘近似，不是像素级复刻。
 PANEL_A_IDS = tuple(range(1, 23)) + (27, 28)                  # 24
@@ -461,7 +461,7 @@ PANEL_A_FIELD_RECTS = {
 
 
 def render_panel(width=W, height=H):
-    """画 K-3 II Control Panel 的 **A 模式**（6 模式）宿主近似复刻（m73；手册 印刷 p.12/PDF p.14 左上屏）。
+    """画 K-3 II Control Panel 的 **A 模式（A mode）**宿主近似复刻（m73；手册 印刷 p.12/PDF p.14 左上屏）。
 
     只画 A 模式的 24/28 个字段（1–22,27,28）；23–26 属 C 模式（不画）——不宣称 28/28 在屏。
     #5 ISO AUTO Setting 为选中高亮（TEXT 2px 边 + (40,40,40) 底）；#1/#2 是文本行不是高亮。

@@ -32,7 +32,7 @@ v20.0 = 对 [独立审计报告-2026-12-18](PENTAX-K3II-独立审计报告-2026-
 | D3 clean-clone 口径 | 标 36878c2（3803+2=3805）、3807/3808；审计文档 §2/§5 | 审计文档 §2 |
 | D4 skip 归因 | m66 改行为条件 skip；**m67 改 S1→byte5.bit4 真断言**（7 passed→0 skipped） | `_analysis/m67_evidence_hardening.md` |
 | D6 AV 噪声 | 审计文档 R1/§0-7/§7-B + AV 计数入 `check_all` 成功输出；e64 记 148/run（不写 0） | `_analysis/m69_soak_e63_e64.md` |
-| R7 跨环境字体 | 审计文档改述；m67 条件化 → m70 改 fallback 时 `pytest.skip`（无字体 26 passed,1 skipped；正常 27） | `_analysis/m70_evidence_seeds.md` |
+| R7 跨环境字体 | 审计文档改述；m67 条件化 → m70 改 fallback 时 `pytest.skip`；m73 后 28 条：无字体 **25 passed,3 skipped**（wrap/A 版式/status ink），正常 **28 passed** | `_analysis/m70_evidence_seeds.md`、`review_v20_m73.md` |
 | C20 占位 / C21 范围 | 审计文档逐屏细述；C21 限定仅渲染模块，写清 4 矩阵键 + 2 折叠键 | 审计文档 §5/§6 |
 | D8 旧文案 / D9 措辞 | m66 清 `run_ui.py`/`run_demo.py`/`realscreen.py` 旧文案 + README/入口 no-CPU 限定；撤“不影响三条硬声明” | `_analysis/m66_audit_corrections.md` |
 | 证据强度（空黑名单/常量导出等） | **m70** 26 项逐项 ink 守卫 + #21 全徽章框；其余边界仍在文档明示（`fields_drawn` 常量等） | `_analysis/m70_evidence_seeds.md` |
@@ -89,3 +89,9 @@ v20.0 = 对 [独立审计报告-2026-12-18](PENTAX-K3II-独立审计报告-2026-
 - **m73**（04:54–05:04）：**Control Panel A 模式 24/28 字段近似版式**：`PANEL_A_IDS/FIELD_RECTS/SELECTED_ID`; 5 列×3 行 + header/选中值行/底行; #5 ISO AUTO Setting 高亮; 24 项 ink guard; new test `test_panel_a_mode_layout_and_ink_guards`; caption/docstring/help/README updated; 预览重生成 panel `e0759a4e8bcd`（19956 B）、four `37fd5ab41f03`（85548 B）；旧 4×7 已退。**24/28 不是 28/28**；23–26 属 C 模式未画；Live View/C 模式未做；图标为扫描近似（#28 推断占位、#20 星=质量推断）。`_analysis/m73_control_panel_a.md`、`m71_control_panel_design.md`。
 - **最终终检（05:00–05:04，A7 后）**：`pytest 全量` **533 passed, 1 warning in 341.43 s**（342.0 s）；verify_all 19.3、verify_lv 10.3、consistency 0.6 → **四项 372.2 s**；**AV 148 行**；exit 0。`verify_evening` 16 OK / 0 FAIL；selfcheck 4 源 OK；demo `--fast` exit 0；doc audit 162/162/0；consistency 一致。测试 **533 collected**（源 def 519；较 m70 的 532 是 m73 新增 1 test）。
 - 边界：AV 148/run 仍在；Control Panel 的 A 模式为 480×320 重排近似（非扫描直译，非像素级）；m71–m73 只动宿主 UI/测试/文档，未动固件、镜像、基线。
+
+### 7.1 m73 复核整改 + e65（05:10–05:37）
+
+- **e65**（05:10:28–05:27:39，HEAD 48069b4）：**3/3 ok，每 run 533 passed**；durations 345.99/343.86/341.60 s（mean 343.82）；**AV 148/run**；`source_dirty_runs []`、heads [48069b4]；`_analysis/soak/e65/soak_result.json`、`m73_soak_e65.md`。
+- **diff-reviewer m73 复核**（`review_v20_m73.md`，05:10–05:22）：M-1 字体 fallback 回归 → 修：A test + status ink test 均 fallback `pytest.skip` → 无字体 **25 passed,3 skipped**（正常 28 passed）；S-1 加 `PANEL_A_RECTS_GOLDEN` 独立 golden + `_text` 值文字 golden + 整图 sha golden（**仍未做 31 文字 bbox 适框/逐字段归属证明，m73 报告/README 明写粗证**）；S-2 「6 mode」→「A mode」；S-3 R2→49/49、16/16（R1 已在 e64 后更新，复核所指“下轮续 e63”为旧读）；N-1 floors 比例→31.8–38.5%；N-2 README 标题 m45→m73；N-3 #28 推断披露进 README/R4。
+- 复核后：normal `tests/test_ui_realscreen.py` **28 passed**；无字体 25 passed,3 skipped；`pytest --collect-only` 533。e65 之后仅测试/文档文字变更，生产渲染逻辑未改。

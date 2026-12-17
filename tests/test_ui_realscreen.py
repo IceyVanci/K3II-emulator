@@ -355,19 +355,51 @@ PANEL_A_INK_FLOORS = {1: 400, 2: 400, 3: 70, 4: 200, 5: 500, 6: 70, 7: 70, 8: 60
                       19: 100, 20: 100, 21: 60, 22: 80, 27: 500, 28: 30}
 
 
-def test_panel_a_mode_layout_and_ink_guards():
-    """m73：Control Panel A 模式 24/28 字段的版式/边界/24 项 ink guard/选中高亮（手册 印刷 p.12/PDF p.14）。"""
+PANEL_A_RECTS_GOLDEN = {
+    1: (14, 6, 310, 30), 2: (14, 30, 310, 56), 3: (332, 6, 370, 56),
+    4: (372, 6, 469, 56), 5: (10, 64, 284, 106), 6: (289, 64, 377, 106),
+    7: (382, 64, 470, 106), 8: (10, 110, 98, 158), 9: (103, 110, 191, 158),
+    10: (196, 110, 284, 158), 11: (289, 110, 377, 158), 12: (382, 110, 470, 158),
+    13: (10, 162, 98, 210), 14: (103, 162, 191, 210), 15: (196, 162, 284, 210),
+    16: (289, 162, 377, 210), 17: (382, 162, 470, 210), 18: (10, 214, 98, 262),
+    19: (103, 214, 191, 262), 20: (196, 214, 284, 262), 21: (289, 214, 377, 262),
+    22: (382, 214, 470, 262), 27: (10, 266, 377, 304), 28: (382, 266, 470, 304),
+}
+
+
+def test_panel_a_mode_layout_and_ink_guards(monkeypatch):
+    """m73：Control Panel A 模式 24/28 字段的版式/边界/24 项 ink guard/选中高亮/值文字（手册 印刷 p.12/PDF p.14）。"""
     from k3ii.ui.realscreen import (render_panel, PANEL_A_IDS, PANEL_A_OMITTED_IDS,
                                     PANEL_A_SELECTED_ID, PANEL_A_FIELD_RECTS,
-                                    CAPTION_PANEL, BG, TEXT, EDGE)
+                                    CAPTION_PANEL, BG, TEXT, EDGE, _font)
+    from k3ii.ui import realscreen as _R
+    if not isinstance(getattr(_font(7), "path", None), str):
+        import pytest
+        pytest.skip("无 Windows 字体（fallback）；A 模式 24/28 版式未验证")
+    _seen = []
+    _orig_text = _R._text
+    def _spy(d, xy, s, *a, **k):
+        _seen.append(s)
+        return _orig_text(d, xy, s, *a, **k)
+    monkeypatch.setattr(_R, "_text", _spy)
     assert PANEL_A_IDS == tuple(range(1, 23)) + (27, 28) and len(PANEL_A_IDS) == 24
     assert PANEL_A_OMITTED_IDS == (23, 24, 25, 26)
     assert set(PANEL_A_IDS) | set(PANEL_A_OMITTED_IDS) == set(range(1, 29))
     assert not (set(PANEL_A_IDS) & set(PANEL_A_OMITTED_IDS))
     assert PANEL_A_SELECTED_ID == 5 and set(PANEL_A_FIELD_RECTS) == set(PANEL_A_IDS)
-    im = render_panel()
+    assert PANEL_A_FIELD_RECTS == PANEL_A_RECTS_GOLDEN   # 独立 golden（不是从实现 dict 自证）
+    im = _R.render_panel()
     assert im.size == (480, 320) and im.mode == "RGB"
     assert im.tobytes() == render_panel().tobytes()
+    # m73 值文字 golden（捕获 _text 调用；不是 OCR）：抓 JPEG→RAW / 100-3200→200-6400 / AF.S→AF.C
+    for must in ("ISO AUTO Setting", "Adjustment Range", "100-3200", "HDR", "ISONR", "NR",
+                 "AF.S", "JPEG", "SR", "05/05/2015  10:30 AM"):
+        assert must in _seen, (must, _seen)
+    assert "200-6400" not in _seen and "AF.C" not in _seen and "RAW" not in _seen
+    # 独立 golden：当前整图 PNG sha256[:12]（与 docs/images/k3ii-realscreen-panel.png 一致）
+    import hashlib, io
+    _b = io.BytesIO(); im.save(_b, "PNG")
+    assert hashlib.sha256(_b.getvalue()).hexdigest()[:12] == "e0759a4e8bcd"
 
     def ink(box):
         return sum(c for c, col in im.crop(box).getcolors(1 << 20) if max(col) >= 60)
@@ -451,7 +483,10 @@ def test_status_icons_are_actually_drawn():
 
     阈值来自设计原型（m59_status_icons_design.md §4）：#3 原型 156、#21 顶条 32、#24 746；旧渲染对应区域约 0。
     """
-    from k3ii.ui.realscreen import render_status, BG, TEXT, STATUS_ITEMS
+    from k3ii.ui.realscreen import render_status, BG, TEXT, STATUS_ITEMS, _font
+    if not isinstance(getattr(_font(7), "path", None), str):
+        import pytest
+        pytest.skip("无 Windows 字体（fallback）；m70 26 项 ink 守卫未验证")
     im = render_status()
     def nonbg(box):
         return sum(c for c, col in im.crop(box).getcolors(1 << 20) if col != tuple(BG))

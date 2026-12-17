@@ -1,7 +1,7 @@
 # m73（A7 拉伸）：Control Panel A 模式 24/28 字段近似版式（2026-12-18 04:54–05:04 本机）
 
 > 依据：v20.0 A7 拉伸；设计 [m71_control_panel_design.md](m71_control_panel_design.md)（routea 只读，04:50）；v18 R4 / 独立审计“Control Panel 只是 4×7 字段索引格”。
-> 一句话：把 Control Panel 从 **4×7 字段索引格** 换成手册 印刷 p.12/PDF p.14 **A 模式（6 mode）画面** 的 480×320 宿主近似：**24/28 字段**（1–22,27,28；23–26 属 C 模式不画），5 列×3 行 + header/选中值行/底行；**#5 ISO AUTO Setting 值行高亮**；24 项 ink 守卫。**不是 28/28 在屏；Live View/C 模式两套未做；不是像素级**。
+> 一句话：把 Control Panel 从 **4×7 字段索引格** 换成手册 印刷 p.12/PDF p.14 **A 模式（A mode）画面** 的 480×320 宿主近似：**24/28 字段**（1–22,27,28；23–26 属 C 模式不画），5 列×3 行 + header/选中值行/底行；**#5 ISO AUTO Setting 值行高亮**；24 项 ink 守卫。**不是 28/28 在屏；Live View/C 模式两套未做；不是像素级**。
 
 ## 1. 改动
 
@@ -16,8 +16,10 @@
 
 - `render_panel()` 480×320 RGB；确定性；四外圈 ink=0；#5 顶边 (147,64)=TEXT (240,240,240)，#6 顶边 (333,64)=EDGE (92,92,92)。
 - 内缩 3px ink 实测：{1:1167, 2:1259, 3:189, 4:558, 5:1355, 6:192, 7:183, 8:175, 9:190, 10:243, 11:237, 12:231, 13:108, 14:211, 15:178, 16:225, 17:121, 18:208, 19:285, 20:279, 21:165, 22:241, 27:1435, 28:78}。
-- floors（约 35–49%）：{1:400,2:400,3:70,4:200,5:500,6:70,7:70,8:60,9:70,10:80,11:80,12:80,13:40,14:80,15:60,16:80,17:45,18:70,19:100,20:100,21:60,22:80,27:500,28:30}。
-- `tests/test_ui_realscreen.py` → **28 passed**（1.65 s）；`pytest --collect-only` → **533**（源 def 519）。
+- floors（约 32–39%；floor/actual 31.8–38.5%）：{1:400,2:400,3:70,4:200,5:500,6:70,7:70,8:60,9:70,10:80,11:80,12:80,13:40,14:80,15:60,16:80,17:45,18:70,19:100,20:100,21:60,22:80,27:500,28:30}。
+- `tests/test_ui_realscreen.py` → **28 passed**（1.5–1.7 s）；`pytest --collect-only` → **533**（源 def 519）。
+- **无字体 fallback**：`WINDIR` 指向无字体目录 → **25 passed, 3 skipped**（wrap 100px / A 版式 / m70 26 ink 三项均未验证；m73 起在 A test 与 status ink 测试补 `pytest.skip`，m70 27 条时点值为 26 passed,1 skipped）。
+- **S-1 复核后加固**：加 `PANEL_A_RECTS_GOLDEN`（独立第二份 24 rect golden）、`_text` 捕获值文字 golden（ISO AUTO Setting/100-3200/HDR/ISONR/AF.S/JPEG/SR/date 等；拒 200-6400/AF.C/RAW）、整图 PNG sha `e0759a4e8bcd` golden。**未做**：31 处文字 bbox 适框断言、逐字段归属 golden → 本 test 仍是「24 项区域 ink+几何+值文字」而非语义证明；见 `review_v20_m73.md` S-1。
 - **最终终检（05:00–05:04）**：pytest **533 passed, 1 warning in 341.43 s**（342.0 s）；verify_all 19.3 / verify_lv 10.3 / consistency 0.6 → **四项 372.2 s**；**AV 148 行**；exit 0；`verify_evening` 16 OK；selfcheck 4 源 OK；demo exit 0；doc audit 162/162/0；consistency 533=533。日志 `_analysis/m73_gate_full_533.txt`。
 
 ## 3. 读图不确定 / 边界（照设计 §5，不藏）

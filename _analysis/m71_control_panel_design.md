@@ -1,4 +1,4 @@
-# m71：Control Panel A 模式（6 模式）手册真版式设计（v20 A7 候选，只读）
+# m71：Control Panel A 模式（A mode）手册真版式设计（v20 A7 候选，只读）
 
 - 时点：Get-Date 2026-12-18 04:34:50 +08:00 起；本文件写于约 04:50（本机时钟）；HEAD ab262ec。仅写本文件，未改 tracked 文件，未跑 tests。
 - 依据：_analysis/refs/pages/p14.png（PDF p.14 / **印刷 p.12**）；临时高倍裁剪 m71_A / m71_Aov / m71_Atop / m71_Abot（TEMP，见 §8）；_analysis/m47_routea_manual_next.md §3.4/§3.3；k3ii/ui/realscreen.py 的 render_panel(446–473)、PANEL_ITEMS(210–221)、CAPTION_PANEL(60–63)；tests/test_ui_realscreen.py(115–138, 327–349)；m70_evidence_seeds.md。
