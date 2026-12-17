@@ -262,14 +262,18 @@ def test_wrap_label_keeps_full_manual_names_within_cell():
     from k3ii.ui.realscreen import PANEL_ITEMS, W, H, _font, render_panel, wrap_label
     d = ImageDraw.Draw(Image.new("RGB", (8, 8)))
     f7 = _font(7)
+    if not isinstance(getattr(f7, "path", None), str):
+        # m70（review N-1）：Pillow fallback（BytesIO）宽度不适用；不再静默 PASS，显式 skip。
+        import pytest
+        pytest.skip("无 Windows 字体（fallback）；Control Panel 100px 版式未验证")
     for name in PANEL_ITEMS:
         lines = wrap_label(name, 23)
         assert 1 <= len(lines) <= 3, (name, lines)
         assert all(len(ln) <= 23 for ln in lines), (name, lines)
         assert "".join(lines).replace(" ", "") == name.replace(" ", ""), (name, lines)
         # m56：在当前字体下像素宽必须放进格内可用宽度（x+13 → 格右缘 114，留余量 → ≤100px）
-        if isinstance(getattr(f7, "path", None), str):   # 真 Windows 字体路径（fallback 是 BytesIO）
-            assert max(d.textlength(ln, font=f7) for ln in lines) <= 100, (name, lines)
+        # m70：到这里的 f7 必是真 Windows 字体（fallback 已在开头 pytest.skip）。
+        assert max(d.textlength(ln, font=f7) for ln in lines) <= 100, (name, lines)
     # 最长的两项确实需要折行（不是靠截断）
     assert len(wrap_label("JPEG Recorded Pixels and Quality Level/Movie Recorded Pixels", 23)) >= 2
     assert len(wrap_label("Number of recordable still pictures/Movie recordable time", 23)) >= 2
@@ -293,12 +297,46 @@ def test_status_drawn_field_coverage_is_honest():
     assert any(s.startswith("Operation guide") for s in drawn)
 
 
+# m70：Status 26 项逐项 ink 守卫（区域级粗证；坐标来自本机 render_status 实测）。
+# ink = max(R,G,B) >= 60 的像素（排除 BG/PANEL/暗底）；阈值取实测值的 ~40–60%。
+# 意义：把“STATUS_LIST_ONLY==() 空黑名单”换成 26 个可失败断言——删掉某项图元/文字，对应框即掉到阈值下。
+# 局限：只证“该区域有亮像素”，不等于语义/逐像素；#14/#23 归位仍按可见 SPOT 内容。
+STATUS_INK_GUARDS = (
+    ((4, 0, 34, 34), 100),        # 1 Exposure Mode (P)
+    ((76, 8, 98, 28), 30),        # 2 AE Lock (star)
+    ((101, 4, 133, 28), 70),      # 3 Digital Filter/HDR/Pixel Shift
+    ((345, 2, 376, 29), 40),      # 4 Wireless LAN
+    ((378, 0, 409, 25), 50),      # 5 GPS
+    ((411, 0, 439, 25), 40),      # 6 Shake Reduction
+    ((449, 6, 476, 24), 90),      # 7 Battery
+    ((19, 53, 45, 79), 25),       # 8 E-dial guide
+    ((125, 38, 233, 94), 500),    # 9 Shutter speed
+    ((125, 104, 233, 160), 300),  # 10 Aperture value
+    ((248, 36, 268, 58), 40),     # 11 EV compensation icon
+    ((270, 45, 442, 80), 80),     # 12 EV bar scale
+    ((250, 104, 468, 160), 500),  # 13 Sensitivity
+    ((335, 179, 386, 205), 100),  # 14 AE Metering (SPOT)
+    ((114, 172, 203, 232), 150),  # 15 Focus Method (AF.S)
+    ((24, 244, 38, 294), 20),     # 16 Card slot number (1/2)
+    ((38, 242, 80, 296), 150),    # 17 File Format (RAW/JPEG)
+    ((84, 242, 128, 292), 150),   # 18 Image storage capacity (12345 x2)
+    ((188, 244, 240, 264), 60),   # 19 Flash Exposure Compensation (± +1.0)
+    ((212, 272, 290, 288), 80),   # 20 White Balance fine-tuning (WB G1 A1)
+    ((338, 160, 385, 186), 80),   # 21 Drive Mode (full badge bbox; 实测 291)
+    ((282, 205, 318, 228), 80),   # 22 White Balance (AWB)
+    ((52, 186, 86, 216), 60),     # 23 Focusing area (AF frame)
+    ((400, 186, 451, 226), 250),  # 24 Custom Image (photo+wheel)
+    ((348, 224, 374, 258), 80),   # 25 Flash Mode (lightning)
+    ((392, 284, 472, 304), 30),   # 26 Operation guide (card icon+2000)
+)
+
+
 def test_status_icons_are_actually_drawn():
     """m59：不只测常量——#3 竖片+方框 / #21 盾形徽章顶条 / #24 照片+色轮 / #11 方框上沿 的像素实测。
 
     阈值来自设计原型（m59_status_icons_design.md §4）：#3 原型 156、#21 顶条 32、#24 746；旧渲染对应区域约 0。
     """
-    from k3ii.ui.realscreen import render_status, BG, TEXT
+    from k3ii.ui.realscreen import render_status, BG, TEXT, STATUS_ITEMS
     im = render_status()
     def nonbg(box):
         return sum(c for c, col in im.crop(box).getcolors(1 << 20) if col != tuple(BG))
@@ -306,6 +344,17 @@ def test_status_icons_are_actually_drawn():
     assert nonbg((345, 163, 377, 168)) >= 20   # #21 徽章顶条（原型 32；旧空矩形上方 0）
     assert nonbg((400, 186, 451, 226)) >= 300  # #24（原型 746；旧 0）
     assert im.getpixel((250, 39)) == tuple(TEXT)  # #11 方框上沿（旧为 PANEL 背景）
+    # m70：26 项逐项 ink（不是只靠 STATUS_LIST_ONLY 空黑名单自证）
+    assert len(STATUS_INK_GUARDS) == len(STATUS_ITEMS) == 26
+    def ink(box):
+        return sum(c for c, col in im.crop(box).getcolors(1 << 20) if max(col) >= 60)
+    weak = []
+    for n, ((box, floor), name) in enumerate(zip(STATUS_INK_GUARDS, STATUS_ITEMS), 1):
+        got = ink(box)
+        if got < floor:
+            weak.append((n, name, box, got, floor))
+    assert not weak, "26 项中有区域 ink 不足: %r" % (weak,)
+    assert ink((338, 160, 385, 186)) >= 80  # #21 完整徽章区（含下沿/内框；实测 291）
 
 
 # ---- m60：Playback 组（入口 / selection 浮层 / Histogram / stub）-----------------

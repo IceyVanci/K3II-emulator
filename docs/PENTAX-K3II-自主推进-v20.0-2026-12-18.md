@@ -15,12 +15,15 @@
 | 03:24–03:26 | **m67** 验证/门禁硬化（skip 真断言 7 passed、0 skipped；无字体 27 passed；AV 计数；AST import） | `_analysis/m67_evidence_hardening.md` |
 | 03:25–03:33 | **m67 全量 gate**：**532 passed, 0 skipped, 1 warning in 453.73 s**；四项 491.6 s；**AV 148 行**；exit 0 | `_analysis/m67_gate_full_532.txt` |
 | 03:34–03:39 | **m68** Playback 实点：CUA 观察/截图；CUA 默认 click 无效、systemInput 审批超时；Win32 守卫点击 **32/32 guard=OK、0 SKIP**、11 键全覆盖；M1 取消路径实点 page=pb_detail_movie；截图 `06ad0df0fe24` | `_analysis/m68_playback_clicks.md`、`m68_click_log.md`、`docs/images/k3ii-realscreen-m68-m1-cancel.png` |
+| 03:50–04:04 | **复核整改**（diff-reviewer `review_v20_diff.md`）：查 M-1 审计文档追改；m68 补测 17 clicks（4WL select1→0、Still p1→p2→p1、pb_detail_p2；总 **49/49**、**16/16** 页）；m70 26 项 ink 守卫 + fallback skip；S-1/S-2/S-3 修 | `_analysis/review_v20_diff.md`、`m70_evidence_seeds.md`、`m68_click_log2.md` |
 
-## 已做（按计划 A1–A4）
+## 已做（按计划 A1–A4 + 复核整改）
 
 - **A1 / m65**：修 `k3ii/ui/realscreen.py` 的 M1（KEY8F 取消按 `_pb_detail_kind` 选 caption）+ `_pb_detail_kind` 残留清理；新增 `test_detailed_movie_overlay_cancel_restores_movie_caption`、`test_playback_caption_matches_state_for_all_reachable_states`。
 - 复测修复后序列：page=pb_detail, kind=movie, fields_drawn=28, caption==CAPTION_PB_DETAIL_MOVIE；BFS 3720 状态 0 mismatch（修复前 5460 状态 60 mismatch）。
 - **A2 / m66**：审计文档头部加 12-18 更正块 + 逐项改（30→26；skip 行为条件；clean-clone commit；+21；C14/C19 部分成立；C20/C21 范围；R1 AV；R7 字体；D9 撤回；证据范围）；清 run_ui/run_demo/realscreen 旧文案；README/入口 no-CPU claim 限定 + skip wording。见 `_analysis/m66_audit_corrections.md`。
 - **A3 / m67**：`tests/test_host_fwstate.py` 的 skip 改真断言（S1→byte5.bit4；7 passed）→ 全量 0 skipped；`test_ui_realscreen.py` 字体断言只在真 Windows 字体路径下；`check_all.py` 成功时打印 AV 计数；`test_realscreen_does_not_touch_machine` 改 AST import 检查。`--fast` 41.9 s；见 `_analysis/m67_evidence_hardening.md`。
-- **A4 / m68**：CUA 观察窗口；CUA 默认 click 对 Tk 无效、systemInput 审批超时（未发输入）；改用 m51 风格 Win32 守卫点击（`_analysis/m68_playback_click_probe.py`，11 键中心由 640×132 网格重算、16 个画面 sha 对照）：32/32 guard=OK，0 SKIP；覆盖全部 11 键；CUA 截图证明 M1 取消后 caption 为 Movies。见 `_analysis/m68_playback_clicks.md`。
-- 下一步：A5 soak e63 → A6 复核收口。
+- **A4 / m68**：CUA 观察窗口；CUA 默认 click 对 Tk 无效、systemInput 审批超时（未发输入）；改用 m51 风格 Win32 守卫点击（`_analysis/m68_playback_click_probe.py`，11 键中心由 640×132 网格重算、16 个画面 sha 对照）：首轮 32/32 guard=OK，0 SKIP；补测 17 clicks 后 **49/49 guard=OK、16/16 页 visited**（含 4WL 移高亮、Still p1→p2→p1、M1 取消路径）；CUA 截图证明 M1 取消后 caption 为 Movies。见 `_analysis/m68_playback_clicks.md`。
+- **复核整改（04:00–04:04）**：diff-reviewer `_analysis/review_v20_diff.md` 报 M-1（审计文档未随 m67/m68 追改）→ 已修（§0/§4/§6-9/§7-B/§7-D/R7 等）；S-1（m68 覆盖缺口）→ 补 17 clicks；S-3 → run_ui 日志移 refs、报告改“归因推断”；N-1 → fallback 时 pytest.skip；N-3 → m66 报告 269→280。
+- **A7 / m70**：`STATUS_INK_GUARDS` 26 项（`max(R,G,B)>=60` 区域 ink 阈值约实测 40–60%）+ #21 全徽章框加宽；fallback 字体 `pytest.skip`（无字体 26 passed,1 skipped；正常 27 passed）。测试数仍 532。见 `_analysis/m70_evidence_seeds.md`。
+- 下一步：e64 soak（e63 因补测开窗产生 `debug.log` → run3 source_dirty，已移 refs；e64 以同代码重跑）→ A6 复核收口。
