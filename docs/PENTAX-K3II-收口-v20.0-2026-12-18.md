@@ -99,3 +99,12 @@ v20.0 = 对 [独立审计报告-2026-12-18](PENTAX-K3II-独立审计报告-2026-
 - **e66（05:39:31–05:58:47，HEAD 95d59f0）**：3/3，每次 **533 passed**；durations 341.87/343.44/350.22 s（mean 345.18）；AV 148/run；source_dirty_runs []；run3 因 goal-round 边界中止后 `--resume --runs 1` 补跑（ledger resumed=true）。`_analysis/soak/e66/soak_result.json`、`m73_soak_e66.md`。
 - **final clean-clone（06:02–06:03，HEAD 20e85d7）**：**3836 = tracked 3834 + 2 资产**；selfcheck OK；focused 43 passed（3.09 s）；fast 31.4 s；demo 0。`_analysis/m73_clean_clone_v20_final.md`。
 - **复核确认（06:07）**：diff-reviewer 最终确认 M-1/S-1/S-2/S-3/N-1/N-2/N-3 全部闭合，无新阻断/应修；见 `_analysis/review_v20_m73_fixes.md`。
+
+---
+
+## 8. 定时收尾（2026-12-18 07:30:18 本机）
+
+- 目标窗口 **03:14:10 → 07:30** 到达（07:30:18 `Get-Date` 确认）；到点后不再改动代码/文档（本段与收尾提交除外）。
+- 到点前最后快照：收尾提交前 HEAD **d1098ff**；树 clean；python 0；**533 collected**；`m41_doc_audit` 162/162/0；consistency 一致；`sandbox_gate.py --fast` **31.4 s**（verify_all 19.9 / verify_lv 10.8 / consistency 0.7 + pytest SKIP）；此前终检 533 passed / 360.29 s / 391.4 s；e66 3/3；verify_evening 16 OK；final clean-clone 3836=3834+2。
+- 最后代码/测试改动 = 95d59f0；之后只有文档/记录/clean-clone/复核报告变更。
+- 仍未解决：AV 148/run 根因；矩阵采样失败 no-op 的实点；Control Panel 的 Live View / C 模式；31 文字 bbox 适框/逐字段归属未独立 golden（区域 ink+值文字+hash 粗证）。
