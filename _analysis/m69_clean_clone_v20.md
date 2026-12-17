@@ -10,4 +10,4 @@
 | `run_demo.py --fast` | exit 0 |
 
 - 结论：v20 最终 HEAD 的 tracked 树 + 2 个既有 gitignored 资产可在干净副本复现自检/聚焦/fast gate/demo。对照：m64 v19 是 3805（36878c2）、审计 12-18 在 c6e5e58 是 3808；当前 tracked 3825+2=3827。
-- 日志：`_analysis/m69_clean_clone_v20.txt`（gitignored）；副本/ zip 在 `_analysis/refs/`（gitignored）。
+- 日志：`_analysis/m69_clean_clone_v20.txt`（gitignored）；zip 在 `_analysis/refs/clean_clone_v20.zip`；**副本目录已移到 `F:\gfx100s-emulator\_audit_cleanclone_v20\`**（同独立审计先例）——因为 `m41_doc_audit` 会 rglob `*.md`，副本在 repo 内时命中会翻倍（324）；移出后恢复 **162/162/0**。
