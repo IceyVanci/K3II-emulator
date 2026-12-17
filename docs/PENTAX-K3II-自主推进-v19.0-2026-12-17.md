@@ -54,3 +54,10 @@
 - 报告 `_analysis/m62_detailed_movies.md`；README（顶部/§0.5.2 Movies 行/530）、入口（§1/§4/§5/§6/§8）、计划行更新。
 - 门禁：19:45:3x `--fast` **32.1 s 四绿**（verify_all 20.4 / verify_lv 10.9 / consistency 0.7）；consistency 一致（530；源 def 516）；doc audit 162/162/0；**全量 530：19:46:38→19:53:22，529 passed, 1 skipped in 371.90 s；check_all 404.8 s**（`m62_final_gate.md`）；**verify_evening 16 OK / 0 FAIL**（19:53:38–19:55:38）；selfcheck 4 源 OK；demo --fast exit 0；collect 530。提交 `6902ee2`（19:46）+ 终检报告提交。
 - 下一步：v19.0 收口（全量 530 + verify_evening + soak e62 + clean-clone + 入口/收口文档）。
+
+## 6. 20:01–20:03 · 收尾（用户要求「对当前任务步骤进行收尾，汇报进度与接下来的方向」）
+
+- **20:01 用户要求收尾**；当时 soak e62（19:56:51 启动，v19 最终代码 `36878c2`；run1 进行中）→ **20:02:08 停止 job；无 python 残留；ledger state=running/completed 0（0/3）**；目录移 `_analysis/refs/soak_e62_aborted_2002/` 存档。**非测试失败/非崩溃，仅人为停止**；e62 未作稳定性已验证据；下轮可续（同 `--out _analysis/soak/e62 --label e62-v19-final`）。
+- **m64 clean-clone**（19:58–19:59:42）：`git archive HEAD`（36878c2）→ 3805 文件（3803 tracked + 2 ignored 资产）；副本内 selfcheck 4 源 OK、聚焦 40 passed（2.93 s）、`--fast` **36.8 s 四绿**、demo exit 0；clone/zip 清理；报告 `m64_clean_clone_v19.md`。
+- 文档：`收口-v19.0-2026-12-17.md`（101 行，事实+边界+提交清单+下一步）；入口 2026-12-17 header 指向 v19.0；README 顶部「最新」指向 v19.0；计划 row5 完成；本记录 §6。提交见 `git log -1`。
+- **进度结论**：v19.0（18:36–20:03）四片 m59–m62 全部完成；测试 518→**530**；全量 **529 passed,1 skipped/371.90 s**（19:53:22）；verify_evening **16 OK**（19:55:38）；fast 32.1 s 四绿；clean-clone 通过；**未完成**：soak e62（0/3 中断）、CUA 实点 Playback 键（m63 可选）、Control Panel 手册 A 模式真版式/竖直版式等（见收口 §6）。

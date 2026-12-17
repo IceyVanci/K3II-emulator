@@ -16,7 +16,7 @@
 | 2 | **m60 Playback 入口 + selection + Histogram** | 新第五屏组：宿主演示键 `PLAY`（与 LIVE 并列；明确非真机按键）进入 Playback；先做 Playback Info Display selection（5 项原文/浮层近似）与 Histogram Display（14 字段；亮度直方图 + RGB 三直方图切换示意）；回放画面为**占位**（非已拍图像）；`DISP/KEY8F` 在 playback 内的行为按手册（切信息类型）设计；退出回原页 | 路线 A 从「拍摄前/中」扩到回放显示，手册 p.16–17 有图有原文；难度中 | **✅ 完成（m60）**：11 键条 + PLAY 宿主演示键 + 5 项 selection 浮层 + Histogram Brightness/RGB + Standard/None + Detailed stub；测试 519→**525**；回放画面占位；`m60_playback.md` |
 | 3 | **m61 Playback Detailed Still 46 项** | 手册 印刷 p.14–15（PDF p.16–17）Detailed 版式近似：Still 第 1 页 1–38（38 项）+ Page 2 43–50（8 项）= 46 项；`DETAILED_ITEMS` 50 原文 golden/并集/互斥；4WL/4WR 翻页；stub 换真页；`fields_drawn=46, fields_total=50`；照片占位 | 设计报告 §2.3/§2.4/§5 已有坐标与字段 | **✅ 完成（m61）**：`render_pb_detail(part=1|2)` 真页替换 stub；DETAILED_ITEMS 50 golden；46 项；4WL/4WR 翻页；测试 525→**528**；`m61_detailed_still.md` |
 | 4 | **m62 Movies 28 项（并集 50 闭环）** | `render_pb_detail_movie()`：28 字段含 39–42（无 2,10,11,12,18,20,23,27,28,30–34；3 变摄像机、39 10'10"、40/41 录音/声音、42 30p；示例 1/125 F8.0 0.0 FHD Movie 30p 等）；宿主 KEY91 在 Detailed 页切 Still/Movies 示例（或独立入口）；并集 50 测试；文档/收口 | 设计报告 §1.3/§2/§4 已有依据 | **✅ 完成（m62）**：`render_pb_detail_movie()`；KEY91 仅 Detailed 页切 Still/Movies 宿主示例；并集 50 闭环；测试 528→**530**；`m62_detailed_movies.md` |
-| 5 | **v19.0 收口 + m63 可选** | **先收口**：全量 530 gate、verify_evening、doc audit、consistency、selfcheck/demo、soak e62（最终代码）、clean-clone、v19.0 收口/入口更新；可选：CUA 实点 PLAY/DISP/4WL/4WR/4WOK/KEY91；Control Panel 手册 A 模式真版式；Live View HUD 位置 | 收口/可选 | **下一步** |
+| 5 | **v19.0 收口 + m63 可选** | **先收口**：全量 530 gate、verify_evening、doc audit、consistency、selfcheck/demo、soak e62（最终代码）、clean-clone、v19.0 收口/入口更新；可选：CUA 实点 PLAY/DISP/4WL/4WR/4WOK/KEY91；Control Panel 手册 A 模式真版式；Live View HUD 位置 | 收口/可选 | **✅ 收口完成（20:03，用户要求收尾）**：全量 529 passed/371.90 s、verify 16 OK、m64 clean-clone 通过、收口 v19.0；**soak e62 在 run1 被中断（0/3，20:02:08；下轮续）**；CUA 实点 Playback 未做（m63 可选） |
 | 5 | **门禁与收口** | 每片：聚焦测试 → `--fast`；片组完成：全量 `sandbox_gate.py`（518+）、`verify_evening`、doc audit、consistency、selfcheck、demo；soak（e62+）与 clean-clone；新入口/收口/README 数字同步；独立审查（diff-reviewer） | 质量门 | 贯穿 |
 
 ---
@@ -56,3 +56,4 @@
 | 2026-12-17 19:04–19:2x | v19.0 m60 | Playback 组：11 键条（+PLAY/4WL/4WR/4WOK）+ 5 项 selection 浮层 + Histogram Brightness/RGB + Standard/None + Detailed stub；回放画面占位；测试 519→525；见 `m60_playback.md` |
 | 2026-12-17 19:22–19:3x | v19.0 m61 | Detailed Still 两页（1–38 + 43–50 = 46 项）替换 stub；DETAILED_ITEMS 50 原文 golden/并集；4WL/4WR 翻页；测试 525→528；见 `m61_detailed_still.md` |
 | 2026-12-17 19:40–19:5x | v19.0 m62 | Detailed Movies 28 项（含 39–42）；KEY91 仅 Detailed 页切 Still/Movies 宿主示例；并集 50 闭环；测试 528→530；见 `m62_detailed_movies.md` |
+| 2026-12-17 20:01–20:03 | v19.0 收尾 | 用户要求对当前步骤收尾；soak e62 于 20:02:08 中断（run1，0/3，存档 refs）；m64 clean-clone 通过；收口 v19.0 + 入口/README/记录定稿；提交 |
