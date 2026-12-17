@@ -18,6 +18,7 @@
 | 03:50–04:04 | **复核整改**（diff-reviewer `review_v20_diff.md`）：查 M-1 审计文档追改；m68 补测 17 clicks（4WL select1→0、Still p1→p2→p1、pb_detail_p2；总 **49/49**、**16/16** 页）；m70 26 项 ink 守卫 + fallback skip；S-1/S-2/S-3 修 | `_analysis/review_v20_diff.md`、`m70_evidence_seeds.md`、`m68_click_log2.md` |
 | 04:02–04:20 | **e64 soak（最终）**：3/3 ok，每 run **532 passed**；durations 366.08/355.71/355.10 s（mean 358.96）；**AV 148/run**；**source_dirty_runs []**；HEAD 75019c2 | `_analysis/soak/e64/soak_result.json`、`m69_soak_e63_e64.md` |
 | 04:21–04:30 | **A6 终检**：verify_evening **16 OK / 0 FAIL**；selfcheck 4 源 OK；demo exit 0；doc audit 162/162/0；consistency 一致；**终全量 532 passed, 0 skipped, 1 warning in 357.06 s；四项 389.2 s；AV 148 行**；exit 0 | `_analysis/m69_verify_evening.txt`、`_analysis/m69_gate_full_532_final.txt` |
+| 04:32–04:33 | **clean-clone v20**（HEAD 2d31c8f）：3827=3825+2；selfcheck OK；聚焦 42 passed；fast 32.3 s；demo 0 | `_analysis/m69_clean_clone_v20.md` |
 
 ## 已做（按计划 A1–A6 + 复核整改）
 

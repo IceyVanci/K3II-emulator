@@ -52,6 +52,7 @@ v20.0 = 对 [独立审计报告-2026-12-18](PENTAX-K3II-独立审计报告-2026-
 | soak e64 | **3/3 ok**；每次 **532 passed**；duration 366.08 / 355.71 / 355.10 s（mean 358.96）；AV 148/run；`source_dirty_runs []`；heads [75019c2] | `_analysis/soak/e64/soak_result.json` |
 | 基线/镜像 | 3,539,094 / 1,247 / 37 / 0 / `Root` 未动；镜像 sha `1B87BF35…14CFC` 未改 | verify_all |
 | 实点 | 两轮 **49/49 guard=OK**、**16/16** 画面、11 键；截图 `06ad0df0fe24` | `_analysis/m68_playback_clicks.md` |
+| clean-clone（04:32–04:33） | **通过**：3827 文件 = tracked 3825 + 2 资产；selfcheck 4 源 OK；聚焦 42 passed（3.13 s）；fast 32.3 s；demo exit 0 | `_analysis/m69_clean_clone_v20.md` |
 
 ## 4. 提交（本段）
 
