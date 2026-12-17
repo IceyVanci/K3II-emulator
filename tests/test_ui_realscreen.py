@@ -255,6 +255,74 @@ def test_run_ui_wires_real_key_order_for_realscreen():
     assert rects[0][1] == rects[5][1] and rects[6][1] == rects[10][1] and rects[0][1] != rects[6][1]
     assert all(x + w <= 640 and y + h <= 132 for (x, y, w, h) in rects)
 
+    # ---- m71：TkApp 按键分发接线（无 Tk 根窗口；_submit 同步执行 stub）----
+    from k3ii.ui.app import TkApp
+    from k3ii.ui.input import DIRECT_KEY_MODES
+
+    class _Bridge:
+        def __init__(self):
+            self.matrix = []
+            self.taps = []
+        def tap_matrix(self, name):
+            self.matrix.append(name)
+            return {"name": name, "group": 0, "bit": 0, "mask": 1,
+                    "down": {"press": 1}, "up": {"release": 1}}
+        def tap(self, name, mode):
+            self.taps.append((name, mode))
+            return {"name": name, "up_status": [0] * 13, "down_bit": 0, "up_bit": 0}
+
+    class _Screen:
+        def __init__(self):
+            self.keys = []
+        def handle_key(self, name):
+            self.keys.append(name)
+            return True
+
+    def make_app():
+        a = TkApp.__new__(TkApp)
+        a.bridge = _Bridge()
+        a.screen = _Screen()
+        a._closed = False
+        a._pending_shutter = False
+        a._dial_ticks = 0
+        a._set_status = lambda *args, **kwargs: None
+        a.capture = lambda *args, **kwargs: None
+        a._draw_dial = lambda: None
+        pending = []
+        a._submit = lambda fn, on_done: pending.append((fn, on_done))
+        return a, pending
+
+    a, pending = make_app()
+    for name in ("LIVE", "4WL", "4WR", "4WOK"):
+        a._press_key(name)
+        fn, on_done = pending.pop(0)
+        on_done(fn())
+    assert a.bridge.matrix == ["LIVE", "4WL", "4WR", "4WOK"]
+    assert a.bridge.taps == [] and a.screen.keys == ["LIVE", "4WL", "4WR", "4WOK"]
+
+    a, pending = make_app()
+    for name in ("S1", "KEY91"):
+        a._press_key(name)
+        fn, on_done = pending.pop(0)
+        on_done(fn())
+    assert a.bridge.taps == [("S1", 3), ("KEY91", 2)]
+    assert a.bridge.taps == [(n, DIRECT_KEY_MODES[n]) for n in ("S1", "KEY91")]
+    assert a.bridge.matrix == [] and a.screen.keys == ["S1", "KEY91"]
+
+    a, pending = make_app()
+    for name in ("AF", "S2", "KEY8F", "KEY90", "PLAY"):
+        a._press_key(name)
+    assert pending == [] and a.bridge.matrix == [] and a.bridge.taps == []
+    assert a.screen.keys == ["AF", "S2", "KEY8F", "KEY90", "PLAY"]
+
+    # 矩阵采样结果：必须 press_ok 且 release_ok 才驱动 handle_key（否则静默 no-op）
+    a, pending = make_app()
+    a._on_matrix_tap({"name": "LIVE", "mask": 1, "down": {"press": 1}, "up": {"release": 0}})
+    a._on_matrix_tap({"name": "LIVE", "mask": 1, "down": {"press": 0}, "up": {"release": 1}})
+    assert a.screen.keys == []
+    a._on_matrix_tap({"name": "LIVE", "mask": 1, "down": {"press": 1}, "up": {"release": 1}})
+    assert a.screen.keys == ["LIVE"]
+
 
 def test_wrap_label_keeps_full_manual_names_within_cell():
     """m52/m56：Control Panel 索引格不截短 —— 28 项原文折成 ≤3 行 × ≤23 字符、不丢字、像素宽 ≤100px。"""

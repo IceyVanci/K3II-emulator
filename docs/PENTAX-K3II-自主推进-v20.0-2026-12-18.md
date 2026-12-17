@@ -19,6 +19,7 @@
 | 04:02–04:20 | **e64 soak（最终）**：3/3 ok，每 run **532 passed**；durations 366.08/355.71/355.10 s（mean 358.96）；**AV 148/run**；**source_dirty_runs []**；HEAD 75019c2 | `_analysis/soak/e64/soak_result.json`、`m69_soak_e63_e64.md` |
 | 04:21–04:30 | **A6 终检**：verify_evening **16 OK / 0 FAIL**；selfcheck 4 源 OK；demo exit 0；doc audit 162/162/0；consistency 一致；**终全量 532 passed, 0 skipped, 1 warning in 357.06 s；四项 389.2 s；AV 148 行**；exit 0 | `_analysis/m69_verify_evening.txt`、`_analysis/m69_gate_full_532_final.txt` |
 | 04:32–04:33 | **clean-clone v20**（HEAD 2d31c8f）：3827=3825+2；selfcheck OK；聚焦 42 passed；fast 32.3 s；demo 0 | `_analysis/m69_clean_clone_v20.md` |
+| 04:36–04:38 | **A7 / m71**：TkApp 按键分发接线测试（matrix4 → tap_matrix、S1/KEY91 折叠、AF/S2/KEY8F/KEY90/PLAY 纯 UI、press+release 门控）；27 passed；count 仍 532 | `_analysis/m71_ui_dispatch_test.md` |
 
 ## 已做（按计划 A1–A6 + 复核整改）
 
@@ -32,3 +33,4 @@
 - **A5 / m69**：e63 3/3 但补测开窗产生 `debug.log` → run3 source_dirty → **弃用并移 refs**；**e64（75019c2）3/3 干净**：每 run 532 passed，durations 366.08/355.71/355.10 s，mean 358.96 s，**AV 148/run**，source_dirty_runs []。见 `_analysis/m69_soak_e63_e64.md`。
 - **A6 终检（04:21–04:30）**：`verify_evening` **16 OK / 0 FAIL**；`run_ui --selfcheck` 4 源 OK；`run_demo --fast` exit 0；`m41_doc_audit` 162/162/0；`consistency_check` 全部一致；**final full gate：pytest 532 passed, 0 skipped, 1 warning in 357.06 s；四项 389.2 s；AV 148 行；exit 0**。见 `_analysis/m69_verify_evening.txt`、`_analysis/m69_gate_full_532_final.txt`。
 - **收尾文档**：新建 `docs/PENTAX-K3II-当前入口-2026-12-18.md`、`docs/PENTAX-K3II-收口-v20.0-2026-12-18.md`；README/plan 指针更新。04:30 后继续 A7 / 复核（不早停至 07:30）。
+- **A7 / m71（04:36–04:38）**：在现有 `test_run_ui_wires_real_key_order_for_realscreen` 末尾加 TkApp dispatch 接线断言：LIVE/4WL/4WR/4WOK→`tap_matrix`；S1/KEY91→tap(mode3/2)；AF/S2/KEY8F/KEY90/PLAY→只 handle_key；`_on_matrix_tap` 需 press_ok 且 release_ok 才调 handle_key。27 passed（1.66 s）；仍 532。见 `_analysis/m71_ui_dispatch_test.md`。
