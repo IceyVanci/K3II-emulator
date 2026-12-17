@@ -1,0 +1,53 @@
+# PENTAX K-3 II 固件模拟器 · 自主推进计划 v19.0（2026-12-17 晚场）
+
+> 触发：新 goal「继续持续自主推进项目」（2026-12-17 18:36 本机 `Get-Date` 收到；无固定截止时刻）。
+> 基线：HEAD `92c0470`（工作树干净）；**518 tests**；18:37 `sandbox_gate.py --fast` **46.1 s 四绿**（verify_all 29.0 / verify_lv 15.5 / consistency 1.6）；python 0。
+> 上一轮：v18.0 收口（[收口 v18.0](PENTAX-K3II-收口-v18.0-2026-12-17.md) / [当前入口 12-17](PENTAX-K3II-当前入口-2026-12-17.md)）：四屏路线 A（Status / Control Panel 索引格 / selection / Live View 占位+HUD）、LIVE 宿主演示键、实点、m56 审查修正、soak e60/e61、clean-clone。
+> 推进记录：[自主推进-v19.0](PENTAX-K3II-自主推进-v19.0-2026-12-17.md)。
+> 原则：不重开已结案逆向（0x91/0x21、DISP↔INFO、P0/排版/图标/触发/推帧/采样/消费/设备中断等）；路线 A 仍是**宿主 PIL 近似示意**（手册原文/示例值；非固件像素、非真机截图）；每切片：代码+测试+报告+门禁+提交（时间用本机 `Get-Date`）；数字实测。
+
+---
+
+## 1. 方向（开放主线 = 真机显示路线 A 继续补全）
+
+| 序 | 切片 | 内容 | 价值/风险 | 状态 |
+|---|---|---|---|---|
+| 1 | **m59 Status 图标补齐** | 按手册 印刷 p.10（PDF p.12）编号图，补 #3（顶栏第三图标）、#21（右簇上）、#24（右簇右）的最小可辨近似图形；顺带评估 #11 EV 补偿（± 符号加框/数值）、#14 SPOT 与 #23 AF 框位置对调；更新 `STATUS_LIST_ONLY` 诚实清单与测试（目标 25–26/26 呈现、0–1 项只列名） | 小改、可目视、补掉 m55 审查遗留的 3 项缺口 | 待做（设计调研中） |
+| 2 | **m60 Playback 入口 + selection + Histogram** | 新第五屏组：宿主演示键 `PLAY`（与 LIVE 并列；明确非真机按键）进入 Playback；先做 Playback Info Display selection（5 项原文/浮层近似）与 Histogram Display（14 字段；亮度直方图 + RGB 三直方图切换示意）；回放画面为**占位**（非已拍图像）；`DISP/KEY8F` 在 playback 内的行为按手册（切信息类型）设计；退出回原页 | 路线 A 从「拍摄前/中」扩到回放显示，手册 p.16–17 有图有原文；难度中 | 待做（设计调研中） |
+| 3 | **m61 Playback Detailed Information Display（50 字段，拉伸）** | 手册 p.16–17 的 Detailed 版式近似（标签+手册示例值；照片占位）；Movies 差异；诚实清单（不画/无法确认的项列名） | 50 字段信息量最大；版式需按页图设计，可能分片 | 计划（拉伸） |
+| 4 | **m62 可选打磨** | Control Panel 按手册 A 模式真版式（3 套模式非等格；m47 §3.4，估计 1.5–3h）；`wb_fine` 写法 WB G1A1；Live View HUD 位置；Status #14/#23 换位 | 拉伸项；不阻塞 | 可选 |
+| 5 | **门禁与收口** | 每片：聚焦测试 → `--fast`；片组完成：全量 `sandbox_gate.py`（518+）、`verify_evening`、doc audit、consistency、selfcheck、demo；soak（e62+）与 clean-clone；新入口/收口/README 数字同步；独立审查（diff-reviewer） | 质量门 | 贯穿 |
+
+---
+
+## 2. 切片判据（完成定义）
+
+### m59（Status 图标补齐）
+- 代码：`k3ii/ui/realscreen.py` 的 `render_status` 增加 #3/#21/#24 的近似图形（按设计坐标；不破坏现有 23 项）；按设计决定 #11/#14/#23 处理。
+- 诚实清单：`STATUS_LIST_ONLY` 缩为实际未画项（预期 ≤1；若某图标无法辨认可保留）；注释/docstring/README/入口同步。
+- 测试：覆盖清单断言按新数量更新；渲染快照尺寸/像素检查（如有 pixel guard 则加）；聚焦 tests → 全量 518+ → 门禁。
+- 文档/报告：`_analysis/m59_status_icons_design.md`（调研）、`_analysis/m59_status_icons.md`（实施+实测+边界）；README §0.5.2 数字同步。
+
+### m60（Playback 轻量屏组）
+- 入口：`--realscreen` 键条加 **PLAY** 宿主演示键（第二行 LIVE 旁；注明非真机按键；不加入 `MATRIX_KEYS` 除非有固件依据——待设计）；`PLAY` 从 status/panel/select/liveview 进入 playback；再按回原页；`DISP` 在 playback 内按设计（如切换信息类型）。
+- 屏：Playback Info Display selection（5 选项原文；浮层近似）与 Histogram Display（14 字段；亮度/RGB 直方图示意、示例值、占位回放画面）。
+- 诚实边界：回放画面是 placeholder（非拍摄/非真机图像）；PLAY 是宿主演示键；字段原文来自手册；不是固件像素；不假装真回放。
+- 测试：新增测试（字段 golden、状态机进出/回原页、PLAY 不改变 --camera 绑定、render 尺寸等）；总数同步（518 → 新值）；`--fast` → 全量 → 文档。
+
+### m61（拉伸）
+- Detailed Information Display 50 字段版式近似；若工作量过大可先做「50 字段原文 golden + 简化两栏/分区块 + 未画清单」，在报告中如实标注近似程度。
+
+---
+
+## 3. 协同与资料
+
+- 只读设计调研：`status-icon-analyst` → `_analysis/m59_status_icons_design.md`；`playback-designer` → `_analysis/m59_playback_design.md`。
+- 复用资料：`_analysis/refs/k-3-2.txt`、`pages/p10..p21.png`、m47 裁剪；手工放大裁剪存 `_analysis/refs/m59_*`（gitignored）。
+- 独立复核（切片后）：diff-reviewer 只读审查报告/代码/文档一致性；table-verifier 式 golden 复核按需。
+- 版本/提交：每切片单独提交，提交消息含本机时刻；入口 2026-12-17 或新入口/收口在片组收尾时更新。
+
+## 4. 变更记录
+
+| 时刻（本机） | 版本 | 变化 |
+|---|---|---|
+| 2026-12-17 18:36–18:4x | v19.0 计划 | 新 goal 启动；基线 92c0470/518/clean/fast 46.1 s；确定 m59 Status 补图 → m60 Playback 轻量屏组 → m61 Detailed(拉伸) → m62 可选；两路只读设计调研启动 |
