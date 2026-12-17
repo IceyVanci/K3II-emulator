@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-"""m60：生成 docs/images 的 Playback 组预览图（6 屏 480×320 + 3×2 合图）。
+"""m60/m61：生成 docs/images 的 Playback 组预览图（8 屏 480×320 + 3 列合图）。
 
 来源 = k3ii/ui/realscreen.py 的 render_pb_*（宿主绘制示意；回放画面是占位；非固件像素）。
 用法：& $PY _analysis\m60_refresh_playback_previews.py
 """
+import math
 import pathlib
 import sys
 
@@ -18,12 +19,13 @@ OUT = ROOT / "docs" / "images"
 OUT.mkdir(parents=True, exist_ok=True)
 
 PAGES = [
-    ("select", "Playback Info Display selection", R.render_pb_select(0), "k3ii-realscreen-pb-select.png"),
-    ("hist", "Histogram Display (Brightness)", R.render_pb_hist("bright"), "k3ii-realscreen-pb-hist.png"),
-    ("rgb", "RGB Histogram Display", R.render_pb_hist("rgb"), "k3ii-realscreen-pb-hist-rgb.png"),
+    ("select", "Playback Info Display selection (5 modes, host demo)", R.render_pb_select(0), "k3ii-realscreen-pb-select.png"),
+    ("hist", "Histogram Display (Brightness) · 14 fields", R.render_pb_hist("bright"), "k3ii-realscreen-pb-hist.png"),
+    ("rgb", "RGB Histogram Display (R/G/B color = host hint)", R.render_pb_hist("rgb"), "k3ii-realscreen-pb-hist-rgb.png"),
+    ("detail1", "Detailed Information Display · Still p1 (1–38)", R.render_pb_detail(1), "k3ii-realscreen-pb-detail-p1.png"),
+    ("detail2", "Detailed Information Display · Still Page 2 (43–50 + echoes)", R.render_pb_detail(2), "k3ii-realscreen-pb-detail-p2.png"),
     ("std", "Standard Information Display", R.render_pb_standard(), "k3ii-realscreen-pb-standard.png"),
     ("none", "No Information Display", R.render_pb_none(), "k3ii-realscreen-pb-none.png"),
-    ("stub", "Detailed Information Display (m60 stub)", R.render_pb_detail_stub(), "k3ii-realscreen-pb-detail-stub.png"),
 ]
 
 
@@ -33,7 +35,8 @@ def main():
         im.save(p)
         print("wrote %s (%d B)" % (fname, p.stat().st_size))
     W, H, pad, top, foot = 480, 320, 8, 24, 22
-    cols, rows = 3, 2
+    cols = 3
+    rows = math.ceil(len(PAGES) / cols)
     comp = Image.new("RGB", (W * cols + pad * (cols + 1), H * rows + pad * (rows + 1) + top * rows + foot), (12, 12, 12))
     d = ImageDraw.Draw(comp)
     try:

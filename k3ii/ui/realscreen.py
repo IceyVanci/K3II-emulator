@@ -31,6 +31,13 @@
     DISP 是否等同手册 INFO 键尚未实机证实。
   * m50：--realscreen 键条另加 **LIVE** 宿主演示键（不是手册的 K 键；来自固件矩阵 group0 位7 / 开关 0x06
     的 CSwitchTestMode 名 LIVE）→ 进入/退出 Live View 页。仍然只是界面演示。
+  * m60：--realscreen 键条改 **11 键 2 行**（+ 宿主演示键 PLAY + 4WL/4WR/4WOK）→ Playback 组（手册 印刷
+    p.14–15 / PDF p.16–17）：Standard / 5 项 selection 浮层 / Histogram Brightness·RGB / No Information；
+    **回放画面全部是占位**（非已拍图像、非手册照片）；PLAY 不是真机 Playback(3) 键；Playback 内 DISP 开/关
+    浮层是宿主演示 INFO(G)（未证实）；4WL/4WR/4WOK = 宿主 ◀/▶/OK 演示（矩阵键真实采样）。
+  * m61：Detailed Information Display 的 **Still 两页**（Still p1 1–38 = 38 项 + Page 2 43–50 = 8 项 = 46 项；
+    50 字段是 Still46+Movies28 的并集，不是一屏）：图标/值按手册图近似（自绘），数值为手册示例，照片占位。
+    字段原文 `DETAILED_ITEMS` / 编号集 `DETAILED_STILL_IDS` 等；Movies 28 项（39–42）在 m62。
   * 全部像素由 PIL 画（不调用固件、不碰 Cpu）→ 不改变零补丁/固件零改动基线。
 """
 
@@ -95,8 +102,8 @@ PB_DISPLAY_MODES = (
     "Standard Information Display", "Detailed Information Display",
     "Histogram Display", "RGB Histogram Display", "No Information Display",
 )
-# 内部页面名，与 PB_DISPLAY_MODES 下标一一对应（0→pb_std … 4→pb_none）；1 在 m60 是 stub，m61 真页
-PB_MODE_PAGES = ("pb_std", "pb_detail_stub", "pb_hist", "pb_hist_rgb", "pb_none")
+# 内部页面名，与 PB_DISPLAY_MODES 下标一一对应（0→pb_std … 4→pb_none）；1 = pb_detail（m61 真页；m60 时曾为 stub）
+PB_MODE_PAGES = ("pb_std", "pb_detail", "pb_hist", "pb_hist_rgb", "pb_none")
 # Histogram Display 14 字段原文（txt 1457–1486）
 PB_HIST_ITEMS = (
     "Histogram (Brightness)", "Switch RGB histogram/Brightness histogram", "Protect setting",
@@ -126,13 +133,52 @@ CAPTION_PB_NONE = (
     "背屏：Playback Mode（No Information Display）· 手册 印刷 p.14（PDF p.16）文字表（宿主绘制）"
     "（仅回放画面占位、非拍摄图像 · 非固件像素）"
 )
-CAPTION_PB_DETAIL_STUB = (
-    "背屏：Playback Mode（Detailed Information Display）· 手册 印刷 p.14–15（PDF p.16–17）"
-    "（宿主绘制 · m60 占位 stub：Still 46 项/m61、Movies 28 项/m62 未实现 · 回放画面为占位 · 非固件像素）"
-)
 CAPTION_PB_HIST = (
     "背屏：Playback Mode（Histogram Display / RGB Histogram Display）· 按官方手册 印刷 p.15（PDF p.17）示意"
     "（宿主绘制 · 回放画面为占位 · 直方图为示意柱、非测量 · 数值为手册示例 · 非固件像素）"
+)
+
+# ---- m61：Detailed Information Display（Still 两页 = 46 项；手册 印刷 p.14–15 / PDF p.16–17）-----------
+# 50 字段原文（txt 1152–1456；设计报告 m59_playback_design.md §5 逐项核对 50/50）。并集结构：
+#   Still p1 1–38（38 项） + Still Page 2 43–50（8 项） = 46 项（m61）；
+#   Movies 28 项（含 39–42）= m62；三组并集恰为 1..50，不是一屏 50 项。
+DETAILED_ITEMS = (
+    "Captured image", "Rotation information", "Exposure Mode",
+    "Digital Filter", "Transferred via wireless LAN", "Protect setting",
+    "Card slot number in use", "Folder number-File number", "Drive Mode",
+    "Flash Mode", "Flash Exposure Compensation", "Color Moiré Correction",
+    "Shutter speed", "Aperture value", "Shake Reduction/Horizon Correction/Movie SR",
+    "Sensitivity", "EV Compensation", "Focus Method",
+    "AE Metering", "Focusing area (AF point)", "White Balance",
+    "White Balance fine-tuning", "HDR Capture/Pixel Shift Resolution/AA Filter Simulator", "Lens focal length",
+    "File Format", "JPEG Recorded Pixels/Movie Recorded Pixels", "JPEG Quality",
+    "Color Space", "Highlight Correction", "Shadow Correction",
+    "Distortion Correction", "Peripheral Illumination Correction", "Lateral Chromatic Aberration Adjustment",
+    "Diffraction Correction", "Color Fringe Correction", "Custom Image setting",
+    "Custom Image parameters", "Shooting date and time", "Length of time of the recorded movie",
+    "Recording Sound Level", "Sound", "Framerate",
+    "Altitude", "Lens direction", "Latitude",
+    "Longitude", "Universal Coordinated Time", "Tampered image warning",
+    "Photographer", "Copyright Holder",
+)
+DETAILED_STILL_P1_IDS = tuple(range(1, 39))
+DETAILED_PAGE2_IDS = (43, 44, 45, 46, 47, 48, 49, 50)
+DETAILED_STILL_IDS = DETAILED_STILL_P1_IDS + DETAILED_PAGE2_IDS      # 46
+DETAILED_MOVIE_IDS = (1, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15, 16, 17, 19, 21, 22,
+                      24, 25, 26, 29, 35, 36, 37, 38, 39, 40, 41, 42)   # 28；m62 渲染
+DETAILED_STILL_EXAMPLE = {
+    "mode": "P", "shift": "SHIFT", "filter": "FILTER", "file": "100-0001",
+    "flash_ec": "+1.0", "shutter": "1/2000", "aperture": "F2.8", "focus": "AF.S",
+    "iso": "1600", "ev": "+1.5", "metering": "SPOT", "wb": "5000K", "wb_fine": "G1A1",
+    "hdr": "HDR AUTO", "focal": "55.0mm", "format": "JPEG", "pixels": "24M",
+    "color_space": "sRGB", "date": "05/05/2015", "time": "10:30 AM",
+    "altitude": "0m", "direction": "123°", "latitude": "N 36°45.410'",
+    "longitude": "W140°02.000'", "utc_date": "05/05/2015", "utc_time": "10:00:00",
+    "photographer": "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "warning": "123456",
+}
+CAPTION_PB_DETAIL = (
+    "背屏：Playback Mode（Detailed Information Display · Still）· 按官方手册 印刷 p.14–15（PDF p.16–17）版式近似示意"
+    "（宿主绘制 · 回放画面为占位、非拍摄图像 · 数值为手册示例 · 非固件像素；m61=Still p1+Page2 共 46 项，Movies m62）"
 )
 
 STATUS_ITEMS = (
@@ -623,19 +669,6 @@ def render_pb_none(width=W, height=H):
     return im
 
 
-def render_pb_detail_stub(width=W, height=H):
-    """Detailed Information Display 的 m60 占位 stub（真实 Still 46 项/m61、Movies 28/m62；不假装已实现）。"""
-    im = Image.new("RGB", (width, height), (16, 18, 20))
-    d = ImageDraw.Draw(im)
-    _photo_placeholder(d, (150, 56, 330, 176))
-    _text(d, (240, 24), "Detailed Information Display", 18, TEXT, anchor="mm")
-    _text(d, (240, 204), "m60 STUB · not implemented yet (m61 = Still p1 + Page 2; m62 = Movies)", 9, DIM, anchor="mm")
-    _text(d, (240, 222), "50 fields = Still p1 1–38 (38) + Still Page 2 43–50 (8) + Movies 28 = union 50 (not one screen)", 8, DIM, anchor="mm")
-    _text(d, (240, 238), "fields_total=50 · no field drawn in m60 stub · example values not shown", 8, DIM, anchor="mm")
-    _pb_footer(d, "host drawn · manual print p.14–15 (PDF p.16–17) · stub (m61/m62) · playback image is a placeholder")
-    return im
-
-
 def _pb_mode_icon(d, i, cx, cy, col):
     """selection 浮层里 5 个模式图标（近似；不是手册像素级）。"""
     if i == 0:   # Standard: 照片 + 底条
@@ -747,6 +780,269 @@ def render_pb_hist(kind="bright", width=W, height=H):
     return im
 
 
+def _pb_rot_badge(d, x=9, y=9, ink=TEXT):
+    """#2 Rotation information：缩略图左上角旋转角标（圆弧+箭头；近似）。"""
+    d.arc((x, y, x + 15, y + 15), 30, 300, fill=ink, width=1)
+    d.polygon([(x + 13, y + 1), (x + 16, y + 8), (x + 8, y + 7)], fill=ink)
+
+
+def _pb_lock_icon(d, x, y, ink=TEXT):
+    """#6 Protect setting：小锁（近似）。"""
+    d.rectangle((x, y + 6, x + 11, y + 16), outline=ink, width=1)
+    d.arc((x + 2, y, x + 9, y + 10), 180, 360, fill=ink, width=1)
+
+
+def _pb_card_icon(d, x, y, ink=TEXT):
+    """#7 Card slot number in use：小卡（近似）。"""
+    d.rounded_rectangle((x, y, x + 11, y + 14), radius=2, outline=ink, width=1)
+    d.line((x + 3, y + 3, x + 8, y + 3), fill=ink, width=1)
+
+
+def _pb_drive_mini(d, x, y, ink=TEXT):
+    """#9 Drive Mode 小徽章（近似）。"""
+    d.line([(x + 11, y), (x + 21, y + 4), (x + 19, y + 13), (x + 11, y + 16),
+            (x + 3, y + 13), (x + 1, y + 4), (x + 11, y)], fill=DIM, width=1)
+    d.rectangle((x + 6, y + 4, x + 16, y + 11), outline=ink, width=1)
+
+
+def _pb_meter_icon(d, x, y, ink=TEXT):
+    """#19 AE Metering：圆+准星（近似）。"""
+    d.rounded_rectangle((x, y, x + 20, y + 20), radius=3, outline=DIM, width=1)
+    d.ellipse((x + 4, y + 4, x + 16, y + 16), outline=ink, width=1)
+    d.line((x + 2, y + 10, x + 18, y + 10), fill=ink, width=1)
+    d.line((x + 10, y + 2, x + 10, y + 18), fill=ink, width=1)
+
+
+def _pb_stars(d, x, y, n=3, r=5, ink=TEXT):
+    """#27 JPEG Quality：星形（自绘近似）。"""
+    import math
+    for k in range(n):
+        cx = x + k * (2 * r + 3) + r
+        pts = []
+        for i in range(10):
+            rr = r if i % 2 == 0 else r * 0.45
+            a = math.radians(-90 + i * 36)
+            pts.append((cx + rr * math.cos(a), y + r + rr * math.sin(a)))
+        d.polygon(pts, fill=ink)
+    return x + n * (2 * r + 3)
+
+
+def _pb_feature_icon(d, i, x, y, ink=TEXT):
+    """#29–35 七个校正功能小图标（自绘近似；i=0..6 → 29..35；不是手册像素）。"""
+    d.rounded_rectangle((x, y, x + 24, y + 24), radius=2, fill=(20, 20, 20), outline=(70, 70, 70))
+    cx, cy = x + 12, y + 12
+    if i == 0:      # 29 Highlight Correction：半亮太阳
+        d.ellipse((cx - 5, cy - 5, cx + 5, cy + 5), outline=ink, width=1)
+        d.pieslice((cx - 5, cy - 5, cx + 5, cy + 5), -90, 90, fill=ink)
+    elif i == 1:    # 30 Shadow Correction：下半亮
+        d.ellipse((cx - 5, cy - 5, cx + 5, cy + 5), outline=ink, width=1)
+        d.pieslice((cx - 5, cy - 5, cx + 5, cy + 5), 90, 270, fill=ink)
+    elif i == 2:    # 31 Distortion Correction：弯线
+        for k in (-5, 0, 5):
+            d.arc((cx + k - 8, cy - 8, cx + k + 8, cy + 8), 200, 340, fill=ink, width=1)
+    elif i == 3:    # 32 Peripheral Illumination Correction：圆+四角
+        d.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), outline=ink, width=1)
+        for dx, dy in ((0, -8), (0, 8), (-8, 0), (8, 0)):
+            d.line((cx + dx * 0.7, cy + dy * 0.7, cx + dx, cy + dy), fill=ink, width=1)
+    elif i == 4:    # 33 Lateral Chromatic Aberration：两色错位圆
+        d.ellipse((cx - 7, cy - 4, cx + 1, cy + 4), outline=(240, 140, 140), width=1)
+        d.ellipse((cx - 1, cy - 4, cx + 7, cy + 4), outline=(130, 180, 250), width=1)
+    elif i == 5:    # 34 Diffraction Correction：点+环
+        d.ellipse((cx - 2, cy - 2, cx + 2, cy + 2), fill=ink)
+        d.arc((cx - 7, cy - 7, cx + 7, cy + 7), 0, 360, fill=ink, width=1)
+    else:           # 35 Color Fringe Correction：RGB 三点
+        d.ellipse((cx - 7, cy - 2, cx - 1, cy + 4), fill=(240, 120, 120))
+        d.ellipse((cx - 2, cy - 2, cx + 4, cy + 4), fill=(120, 220, 130))
+        d.ellipse((cx + 2, cy - 2, cx + 8, cy + 4), fill=(130, 170, 250))
+
+
+def _pb_param_icon(d, i, x, y, ink=DIM):
+    """#37 Custom Image parameters 的 7 行小图标（自绘近似）。"""
+    cx, cy = x + 9, y + 9
+    if i == 0:
+        d.polygon([(cx, cy - 7), (cx + 2, cy - 2), (cx + 7, cy - 2), (cx + 3, cy + 2),
+                   (cx + 4, cy + 7), (cx, cy + 4), (cx - 4, cy + 7), (cx - 3, cy + 2),
+                   (cx - 7, cy - 2), (cx - 2, cy - 2)], outline=ink)
+    elif i == 1:
+        d.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), outline=ink, width=1)
+        d.line((cx - 6, cy, cx + 6, cy), fill=ink, width=1)
+    elif i == 2:
+        d.rectangle((cx - 6, cy - 6, cx + 6, cy + 6), outline=ink, width=1)
+        d.rectangle((cx - 3, cy - 3, cx + 3, cy + 3), outline=ink, width=1)
+    elif i == 3:
+        d.polygon([(cx, cy - 7), (cx + 7, cy + 6), (cx - 7, cy + 6)], outline=ink)
+    elif i == 4:
+        d.polygon([(cx, cy - 7), (cx + 7, cy), (cx, cy + 7), (cx - 7, cy)], outline=ink)
+    elif i == 5:
+        d.arc((cx - 6, cy - 6, cx + 6, cy + 6), 30, 300, fill=ink, width=2)
+    else:
+        d.line((cx - 7, cy, cx + 7, cy), fill=ink, width=1)
+        d.line((cx, cy - 7, cx, cy + 7), fill=ink, width=1)
+
+
+def _pb_person_icon(d, x, y, ink=TEXT):
+    """#49 Photographer 的人物图标（近似）。"""
+    d.ellipse((x + 5, y + 1, x + 14, y + 10), outline=ink, width=1)
+    d.arc((x, y + 10, x + 19, y + 28), 180, 360, fill=ink, width=1)
+
+
+def _pb_warn_icon(d, x, y, ink=TEXT):
+    """#48 Tampered image warning 的警示三角（近似）。"""
+    d.polygon([(x + 10, y), (x + 20, y + 17), (x, y + 17)], outline=ink)
+    d.line((x + 10, y + 5, x + 10, y + 11), fill=ink, width=2)
+    d.rectangle((x + 9, y + 13, x + 11, y + 15), fill=ink)
+
+
+def _pb_clock_icon(d, x, y, ink=TEXT):
+    """#47 UTC（Universal Coordinated Time）的时钟图标（近似）。"""
+    d.ellipse((x, y, x + 18, y + 18), outline=ink, width=1)
+    d.line((x + 9, y + 4, x + 9, y + 9), fill=ink, width=1)
+    d.line((x + 9, y + 9, x + 13, y + 11), fill=ink, width=1)
+    _text(d, (x - 1, y + 18), "UTC", 5, DIM)
+
+
+def _pb_globe_icon(d, x, y, ink=TEXT):
+    """#45 Latitude / #46 Longitude 的地球图标（近似）。"""
+    d.ellipse((x, y, x + 16, y + 16), outline=ink, width=1)
+    d.line((x + 8, y, x + 8, y + 16), fill=ink, width=1)
+    d.line((x, y + 8, x + 16, y + 8), fill=ink, width=1)
+    d.arc((x + 3, y, x + 13, y + 16), 0, 360, fill=ink, width=1)
+
+
+def _pb_alt_icon(d, x, y, ink=TEXT):
+    """#43 Altitude 的山形图标（近似）。"""
+    d.line([(x, y + 16), (x + 8, y + 2), (x + 12, y + 9), (x + 16, y + 5), (x + 22, y + 16)], fill=ink, width=1)
+
+
+def _pb_compass_icon(d, x, y, ink=TEXT):
+    """#44 Lens direction 的罗盘图标（近似）。"""
+    d.ellipse((x, y, x + 18, y + 18), outline=ink, width=1)
+    d.line((x + 5, y + 13, x + 13, y + 5), fill=ink, width=1)
+    d.polygon([(x + 3, y + 15), (x + 7, y + 11), (x + 7, y + 15)], fill=ink)
+
+
+def _pb_ci_setting_icon(d, x=398, y=14, ink=TEXT):
+    """#36 Custom Image setting：小框+星+圆+线（自绘近似）。"""
+    d.rounded_rectangle((x, y, x + 34, y + 24), radius=2, outline=ink, width=1)
+    _pb_stars(d, x + 3, y + 5, 1, 6, ink)
+    d.ellipse((x + 21, y + 5, x + 29, y + 13), outline=ink, width=1)
+    d.line((x + 20, y + 17, x + 29, y + 17), fill=ink, width=1)
+
+
+def render_pb_detail(part=1, width=W, height=H):
+    """Detailed Information Display · Still（m61；手册 印刷 p.14–15 / PDF p.16–17 页图近似）。
+
+    part=1：Still 第 1 页（字段 1–38，38 项）；part=2：Page 2（新字段 43–50 = 8 项，回显 1,2,3,5,6,7,8）。
+    图标为自绘近似；数值是手册示例；回放照片为占位；不是像素级/不是固件像素；Movies 28 项（m62）未画。
+    """
+    if part not in (1, 2):
+        raise ValueError("part 必须是 1 或 2")
+    ex = DETAILED_STILL_EXAMPLE
+    im = Image.new("RGB", (width, height), (17, 19, 22))
+    d = ImageDraw.Draw(im)
+    # 缩略图（#1）+ 旋转角标（#2）
+    _photo_placeholder(d, (6, 6, 112, 88))
+    _pb_rot_badge(d, 9, 9)
+    # 顶带：#3 P+SHIFT，共享图标 #5 Wi-Fi / #6 protect / #7 卡槽 / #8 文件号（#4 只在 p1）
+    _text(d, (116, 4), ex["mode"], 26, TEXT)
+    _text(d, (140, 26), ex["shift"], 7, DIM)
+    if part == 1:
+        _filter_pad(d, 154, 8)                       # #4 Digital Filter（剪影）
+    _wifi(d, 194, 18)
+    _pb_lock_icon(d, 210, 10)
+    _pb_card_icon(d, 232, 11)
+    _text(d, (376, 8), ex["file"], 13, TEXT, anchor="ra")
+    if part == 1:
+        # 行2：#9 drive / #10 flash / #11 flash EC(+1.0) / #12 color moiré
+        _pb_drive_mini(d, 116, 50)
+        _pb_flash_icon(d, 144, 52)
+        d.rectangle((168, 56, 184, 70), outline=DIM, width=1)
+        _text(d, (176, 63), "±", 8, TEXT, anchor="mm")
+        _text(d, (190, 54), ex["flash_ec"], 16, TEXT)
+        d.rectangle((350, 52, 376, 74), outline=EDGE, width=1)
+        for k in range(3):
+            d.arc((352, 53 + k * 5, 374, 63 + k * 5), 190, 350, fill=TEXT, width=1)
+        # 主区行1：#13 shutter / #14 aperture / #15 SR / #18 AF.S / #20 AF frame
+        _text(d, (8, 96), ex["shutter"], 24, TEXT)
+        _text(d, (104, 96), ex["aperture"], 24, TEXT)
+        d.rounded_rectangle((168, 100, 202, 122), radius=2, outline=TEXT, width=1)
+        _text(d, (185, 111), "SR", 9, TEXT, anchor="mm")
+        _text(d, (208, 102), ex["focus"], 17, TEXT)
+        d.rectangle((268, 96, 378, 158), fill=(18, 18, 18), outline=EDGE)
+        d.rectangle((319, 123, 325, 129), fill=(72, 72, 72))
+        # 主区行2：#16 ISO 1600 / #17 EV +1.5 / #19 metering + SPOT
+        _text(d, (8, 140), "ISO", 10, DIM)
+        _text(d, (34, 132), ex["iso"], 24, TEXT)
+        d.rectangle((104, 138, 122, 156), outline=TEXT, width=1)
+        d.line((106, 154, 120, 140), fill=DIM, width=1)
+        d.line((108, 143, 114, 143), fill=TEXT, width=1)
+        d.line((111, 140, 111, 146), fill=TEXT, width=1)
+        _text(d, (126, 134), ex["ev"], 20, TEXT)
+        _pb_meter_icon(d, 204, 136)
+        _text(d, (230, 138), ex["metering"], 14, TEXT)
+        # 行3：#21 5000K / #22 WB G1A1 / #23 HDR AUTO / #24 55.0mm
+        _text(d, (8, 172), ex["wb"], 17, TEXT)
+        _text(d, (94, 172), "WB", 9, DIM)
+        _text(d, (112, 168), ex["wb_fine"], 18, TEXT)
+        _text(d, (198, 172), "HDR", 13, TEXT)
+        _text(d, (230, 176), "AUTO", 9, DIM)
+        _text(d, (378, 170), ex["focal"], 18, TEXT, anchor="ra")
+        # 行4：#25 JPEG / #26 24M / #27 stars / #29–35 七个图标
+        _text(d, (8, 212), ex["format"], 16, TEXT)
+        d.rounded_rectangle((62, 212, 102, 236), radius=2, outline=TEXT, width=1)
+        _text(d, (82, 224), ex["pixels"], 12, TEXT, anchor="mm")
+        _pb_stars(d, 112, 214, 3, 5.5)
+        for k in range(7):
+            _pb_feature_icon(d, k, 168 + k * 30, 212)
+        # 底行：#28 sRGB / #38 date + time
+        _text(d, (8, 264), ex["color_space"], 14, DIM)
+        _text(d, (64, 262), ex["date"] + "   " + ex["time"], 16, TEXT)
+        # 分隔线 + 右栏 #36 / #37（7 行 ±0）
+        d.line((6, 160, 380, 160), fill=(60, 60, 60), width=1)
+        d.line((6, 208, 380, 208), fill=(60, 60, 60), width=1)
+        d.line((380, 4, 380, 306), fill=(60, 60, 60), width=1)
+        d.line((382, 60, 476, 60), fill=(60, 60, 60), width=1)
+        _pb_ci_setting_icon(d, 398, 14)
+        for i in range(7):
+            yy = 68 + i * 34
+            _pb_param_icon(d, i, 390, yy + 2)
+            _text(d, (470, yy), "±0", 12, DIM, anchor="ra")
+    else:
+        # Page 2：#43 altitude / #44 lens direction / #45 latitude / #46 longitude（右半）
+        _pb_alt_icon(d, 214, 40)
+        _text(d, (242, 36), ex["altitude"], 18, TEXT)
+        _pb_compass_icon(d, 306, 38)
+        _text(d, (330, 36), ex["direction"], 18, TEXT)
+        _pb_globe_icon(d, 214, 62)
+        _text(d, (378, 60), ex["latitude"], 15, TEXT, anchor="ra")
+        _pb_globe_icon(d, 214, 79)
+        _text(d, (378, 77), ex["longitude"], 15, TEXT, anchor="ra")
+        # #47 UTC date/time（左两行）
+        _pb_clock_icon(d, 8, 96)
+        _text(d, (34, 96), ex["utc_date"], 17, TEXT)
+        _pb_clock_icon(d, 8, 116)
+        _text(d, (34, 116), ex["utc_time"], 17, TEXT)
+        # #49 Photographer + #48 warning
+        _pb_person_icon(d, 8, 142)
+        _text(d, (36, 142), ex["photographer"], 16, TEXT)
+        _pb_warn_icon(d, 8, 168)
+        _text(d, (36, 168), ex["warning"], 13, TEXT)
+        # #50 Copyright Holder + #48 warning
+        d.ellipse((8, 200, 26, 218), outline=TEXT, width=1)
+        _text(d, (17, 209), "C", 10, TEXT, anchor="mm")
+        _text(d, (36, 198), ex["photographer"], 16, TEXT)
+        _pb_warn_icon(d, 8, 226)
+        _text(d, (36, 226), ex["warning"], 13, TEXT)
+        d.line((8, 134, 470, 134), fill=(60, 60, 60), width=1)
+        d.line((8, 192, 470, 192), fill=(60, 60, 60), width=1)
+        d.line((8, 252, 470, 252), fill=(60, 60, 60), width=1)
+    # 底部 ▼
+    d.polygon([(240, 300), (234, 292), (246, 292)], fill=DIM)
+    note = "Still p1 (1–38)" if part == 1 else "Still Page 2 (43–50 + echoes 1,2,3,5,6,7,8)"
+    _pb_footer(d, "host drawn · manual print p.14–15 (PDF p.16–17) · Detailed Information Display — %s · example values · playback image is a placeholder" % note)
+    return im
+
+
 class RealStatusSource:
     """屏幕源：手册近似复刻的 K-3 II 四屏 + Playback 组（m60）：
     DISP/KEY8F 三态循环 status/panel/select；LIVE 进出 liveview 回原页；PLAY 进出 Playback（回原页）。
@@ -755,19 +1051,19 @@ class RealStatusSource:
     m50：Live View 页（占位画面 + 26 字段 HUD；LIVE 宿主演示键进出；不是真机 K 键）。
     m60：Playback 组（手册 印刷 p.14–15/PDF p.16–17）——PLAY 是**宿主演示键**（非真机 Playback(3)）；
       Playback 内 KEY8F 开/关 5 项 selection 浮层（宿主演示 INFO(G)；DISP↔INFO 未证实）；
-      浮层内 4WL/4WR 移高亮、4WOK 确认（0 pb_std / 1 pb_detail_stub / 2 pb_hist / 3 pb_hist_rgb / 4 pb_none）；
-      非浮层 4WL/4WR 在 Histogram 页切 Brightness↔RGB；PLAY 再按退出回进入前页；Live View 在 Playback 内忽略。
+      浮层内 4WL/4WR 移高亮、4WOK 确认（0 pb_std / 1 pb_detail / 2 pb_hist / 3 pb_hist_rgb / 4 pb_none）；
+      非浮层 4WL/4WR 在 Histogram 页切 Brightness↔RGB、在 Detailed 页翻 Still p1↔Page 2（m61）；PLAY 再按退出回进入前页；Live View 在 Playback 内忽略。
       回放画面全部是占位；数值是手册示例；直方图是示意柱；不是固件像素/不是真机截图。
     cheap=True：只靠 PIL 画图，不碰机器；不读机内状态。
     """
     kind = "image"
     cheap = True
     caption = CAPTION
-    PB_PAGES = ("pb_std", "pb_select", "pb_detail_stub", "pb_hist", "pb_hist_rgb", "pb_none")
+    PB_PAGES = ("pb_std", "pb_select", "pb_detail", "pb_hist", "pb_hist_rgb", "pb_none")
     CAPTIONS = {"status": CAPTION, "panel": CAPTION_PANEL, "select": CAPTION_SELECT,
                 "liveview": CAPTION_LIVEVIEW,
                 "pb_std": CAPTION_PB_STD, "pb_select": CAPTION_PB_SELECT,
-                "pb_detail_stub": CAPTION_PB_DETAIL_STUB, "pb_hist": CAPTION_PB_HIST,
+                "pb_detail": CAPTION_PB_DETAIL, "pb_hist": CAPTION_PB_HIST,
                 "pb_hist_rgb": CAPTION_PB_HIST, "pb_none": CAPTION_PB_NONE}
     PAGE_ORDER = ("status", "panel", "select")
     SOURCES = {"status": "manual 印刷 p.10 (PDF p.12)",
@@ -776,7 +1072,7 @@ class RealStatusSource:
                "liveview": "manual 印刷 p.11 (PDF p.13)",
                "pb_std": "manual 印刷 p.14 (PDF p.16)",
                "pb_select": "manual 印刷 p.14 (PDF p.16)",
-               "pb_detail_stub": "manual 印刷 p.14–15 (PDF p.16–17)",
+               "pb_detail": "manual 印刷 p.14–15 (PDF p.16–17)",
                "pb_hist": "manual 印刷 p.15 (PDF p.17)",
                "pb_hist_rgb": "manual 印刷 p.15 (PDF p.17)",
                "pb_none": "manual 印刷 p.14 (PDF p.16)"}
@@ -789,6 +1085,7 @@ class RealStatusSource:
         self._before_playback = "status"
         self._pb_mode = "pb_std"
         self._pb_sel = 0
+        self._pb_detail_part = 1
 
     def _render(self, page):
         if page == "status":
@@ -809,8 +1106,8 @@ class RealStatusSource:
             im = render_pb_hist("bright")
         elif page == "pb_hist_rgb":
             im = render_pb_hist("rgb")
-        elif page == "pb_detail_stub":
-            im = render_pb_detail_stub()
+        elif page == "pb_detail":
+            im = render_pb_detail(self._pb_detail_part)
         else:
             raise ValueError("未知页面 %r（可选 status/panel/select/liveview/pb_*）" % (page,))
         im.save(self.png_path)
@@ -831,10 +1128,15 @@ class RealStatusSource:
             elif page in ("pb_hist", "pb_hist_rgb"):
                 info["fields"] = len(PB_HIST_ITEMS)
                 info["hist_kind"] = "bright" if page == "pb_hist" else "rgb"
-            elif page == "pb_detail_stub":
-                info["detail_implemented"] = False
-                info["fields_total"] = 50
-                info["note"] = "m60 stub; Still 46 (m61) / Movies 28 (m62) not implemented"
+            elif page == "pb_detail":
+                # m61：Still 两页（p1 38 + Page2 8 = 46 项；50 字段并集里 Movies 28 项 m62 未画）
+                info["detail_implemented"] = True
+                info["detail_part"] = self._pb_detail_part
+                info["detail_pages"] = 2
+                info["fields_drawn"] = len(DETAILED_STILL_IDS)
+                info["fields_total"] = len(DETAILED_ITEMS)
+                info["fields_on_page"] = len(DETAILED_STILL_P1_IDS) if self._pb_detail_part == 1 else 15
+                info["movies_implemented"] = False
         return {"kind": "image", "path": str(self.png_path), "size": im.size, "info": info}
 
     def capture(self):
@@ -844,6 +1146,7 @@ class RealStatusSource:
         self._before_playback = page
         self._pb_mode = "pb_std"
         self._pb_sel = 0
+        self._pb_detail_part = 1
         self.page = "pb_std"
         self.caption = self.CAPTIONS[self.page]
         return True
@@ -866,6 +1169,8 @@ class RealStatusSource:
                 return True
             if name == "4WOK":
                 self._pb_mode = PB_MODE_PAGES[self._pb_sel]
+                if self._pb_mode == "pb_detail":
+                    self._pb_detail_part = 1          # 每次确认进入 Detailed 从 Still p1 起（m61）
                 self.page = self._pb_mode
                 self.caption = self.CAPTIONS[self.page]
                 return True
@@ -875,6 +1180,13 @@ class RealStatusSource:
                 self.page = "pb_hist_rgb" if self.page == "pb_hist" else "pb_hist"
                 self._pb_mode = self.page
                 self.caption = self.CAPTIONS[self.page]
+                return True
+            if self.page == "pb_detail":
+                # m61：Detailed Still 翻页（4WR → Page 2；4WL → 第 1 页；边界 no-op False）
+                want = 2 if name == "4WR" else 1
+                if want == self._pb_detail_part:
+                    return False
+                self._pb_detail_part = want
                 return True
             return False
         return False
@@ -926,7 +1238,8 @@ def _demo(outdir):
     render_pb_select(0).save(out / "k3ii_realscreen_pb_select.png")
     render_pb_hist("bright").save(out / "k3ii_realscreen_pb_hist.png")
     render_pb_hist("rgb").save(out / "k3ii_realscreen_pb_hist_rgb.png")
-    render_pb_detail_stub().save(out / "k3ii_realscreen_pb_detail_stub.png")
+    render_pb_detail(1).save(out / "k3ii_realscreen_pb_detail_p1.png")
+    render_pb_detail(2).save(out / "k3ii_realscreen_pb_detail_p2.png")
     render_pb_none().save(out / "k3ii_realscreen_pb_none.png")
     return out
 

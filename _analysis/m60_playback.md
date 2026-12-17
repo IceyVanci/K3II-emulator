@@ -81,3 +81,7 @@
 - **m61**：Detailed Information Display（Still 第 1 页 1–38 + Page 2 43–50 → 46 项；`render_pb_detail(part=1|2)`；4WL/4WR 翻页；stub 替换为真页；`DETAILED_ITEMS` 50 原文 golden + 并集/互斥测试）。
 - **m62**：Movies 28 项（含 39–42）→ 并集 50；KEY91 切 Still/Movies 示例（宿主）或按媒体自动；文档/收口。
 - 可选：真实 CUA 点击 PLAY/4WL/4WR/4WOK 实点复核（m51 探针是 7 键旧布局，需新探针）；全量 525 gate；clean-clone；文档收口。
+
+## 8. 追记（m61，19:2x）
+
+- `pb_detail_stub` 已由 m61 真页替换：`render_pb_detail(part=1|2)`（Still p1 1–38 + Page2 43–50 = 46 项；`DETAILED_ITEMS` 50 原文 golden/并集；`fields_drawn=46, fields_total=50`；Movies 28 项仍 m62）；`CAPTION_PB_DETAIL_STUB`/stub 函数/旧 `pb-detail-stub.png` 删除；`PB_MODE_PAGES[1]` → `pb_detail`。本文件 §0/§2.3/§6 关于「m60 stub」的表述是 m60 时点事实；m61 后 525→528、全量 525 结果仍为 m60 历史记录。见 `m61_detailed_still.md`。

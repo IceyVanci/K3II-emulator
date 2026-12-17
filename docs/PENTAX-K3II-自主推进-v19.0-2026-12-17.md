@@ -31,3 +31,15 @@
 - 报告 `_analysis/m60_playback.md`；文档：README 顶部/§0.5.2（+Playback 行/预览图/键条 11 键/525）、入口 2026-12-17（§1/§4/§5/§6/§8）、计划行更新。
 - 门禁：19:13:1x `--fast` **32.2 s 四绿**（verify_all 20.5 / verify_lv 10.9 / consistency 0.7）；consistency 一致（525；源 def 511）；doc audit 162/162/0；**全量 525：19:14:12→19:20:40，524 passed, 1 skipped in 367.32 s；check_all 399.7 s**（`m60_final_gate.md`）。提交 `f310b93`（19:14）。
 - 下一步：**m61 Detailed Still**（p1 1–38 + Page2 43–50 = 46 项；4WL/4WR 翻页；stub 换真页；DETAILED_ITEMS 50 原文/并集测试）→ m62 Movies 28（并集 50）。
+
+## 4. 19:22–19:3x · m61（v19.0 第 3 片）：Detailed Information Display · Still 两页（46 项；50 字段并集 golden）
+
+- 常量：`DETAILED_ITEMS`（50 原文）、`DETAILED_STILL_P1_IDS`（1..38）、`DETAILED_PAGE2_IDS`（43..50）、`DETAILED_STILL_IDS`（46）、`DETAILED_MOVIE_IDS`（28，m62）、`DETAILED_STILL_EXAMPLE`、`CAPTION_PB_DETAIL`；`PB_MODE_PAGES`/`PB_PAGES`/`CAPTIONS`/`SOURCES` 的 `pb_detail_stub` → `pb_detail`；删除 `render_pb_detail_stub`/`CAPTION_PB_DETAIL_STUB`/旧 stub 图。
+- 渲染 `render_pb_detail(part=1|2)`：p1 1–38（缩略图+角标、P/SHIFT、滤镜/WiFi/锁/卡槽/100-0001、驱动/闪光/+1.0/色散、1/2000 F2.8 SR AF.S AF框、ISO 1600 +1.5 SPOT、5000K WB G1A1 HDR AUTO 55.0mm、JPEG 24M ★★★+7 图标、sRGB 日期时间、右栏 #36+7×±0）；p2 43–50（0m/123°/N…/W…/UTC 两行/Photographer+warnings/Copyright+warning + 回显）；自绘图标 helpers 15 个；非法 part 抛 ValueError。
+- 状态：`_pb_detail_part`；确认 pb_detail 重置 1；4WR 下一页/4WL 上一页（边界 no-op False）；取消保留 part；退出再进重置；info：detail_implemented True、fields_drawn 46、fields_total 50、fields_on_page 38/15、detail_pages 2、movies_implemented False。
+- 预览目视：p1 密集但无重叠（左/中/右栏清晰；底部日期完整）；p2 0m/123°/经纬度/UTC/两串+警告可读；合图 7 屏 3 列（1472×1086）。
+- 测试：更新 4 条 m60 测试（pb_detail/翻页/渲染/info）；新增 3 条（golden+并集 50、渲染+像素、翻页/重置/info）；realscreen 23 条；聚焦 38 passed（23+10+5；2.66 s）；collect 525→**528**。
+- 图：新增 `pb-detail-p1.png` `c671b4042398`、`pb-detail-p2.png` `8aeb86f6971b`；合图 `404815991fd1`；`pb-detail-stub.png` 删除；其它图不变。
+- 报告 `_analysis/m61_detailed_still.md`；README（顶部/§0.5.2 表两行/预览说明/528）、入口（§1/§4/§5/§6/§8）、计划行更新。
+- 门禁：19:31:5x `--fast` **31.8 s 四绿**（verify_all 20.2 / verify_lv 10.9 / consistency 0.7）；consistency 一致（528；源 def 514；首次入口 `**测试 528 项**` 被正则抓到 m61 行 `**46 项**` → 改回 `测试 **528 项**` 后一致）；doc audit 162/162/0；全量 528 见 `m61_final_gate.md`。
+- 下一步：**m62 Movies 28 项**（含 39–42；KEY91 切 Still/Movies 宿主示例；并集 50 闭环）→ 收口。

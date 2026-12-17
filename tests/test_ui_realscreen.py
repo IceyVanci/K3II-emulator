@@ -342,7 +342,7 @@ def test_play_enters_playback_and_returns_to_origin(tmp_path):
 def test_playback_selection_overlay_navigation_and_confirm(tmp_path):
     """KEY8F 开 5 项浮层；4WL/4WR 移高亮（循环）；4WOK 确认到对应页；DISP 取消回上次确认模式。"""
     from k3ii.ui.realscreen import (RealStatusSource, PB_MODE_PAGES, CAPTION_PB_SELECT,
-                                    CAPTION_PB_HIST, CAPTION_PB_DETAIL_STUB, CAPTION_PB_NONE)
+                                    CAPTION_PB_HIST, CAPTION_PB_DETAIL, CAPTION_PB_NONE)
     src = RealStatusSource(tmp_path / "x.png")
     assert src.handle_key("PLAY") is True and src.page == "pb_std"
     assert src.handle_key("KEY8F") is True and src.page == "pb_select" and src.caption == CAPTION_PB_SELECT
@@ -358,22 +358,22 @@ def test_playback_selection_overlay_navigation_and_confirm(tmp_path):
     # 从 pb_hist 开浮层→右移到 3（RGB）→ 4WOK → pb_hist_rgb
     assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 2
     assert src.handle_key("4WR") is True and src.handle_key("4WOK") is True and src.page == "pb_hist_rgb"
-    # 从 pb_hist_rgb 开浮层→右移到 0（循环）→确认→pb_std；再从 pb_std 选 1→pb_detail_stub
+    # 从 pb_hist_rgb 开浮层→右移到 0（循环）→确认→pb_std；再从 pb_std 选 1→pb_detail（m61 真页）
     assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 3
     for _ in range(2):
         assert src.handle_key("4WR") is True
     assert src.capture()["info"]["selected"] == 0
     assert src.handle_key("4WOK") is True and src.page == "pb_std"
     assert src.handle_key("KEY8F") is True and src.handle_key("4WR") is True and src.handle_key("4WOK") is True
-    assert src.page == "pb_detail_stub" and src.caption == CAPTION_PB_DETAIL_STUB
-    # DISP 取消：从 pb_detail_stub 开浮层→右移→KEY8F → 回 pb_detail_stub（不改模式）
+    assert src.page == "pb_detail" and src.caption == CAPTION_PB_DETAIL
+    # DISP 取消：从 pb_detail 开浮层→右移→KEY8F → 回 pb_detail（不改模式）
     assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 1
     assert src.handle_key("4WR") is True and src.capture()["info"]["selected"] == 2
-    assert src.handle_key("KEY8F") is True and src.page == "pb_detail_stub"
+    assert src.handle_key("KEY8F") is True and src.page == "pb_detail"
     # 4WOK 在非浮层 no-op；PLAY 退出回原页
-    assert src.handle_key("4WOK") is False and src.page == "pb_detail_stub"
+    assert src.handle_key("4WOK") is False and src.page == "pb_detail"
     assert src.handle_key("PLAY") is True and src.page == "status"
-    assert PB_MODE_PAGES == ("pb_std", "pb_detail_stub", "pb_hist", "pb_hist_rgb", "pb_none")
+    assert PB_MODE_PAGES == ("pb_std", "pb_detail", "pb_hist", "pb_hist_rgb", "pb_none")
 
 
 def test_playback_hist_brightness_rgb_toggle(tmp_path):
@@ -390,36 +390,41 @@ def test_playback_hist_brightness_rgb_toggle(tmp_path):
     assert src.handle_key("4WL") is True and src.page == "pb_hist"
     assert src.handle_key("4WL") is True and src.page == "pb_hist_rgb", "4WL/4WR 都切换（▲▼ 两键同义）"
     assert src.handle_key("4WOK") is False
-    # 非 Histogram 页的 4WL/4WR 不动作（stub 的翻页留 m61）
+    # 从 pb_hist_rgb 开浮层选 1 → Detailed（m61 真页）；非浮层 4WL/4WR = Still p1↔Page 2 翻页
     assert src.page == "pb_hist_rgb"
     assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 3
     assert src.handle_key("4WL") is True and src.handle_key("4WOK") is True   # 3→2 → pb_hist
     assert src.page == "pb_hist"
     assert src.handle_key("KEY8F") is True and src.handle_key("4WL") is True and src.handle_key("4WOK") is True  # 2→1
-    assert src.page == "pb_detail_stub"
-    assert src.handle_key("4WL") is False and src.handle_key("4WR") is False
+    assert src.page == "pb_detail"
+    assert src.capture()["info"]["detail_part"] == 1
+    assert src.handle_key("4WR") is True and src.capture()["info"]["detail_part"] == 2, "4WR → Page 2"
+    assert src.handle_key("4WR") is False, "Page 2 再右移：边界 no-op"
+    assert src.handle_key("4WL") is True and src.capture()["info"]["detail_part"] == 1, "4WL → 第 1 页"
+    assert src.handle_key("4WL") is False, "第 1 页再左移：边界 no-op"
+    assert src.handle_key("4WOK") is False
 
 
 def test_playback_renders_are_480x320_and_distinct():
-    """所有 Playback 渲染 480×320 RGB 确定性；selection 高亮不同 / Brightness≠RGB / Standard≠None / stub。"""
+    """所有 Playback 渲染 480×320 RGB 确定性；selection 高亮不同 / Brightness≠RGB / Standard≠None / detail p1≠p2。"""
     from k3ii.ui.realscreen import (render_pb_standard, render_pb_none, render_pb_select, render_pb_hist,
-                                    render_pb_detail_stub, PB_DISPLAY_MODES)
+                                    render_pb_detail, PB_DISPLAY_MODES)
     def raw(im):
         import io
         b = io.BytesIO(); im.save(b, "PNG"); return b.getvalue()
-    imgs = {"std": render_pb_standard(), "none": render_pb_none(), "sel0": render_pb_select(0),
-            "sel2": render_pb_select(2), "bright": render_pb_hist("bright"), "rgb": render_pb_hist("rgb"),
-            "stub": render_pb_detail_stub()}
+    factories = {"std": render_pb_standard, "none": render_pb_none, "sel0": lambda: render_pb_select(0),
+                 "sel2": lambda: render_pb_select(2), "bright": lambda: render_pb_hist("bright"),
+                 "rgb": lambda: render_pb_hist("rgb"), "detail1": lambda: render_pb_detail(1),
+                 "detail2": lambda: render_pb_detail(2)}
+    imgs = {name: fn() for name, fn in factories.items()}
     for name, im in imgs.items():
         assert im.size == (480, 320) and im.mode == "RGB", name
-        assert raw(im) == raw({"std": render_pb_standard, "none": render_pb_none,
-                               "sel0": lambda: render_pb_select(0), "sel2": lambda: render_pb_select(2),
-                               "bright": lambda: render_pb_hist("bright"), "rgb": lambda: render_pb_hist("rgb"),
-                               "stub": render_pb_detail_stub}[name]()), name
+        assert raw(im) == raw(factories[name]()), "确定性：" + name
     assert raw(imgs["sel0"]) != raw(imgs["sel2"])
     assert raw(imgs["bright"]) != raw(imgs["rgb"])
     assert raw(imgs["std"]) != raw(imgs["none"])
-    assert raw(imgs["std"]) != raw(imgs["stub"])
+    assert raw(imgs["std"]) != raw(imgs["detail1"])
+    assert raw(imgs["detail1"]) != raw(imgs["detail2"])
     # selection 不越界（selected 取模）：5 → 0；99 → 4（No Information）
     assert raw(render_pb_select(len(PB_DISPLAY_MODES))) == raw(imgs["sel0"])
     assert raw(render_pb_select(99)) == raw(render_pb_select(4))
@@ -442,13 +447,20 @@ def test_playback_captions_sources_and_info(tmp_path):
     assert i["options"] == list(PB_DISPLAY_MODES) and i["select_implemented"] is True and i["selected"] == 0
     assert "selection" in src.caption and "印刷 p.14" in src.caption and "PDF p.16" in src.caption
     assert "宿主绘制" in src.caption and "非固件像素" in src.caption
-    # stub
-    assert src.handle_key("4WR") is True and src.handle_key("4WOK") is True and src.page == "pb_detail_stub"
+    # detailed（Still p1，m61 真页）
+    assert src.handle_key("4WR") is True and src.handle_key("4WOK") is True and src.page == "pb_detail"
     i = info()
-    assert i["detail_implemented"] is False and i["fields_total"] == 50 and i["playback_image_placeholder"] is True
-    assert "印刷 p.14–15" in src.caption and "PDF p.16–17" in src.caption and "stub" in src.caption
-    # hist bright（从 stub 开浮层高亮=1，右移到 2 → Histogram）
-    assert src.handle_key("KEY8F") is True and src.handle_key("4WR") is True and src.handle_key("4WOK") is True
+    assert i["detail_implemented"] is True and i["fields_total"] == 50 and i["fields_drawn"] == 46
+    assert i["detail_part"] == 1 and i["fields_on_page"] == 38 and i["detail_pages"] == 2
+    assert i["movies_implemented"] is False and i["playback_image_placeholder"] is True
+    assert "Detailed" in src.caption and "印刷 p.14–15" in src.caption and "PDF p.16–17" in src.caption
+    assert "宿主绘制" in src.caption and "占位" in src.caption and "非固件像素" in src.caption
+    # 4WR → Page 2（8 个新字段 + 回显）；4WL 回 p1
+    assert src.handle_key("4WR") is True and info()["detail_part"] == 2 and info()["fields_on_page"] == 15
+    assert src.handle_key("4WL") is True and info()["detail_part"] == 1
+    # hist bright（从 detailed 开浮层高亮=1，右移到 2 → Histogram）
+    assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 1
+    assert src.handle_key("4WR") is True and src.handle_key("4WOK") is True
     assert src.page == "pb_hist"
     i = info()
     assert i["fields"] == len(PB_HIST_ITEMS) == 14 and i["hist_kind"] == "bright"
@@ -465,3 +477,118 @@ def test_playback_captions_sources_and_info(tmp_path):
     assert i["playback_image_placeholder"] is True
     assert "No Information Display" in src.caption and "印刷 p.14" in src.caption and "PDF p.16" in src.caption
     assert "占位" in src.caption and "非固件像素" in src.caption
+
+
+# ---- m61：Detailed Information Display · Still 46 项（p1 1–38 + Page 2 43–50）--------------------
+
+DETAILED_GOLDEN = (
+    "Captured image", "Rotation information",
+    "Exposure Mode", "Digital Filter",
+    "Transferred via wireless LAN", "Protect setting",
+    "Card slot number in use", "Folder number-File number",
+    "Drive Mode", "Flash Mode",
+    "Flash Exposure Compensation", "Color Moiré Correction",
+    "Shutter speed", "Aperture value",
+    "Shake Reduction/Horizon Correction/Movie SR", "Sensitivity",
+    "EV Compensation", "Focus Method",
+    "AE Metering", "Focusing area (AF point)",
+    "White Balance", "White Balance fine-tuning",
+    "HDR Capture/Pixel Shift Resolution/AA Filter Simulator", "Lens focal length",
+    "File Format", "JPEG Recorded Pixels/Movie Recorded Pixels",
+    "JPEG Quality", "Color Space",
+    "Highlight Correction", "Shadow Correction",
+    "Distortion Correction", "Peripheral Illumination Correction",
+    "Lateral Chromatic Aberration Adjustment", "Diffraction Correction",
+    "Color Fringe Correction", "Custom Image setting",
+    "Custom Image parameters", "Shooting date and time",
+    "Length of time of the recorded movie", "Recording Sound Level",
+    "Sound", "Framerate",
+    "Altitude", "Lens direction",
+    "Latitude", "Longitude",
+    "Universal Coordinated Time", "Tampered image warning",
+    "Photographer", "Copyright Holder",
+)
+
+
+def test_detailed_items_and_id_sets_cover_union_50():
+    """m61：Detailed 50 字段原文 golden；Still p1 1–38 + Page2 43–50 = 46；Movies 28；三组互斥并集=1..50。"""
+    from k3ii.ui.realscreen import (DETAILED_ITEMS, DETAILED_STILL_P1_IDS, DETAILED_PAGE2_IDS,
+                                    DETAILED_STILL_IDS, DETAILED_MOVIE_IDS)
+    assert DETAILED_ITEMS == DETAILED_GOLDEN
+    assert len(DETAILED_ITEMS) == 50 and len(set(DETAILED_ITEMS)) == 50
+    assert DETAILED_STILL_P1_IDS == tuple(range(1, 39)) and len(DETAILED_STILL_P1_IDS) == 38
+    assert DETAILED_PAGE2_IDS == (43, 44, 45, 46, 47, 48, 49, 50)
+    assert DETAILED_STILL_IDS == DETAILED_STILL_P1_IDS + DETAILED_PAGE2_IDS and len(DETAILED_STILL_IDS) == 46
+    assert DETAILED_MOVIE_IDS == (1, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15, 16, 17, 19, 21, 22,
+                                  24, 25, 26, 29, 35, 36, 37, 38, 39, 40, 41, 42)
+    s1, s2, mv = set(DETAILED_STILL_P1_IDS), set(DETAILED_PAGE2_IDS), set(DETAILED_MOVIE_IDS)
+    assert len(s1) == 38 and len(s2) == 8 and len(mv) == 28
+    assert s1.isdisjoint(s2) and s2.isdisjoint(mv), "Still p1 与 Page2 互斥；Page2 的 43–50 不在 Movies"
+    assert s1 & mv == mv - {39, 40, 41, 42}, "Movies 与 Still p1 共享 24 项，另多 39–42"
+    assert mv - s1 == {39, 40, 41, 42}, "39–42 只在 Movies"
+    assert s1 | s2 | mv == set(range(1, 51)), "50 字段并集 = 1..50（不是一屏 50 项）"
+    for i in (2, 10, 11, 12, 18, 20, 23, 27, 28, 30, 31, 32, 33, 34):
+        assert i in s1 and i not in mv, i
+    assert DETAILED_GOLDEN[38] == "Length of time of the recorded movie"
+    assert DETAILED_GOLDEN[49] == "Copyright Holder"
+
+
+def test_detailed_render_pages_size_and_pixels():
+    """m61：render_pb_detail(1/2) 480×320 RGB 且不同；关键区块确有非背景像素；非法 part 报错。"""
+    import pytest
+    from k3ii.ui.realscreen import render_pb_detail, BG
+    p1, p2 = render_pb_detail(1), render_pb_detail(2)
+    for im in (p1, p2):
+        assert im.size == (480, 320) and im.mode == "RGB"
+    assert p1.tobytes() != p2.tobytes()
+    with pytest.raises(ValueError):
+        render_pb_detail(0)
+    with pytest.raises(ValueError):
+        render_pb_detail(3)
+    fill1, fill2 = (17, 19, 22), (20, 20, 20)
+    def nonbg(im, box):
+        return sum(c for c, col in im.crop(box).getcolors(1 << 20)
+                   if col not in (tuple(BG), fill1, fill2))
+    assert nonbg(p1, (6, 6, 112, 88)) >= 800            # #1 缩略图占位+#2 角标
+    assert nonbg(p1, (268, 96, 378, 158)) >= 200        # #20 AF 暗框+内点
+    assert nonbg(p1, (384, 62, 476, 306)) >= 500        # 右栏 #37 7 行图标+±0
+    assert nonbg(p1, (168, 212, 378, 236)) >= 400       # #29–35 七图标
+    assert nonbg(p1, (8, 262, 320, 292)) >= 500         # #28/#38 底行
+    assert nonbg(p2, (214, 36, 470, 96)) >= 250         # #43–46 高度/方向/经纬度
+    assert nonbg(p2, (8, 138, 320, 182)) >= 400         # #49 + #48 串
+    assert nonbg(p2, (8, 196, 320, 244)) >= 400         # #50 + #48 第二次警告
+
+
+def test_detailed_state_paging_reset_and_info(tmp_path):
+    """m61：Detailed 真页进出/翻页/重置：每次确认进入从 p1 起；4WR p2 / 4WL p1 边界 no-op；取消保留 part。"""
+    from k3ii.ui.realscreen import RealStatusSource, CAPTION_PB_DETAIL
+    src = RealStatusSource(tmp_path / "x.png")
+    def info():
+        return src.capture()["info"]
+    assert src.handle_key("PLAY") is True
+    assert src.handle_key("KEY8F") is True and src.handle_key("4WR") is True and src.handle_key("4WOK") is True
+    assert src.page == "pb_detail" and src.caption == CAPTION_PB_DETAIL
+    i = info()
+    assert i["detail_implemented"] is True and i["detail_pages"] == 2 and i["detail_part"] == 1
+    assert i["fields_on_page"] == 38 and i["fields_drawn"] == 46 and i["fields_total"] == 50
+    assert i["movies_implemented"] is False and i["playback_image_placeholder"] is True
+    assert src.handle_key("4WR") is True and info()["detail_part"] == 2 and info()["fields_on_page"] == 15
+    # 退出再进：part 重置 1
+    assert src.handle_key("PLAY") is True and src.page == "status"
+    assert src.handle_key("PLAY") is True and src.page == "pb_std"
+    assert src.handle_key("KEY8F") is True and src.handle_key("4WR") is True and src.handle_key("4WOK") is True
+    assert info()["detail_part"] == 1
+    # 到 p2 → 浮层选 Histogram → 再回 Detailed（确认 1）：从 p1 起
+    assert src.handle_key("4WR") is True and info()["detail_part"] == 2
+    assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 1
+    assert src.handle_key("4WR") is True and src.capture()["info"]["selected"] == 2
+    assert src.handle_key("4WOK") is True and src.page == "pb_hist"
+    assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 2
+    assert src.handle_key("4WL") is True and src.handle_key("4WOK") is True and src.page == "pb_detail"
+    assert info()["detail_part"] == 1
+    # 取消浮层不改 part：p2 → 开浮层 → 左移 → KEY8F 取消 → 仍 pb_detail part2
+    assert src.handle_key("4WR") is True and info()["detail_part"] == 2
+    assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 1
+    assert src.handle_key("4WL") is True and src.capture()["info"]["selected"] == 0
+    assert src.handle_key("KEY8F") is True and src.page == "pb_detail" and info()["detail_part"] == 2
+    assert src.caption == CAPTION_PB_DETAIL
