@@ -20,7 +20,8 @@
 - `tests/test_ui_realscreen.py` → **28 passed**（1.5–1.7 s）；`pytest --collect-only` → **533**（源 def 519）。
 - **无字体 fallback**：`WINDIR` 指向无字体目录 → **25 passed, 3 skipped**（wrap 100px / A 版式 / m70 26 ink 三项均未验证；m73 起在 A test 与 status ink 测试补 `pytest.skip`，m70 27 条时点值为 26 passed,1 skipped）。
 - **S-1 复核后加固**：加 `PANEL_A_RECTS_GOLDEN`（独立第二份 24 rect golden）、`_text` 捕获值文字 golden（ISO AUTO Setting/100-3200/HDR/ISONR/AF.S/JPEG/SR/date 等；拒 200-6400/AF.C/RAW）、整图 PNG sha `e0759a4e8bcd` golden。**未做**：31 处文字 bbox 适框断言、逐字段归属 golden → 本 test 仍是「24 项区域 ink+几何+值文字」而非语义证明；见 `review_v20_m73.md` S-1。
-- **最终终检（05:00–05:04）**：pytest **533 passed, 1 warning in 341.43 s**（342.0 s）；verify_all 19.3 / verify_lv 10.3 / consistency 0.6 → **四项 372.2 s**；**AV 148 行**；exit 0；`verify_evening` 16 OK；selfcheck 4 源 OK；demo exit 0；doc audit 162/162/0；consistency 533=533。日志 `_analysis/m73_gate_full_533.txt`。
+- **A7 首检（05:00–05:04，48069b4）**：pytest **533 passed, 1 warning in 341.43 s**（342.0 s）；verify_all 19.3 / verify_lv 10.3 / consistency 0.6 → **四项 372.2 s**；AV 148；exit 0；`verify_evening` 16 OK；selfcheck 4 源 OK；demo exit 0。日志 `_analysis/m73_gate_full_533.txt`。
+- **复核整改后终检（05:35–05:39，95d59f0）**：pytest **533 passed, 1 warning in 360.29 s**（360.9 s）；verify_all 19.2 / verify_lv 10.8 / consistency 0.6 → **四项 391.4 s**；AV 148；exit 0。**e66 3/3**（533 passed×3；mean 345.18；AV 148/run；source_dirty_runs []）。日志 `_analysis/m73_gate_full_533_final2.txt`、`_analysis/soak/e66/soak_result.json`。
 
 ## 3. 读图不确定 / 边界（照设计 §5，不藏）
 

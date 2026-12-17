@@ -2,7 +2,7 @@
 
 > 本目录 = 本项目今后唯一的工作区。
 >
-> **最新（2026-12-18 05:08 更新）**：**v20.0 审计整改 + A7** —— **533 passed, 0 skipped**（终检 341.43 s / 四项 372.2 s / AV 148）；M1 修、审计文档更正、e64 soak 3/3、实点 49/49、m70 26 项 ink 守卫、m71–m73（TkApp 接线 / verify_evening 范围 / Control Panel A 模式）；先读 [当前入口-2026-12-18](docs/PENTAX-K3II-当前入口-2026-12-18.md) 与 **[收口 v20.0](docs/PENTAX-K3II-收口-v20.0-2026-12-18.md)**。
+> **最新（2026-12-18 06:00 更新）**：**v20.0 审计整改 + A7** —— **533 passed, 0 skipped**（复核整改后终检 360.29 s / 四项 391.4 s / AV 148；e66 3/3）；M1 修、审计文档更正、e64/e65/e66 soak 3/3、实点 49/49、m70 26 项 ink 守卫、m71–m73（TkApp 接线 / verify_evening 范围 / Control Panel A 模式）；先读 [当前入口-2026-12-18](docs/PENTAX-K3II-当前入口-2026-12-18.md) 与 **[收口 v20.0](docs/PENTAX-K3II-收口-v20.0-2026-12-18.md)**。
 >
 > **上一轮（v19.0，2026-12-17 20:03）**：先读 [当前入口-2026-12-17](docs/PENTAX-K3II-当前入口-2026-12-17.md) 与 **[收口 v19.0](docs/PENTAX-K3II-收口-v19.0-2026-12-17.md)**（晚场：m59 Status 26/26 → m60 Playback 组 → m61 Detailed Still 46 → m62 Movies 28/并集 50；**530 tests**；全量 529 passed,1 skipped/371.90 s；verify 16 OK；clean-clone 通过；soak e62 用户收尾时中断待续）；早场 [收口 v18.0](docs/PENTAX-K3II-收口-v18.0-2026-12-17.md)；上一版 [当前入口-2026-12-16](docs/PENTAX-K3II-当前入口-2026-12-16.md) / [收口 v17.1](docs/PENTAX-K3II-收口-v17.1-2026-12-16.md)
 > （**12-16 凌晨场**：E56 = E55-5/E55-6 落地；E57 可选加固；m43 回读；测试 490→500；e57/e58/e59 soak 各 3/3；**02:33–05:26 中断 2h53m** 入账）。

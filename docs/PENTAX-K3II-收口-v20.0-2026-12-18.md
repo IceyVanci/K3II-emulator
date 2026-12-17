@@ -1,6 +1,6 @@
 # PENTAX K-3 II 固件模拟器 · 收口 v20.0（2026-12-18 · 审计整改 + 验证加固）
 
-> 执行窗口：T0 **2026-12-18 03:14:10** 本机（goal；目标持续到 **07:30**）→ 主整改 + 终检 **04:30 完成**；继续 A7 → **05:04 最终终检 533 passed**（见 §7）。
+> 执行窗口：T0 **2026-12-18 03:14:10** 本机（goal；目标持续到 **07:30**）→ 主整改 + 终检 **04:30 完成**；继续 A7 → 05:04 首检 533 passed → **05:39 复核后终检 533 passed（360.29 s / 391.4 s）**；e66 3/3（见 §7.1）。
 > 计划：[自主长程计划 v20.0](PENTAX-K3II-自主长程计划-v20.0-2026-12-18.md)；记录：[自主推进-v20.0](PENTAX-K3II-自主推进-v20.0-2026-12-18.md)；入口：[当前入口-2026-12-18](PENTAX-K3II-当前入口-2026-12-18.md)。
 > 审计链：[审计文档-2026-12-17](PENTAX-K3II-审计文档-2026-12-17.md)（c6e5e58 自报快照）→ [独立审计报告-2026-12-18](PENTAX-K3II-独立审计报告-2026-12-18.md) → [对照复核-2026-12-18](PENTAX-K3II-独立审计报告-对照复核-2026-12-18.md) → [diff-reviewer](_analysis/review_v20_diff.md) / [复查](_analysis/review_v20_fixes.md)。全部数字本机实测并标时点。
 
@@ -95,3 +95,5 @@ v20.0 = 对 [独立审计报告-2026-12-18](PENTAX-K3II-独立审计报告-2026-
 - **e65**（05:10:28–05:27:39，HEAD 48069b4）：**3/3 ok，每 run 533 passed**；durations 345.99/343.86/341.60 s（mean 343.82）；**AV 148/run**；`source_dirty_runs []`、heads [48069b4]；`_analysis/soak/e65/soak_result.json`、`m73_soak_e65.md`。
 - **diff-reviewer m73 复核**（`review_v20_m73.md`，05:10–05:22）：M-1 字体 fallback 回归 → 修：A test + status ink test 均 fallback `pytest.skip` → 无字体 **25 passed,3 skipped**（正常 28 passed）；S-1 加 `PANEL_A_RECTS_GOLDEN` 独立 golden + `_text` 值文字 golden + 整图 sha golden（**仍未做 31 文字 bbox 适框/逐字段归属证明，m73 报告/README 明写粗证**）；S-2 「6 mode」→「A mode」；S-3 R2→49/49、16/16（R1 已在 e64 后更新，复核所指“下轮续 e63”为旧读）；N-1 floors 比例→31.8–38.5%；N-2 README 标题 m45→m73；N-3 #28 推断披露进 README/R4。
 - 复核后：normal `tests/test_ui_realscreen.py` **28 passed**；无字体 25 passed,3 skipped；`pytest --collect-only` 533。e65 之后仅测试/文档文字变更，生产渲染逻辑未改。
+- **复核整改后终检（05:35–05:39，95d59f0）**：`pytest 全量 360.9s` / **533 passed, 1 warning in 360.29 s** / AV 148 / verify_all 19.2 / verify_lv 10.8 / consistency 0.6 → **四项 391.4 s**；exit 0。日志 `_analysis/m73_gate_full_533_final2.txt`。（m73 首检 05:04：341.43 s / 372.2 s，也 533 passed。）
+- **e66（05:39:31–05:58:47，HEAD 95d59f0）**：3/3，每次 **533 passed**；durations 341.87/343.44/350.22 s（mean 345.18）；AV 148/run；source_dirty_runs []；run3 因 goal-round 边界中止后 `--resume --runs 1` 补跑（ledger resumed=true）。`_analysis/soak/e66/soak_result.json`、`m73_soak_e66.md`。

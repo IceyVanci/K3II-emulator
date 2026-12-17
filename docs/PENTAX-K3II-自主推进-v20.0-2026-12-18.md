@@ -26,6 +26,8 @@
 | 05:04–05:05 | m73 后 `verify_evening` 16 OK / 0 FAIL；selfcheck 4 源 OK；demo exit 0；doc audit 162/162/0；consistency 533=533 | 记录 |
 | 05:10–05:27 | **e65 soak**（HEAD 48069b4，533 tests）：3/3 ok，每 run **533 passed**；durations 345.99/343.86/341.60 s（mean 343.82）；AV 148/run；source_dirty_runs [] | `_analysis/soak/e65/soak_result.json`、`m73_soak_e65.md` |
 | 05:28–05:37 | **m73 复核整改**（review_v20_m73）：fallback skip（A test + status ink → 无字体 25 passed,3 skipped）；独立 rect/value/hash golden；6 mode→A mode；R2 49/49；floors 31.8–38.5%；README 标题 m45→m73；#28 披露 | `_analysis/review_v20_m73.md` |
+| 05:35–05:39 | **复核整改后终检**（95d59f0）：pytest 360.9 s / **533 passed, 1 warning in 360.29 s** / 四项 **391.4 s** / AV 148 / exit 0（首检 341.43 / 372.2） | `_analysis/m73_gate_full_533_final2.txt` |
+| 05:39–05:58 | **e66 soak**（HEAD 95d59f0，533）：run1/2 341.25/342.83 s；run3 被 round 边界中止 → `--resume --runs 1` 补跑 349.46 s；**3/3，533 passed×3，mean 345.18，AV 148/run，source_dirty_runs []** | `_analysis/soak/e66/soak_result.json`、`m73_soak_e66.md` |
 
 ## 已做（按计划 A1–A6 + A7 / 复核整改）
 
@@ -43,3 +45,4 @@
 - **A7 / m71（04:36–04:38）**：在现有 `test_run_ui_wires_real_key_order_for_realscreen` 末尾加 TkApp dispatch 接线断言：LIVE/4WL/4WR/4WOK→`tap_matrix`；S1/KEY91→tap(mode3/2)；AF/S2/KEY8F/KEY90/PLAY→只 handle_key；`_on_matrix_tap` 需 press_ok 且 release_ok 才调 handle_key。27 passed（1.66 s）；仍 532。见 `_analysis/m71_ui_dispatch_test.md`。
 - **A7 / m73（04:54–05:04）**：Control Panel 从 4×7 字段索引格 → **A 模式 24/28 字段近似版式**（1–22,27,28；23–26 属 C 模式未画）；5 列×3 行 + header/选中值行/底行；#5 ISO AUTO Setting 高亮；24 项 ink 守卫；new test + caption；新图 panel `e0759a4e8bcd` / four `37fd5ab41f03`。最终终检 **533 passed, 0 skipped, 1 warning in 341.43 s**；四项 **372.2 s**；AV 148；verify 16 OK；selfcheck/demo OK。见 `_analysis/m73_control_panel_a.md`、`m71_control_panel_design.md`。
 - **m73 复核整改（05:28–05:37）**：diff-reviewer `review_v20_m73.md` M-1 → fallback skip（A test + status ink）→ 无字体 **25 passed,3 skipped**（正常 28 passed）；S-1 → 独立 `PANEL_A_RECTS_GOLDEN` + `_text` 值文字 golden + 整图 sha golden（bbox 适框仍粗证已声明）；S-2 → A mode 命名；S-3 → R2 49/49、16/16；N-1 → floors 31.8–38.5%；N-2 → README m45→m73；N-3 → #28 披露。**e65**（05:10–05:27）：3/3，533 passed×3，mean 343.82 s，AV 148/run，source_dirty_runs []。
+- **复核整改后终检 + e66（05:35–05:58）**：95d59f0 全量 gate：**533 passed, 1 warning in 360.29 s**；四项 391.4 s；AV 148；exit 0。e66 3/3（533 passed×3；341.25/342.83/349.46 s；mean 345.18；AV 148/run；source_dirty_runs []；run3 因 goal-round 边界中止后 `--resume --runs 1` 补跑，ledger resumed=true）；`m73_soak_e66.md`。
