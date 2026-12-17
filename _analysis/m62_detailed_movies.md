@@ -39,7 +39,8 @@
 ## 4. 门禁（m62 后）
 
 - 19:45:3x `sandbox_gate.py --fast` → **四项全通过 32.1 s**（verify_all 20.4 s / verify_lv 10.9 s / consistency 0.7 s）；consistency 一致（入口/README 530；源 def 516）；`m41_doc_audit` 162/162/0；collect **530**。
-- 全量 530 + verify_evening 见 `m62_final_gate.md`（单独复测）。
+- **全量 530（m62 后）**：19:46:38→**19:53:22**，**529 passed, 1 skipped, 1 warning in 371.90 s**；verify_all 20.3 s、verify_lv 11.0 s、consistency 0.7 s → **四项全通过 404.8 s**（`m62_gate_full_530_1947.txt`；`m62_final_gate.md`）。
+- **verify_evening（m62 后）**：**16×[OK]，0 FAIL；全部通过**（19:53:38–19:55:38；`m62_verify_evening_1954.txt`）；doc audit 162/162/0；selfcheck 4 源 OK；demo --fast exit 0。
 
 ## 5. 诚实边界
 

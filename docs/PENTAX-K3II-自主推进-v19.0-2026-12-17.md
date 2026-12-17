@@ -52,5 +52,5 @@
 - 测试：更新 m61 断言（movies_implemented True/detail_kind still）；新增 2 条（Movies 示例/渲染/像素；KEY91 切换/caption/info/重置/非 Detailed 不动作）；realscreen 25 条；聚焦 40 passed（25+10+5；2.99 s）；collect 528→**530**。
 - 图：新增 `pb-detail-movie.png` `9d1aaa014981`（22,298 B）；合图 `0a2d0bfd09bd`（1472×1086，8 屏）；其它不变。
 - 报告 `_analysis/m62_detailed_movies.md`；README（顶部/§0.5.2 Movies 行/530）、入口（§1/§4/§5/§6/§8）、计划行更新。
-- 门禁：19:45:3x `--fast` **32.1 s 四绿**（verify_all 20.4 / verify_lv 10.9 / consistency 0.7）；consistency 一致（530；源 def 516）；doc audit 162/162/0；全量 530 见 `m62_final_gate.md`。
+- 门禁：19:45:3x `--fast` **32.1 s 四绿**（verify_all 20.4 / verify_lv 10.9 / consistency 0.7）；consistency 一致（530；源 def 516）；doc audit 162/162/0；**全量 530：19:46:38→19:53:22，529 passed, 1 skipped in 371.90 s；check_all 404.8 s**（`m62_final_gate.md`）；**verify_evening 16 OK / 0 FAIL**（19:53:38–19:55:38）；selfcheck 4 源 OK；demo --fast exit 0；collect 530。提交 `6902ee2`（19:46）+ 终检报告提交。
 - 下一步：v19.0 收口（全量 530 + verify_evening + soak e62 + clean-clone + 入口/收口文档）。
