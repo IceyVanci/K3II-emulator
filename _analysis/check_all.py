@@ -31,6 +31,11 @@ CHECKS = [
 ]
 
 
+def count_av_noise(text: str) -> int:
+    """pytest + faulthandler 的 first-chance AV 报告行数（m67：成功时也要可见）。"""
+    return (text or "").count("Windows fatal exception: access violation")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="四项检查一次跑完")
     ap.add_argument("--fast", action="store_true", help="跳过 pytest（约 4 分钟）")
@@ -59,6 +64,10 @@ def main(argv=None) -> int:
                     if re.search(r"\b\d+ (passed|failed|errors?|skipped)\b", ln)]
             if hits:
                 print("         pytest 摘要：" + hits[-1][:240], flush=True)
+        # m67：全绿时也把 faulthandler 的 access-violation 噪声计数打出来（原先只有失败时才看得到 stderr）。
+        if name.startswith("pytest"):
+            print("         pytest AV 噪声（Windows fatal exception: access violation）：%d 行"
+                  % count_av_noise(out), flush=True)
         # 只在失败时打印尾部：全绿时 pytest 的 faulthandler 噪声会把结论淹掉
         # （实测：全绿但日志里有 80+ 条 access violation 报告，见自主推进记录 §2.13）。
         if not ok:

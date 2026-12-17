@@ -77,10 +77,18 @@ def test_disp_cycles_status_panel_and_info_select(tmp_path):
 
 
 def test_realscreen_does_not_touch_machine():
-    """纯 PIL 画图：源码不 import 固件/unicorn，不碰 Cpu（零补丁基线）。"""
+    """纯 PIL 画图：AST 级确认只 import PIL/stdlib，不 import 固件/unicorn/machine。"""
+    import ast
     src = pathlib.Path(__file__).resolve().parents[1] / "k3ii" / "ui" / "realscreen.py"
     text = src.read_text(encoding="utf-8")
-    assert "unicorn" not in text and "machine" not in text.split("\"\"\"")[2].split("class RealStatusSource")[0]
+    mods = set()
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Import):
+            mods.update(a.name.split(".")[0] for a in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            mods.add((node.module or "").split(".")[0])
+    assert mods <= {"PIL", "math", "os", "pathlib", "sys"}, mods
+    assert not ({"unicorn", "machine", "k3ii"} & mods), mods
     # 复刻来源与诚实边界必须写在模块里
     assert "官方" in text and "手册" in text and "宿主绘制" in text
 
@@ -260,7 +268,8 @@ def test_wrap_label_keeps_full_manual_names_within_cell():
         assert all(len(ln) <= 23 for ln in lines), (name, lines)
         assert "".join(lines).replace(" ", "") == name.replace(" ", ""), (name, lines)
         # m56：在当前字体下像素宽必须放进格内可用宽度（x+13 → 格右缘 114，留余量 → ≤100px）
-        assert max(d.textlength(ln, font=f7) for ln in lines) <= 100, (name, lines)
+        if isinstance(getattr(f7, "path", None), str):   # 真 Windows 字体路径（fallback 是 BytesIO）
+            assert max(d.textlength(ln, font=f7) for ln in lines) <= 100, (name, lines)
     # 最长的两项确实需要折行（不是靠截断）
     assert len(wrap_label("JPEG Recorded Pixels and Quality Level/Movie Recorded Pixels", 23)) >= 2
     assert len(wrap_label("Number of recordable still pictures/Movie recordable time", 23)) >= 2

@@ -111,16 +111,15 @@ def test_tick_field_cannot_exceed_host_counter(cpu):
 
 
 def test_key_status_is_written_by_firmware_fold(cpu):
-    "按下 AF 后，固件折叠代码应把 byte5.bit0 清 0（KeyPad 建对象 + 固件自己的折叠）。"
+    "按下 S1 后，固件折叠代码应把 byte5.bit4 清 0（KeyPad 建对象 + 固件自己的折叠；mode 3 只认资源 0x42=S1）。"
     pad = KeyPad(cpu)
     pad.set_buttons(0)
     pad.release_all()
     pad.collapse(2)
     before = F.key_status_byte5(cpu)
-    pad.press("AF", True)
+    pad.press("S1", True)
     pad.collapse(3)
     after = F.key_status_byte5(cpu)
     assert before is not None and after is not None
-    if before == after:      # 快路径只认自己的键：AF 走 mode 0 段，这里只要求不崩
-        pytest.skip("AF 不在 mode 3 快路径里（见 test_keypad 的矩阵表）")
-    assert (before >> 0) & 1 == 1 and (after >> 0) & 1 == 0
+    assert (before >> 4) & 1 == 1 and (after >> 4) & 1 == 0
+    assert (before & ~0x10) == (after & ~0x10), "mode 3 只改 bit4"

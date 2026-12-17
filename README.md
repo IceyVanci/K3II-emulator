@@ -33,7 +33,7 @@
 > 2. **一条命令看效果**：`python run_demo.py`（基线启动 + 按键探针 + 能力对照；`--fast` 只跑启动，`--screen` 走旁路出帧，`--bringup` 走「固件自己的 API 上电 -> 上传 -> 出帧」，需检查点）。
 > 3. 改任何东西之后跑四项检查（应当全部通过）：
 >    & $PY -u _analysis/check_all.py --fast        # 约 30 秒
->    & $PY -m pytest tests -q                     # 测试 **532 项**（1 条行为条件跳过：test_host_fwstate.py:125）
+>    & $PY -m pytest tests -q                     # 测试 **532 项**（m67 起 0 skipped；原 1 条行为条件 skip 已改为 S1 真断言）
 >    & $PY -u _analysis/sandbox_gate.py           # 本会话 workspace-write 沙箱专用等价入口（垫片入库；全量 510 实测 509 passed, 1 skipped / 378.69 s；普通环境仍用 check_all.py）
 >
 > **当前状态（2026-12-15 更新，最新）**
