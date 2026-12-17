@@ -61,3 +61,7 @@
 
 - **m62 Movies 28 项**：`render_pb_detail_movie()`（28 字段、含 39–42；无 2,10,11,12,18,20,23,27,28,30–34；3 变摄像机图标；示例 1/125、F8.0、ISO 1600、0.0、5000K、G1A1、55.0mm、10'10"、FHD、Movie、30p）；宿主 KEY91 在 Detailed 页切 Still/Movies 示例（或独立页），随后并集 50 闭环；文档/README/入口/收口。
 - 或先：真实 CUA 点击 PLAY/4WL/4WR/DISP/4WOK 实点复核 + 全量 528 gate + verify_evening。
+
+## 8. 追记（m62，19:5x）
+
+- Movies 28 项已由 m62 实现（`render_pb_detail_movie()`；KEY91 仅在 pb_detail 页切 Still↔Movies 宿主示例）；`movies_implemented` 现为 True、`info` 增 `detail_kind`（still/movie）、`fields_drawn` 28/46、`fields_on_page` 28/38/15、`detail_pages` 1/2。测试 528→**530**（+2）。本文件 m61 正文写「movies_implemented=False / Movies m62 未画」为 m61 时点事实；全量 528 结果属 m61 历史记录。

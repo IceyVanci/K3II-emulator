@@ -24,6 +24,7 @@ PAGES = [
     ("rgb", "RGB Histogram Display (R/G/B color = host hint)", R.render_pb_hist("rgb"), "k3ii-realscreen-pb-hist-rgb.png"),
     ("detail1", "Detailed Information Display · Still p1 (1–38)", R.render_pb_detail(1), "k3ii-realscreen-pb-detail-p1.png"),
     ("detail2", "Detailed Information Display · Still Page 2 (43–50 + echoes)", R.render_pb_detail(2), "k3ii-realscreen-pb-detail-p2.png"),
+    ("movie", "Detailed Information Display · Movies (28 items; KEY91 host toggle)", R.render_pb_detail_movie(), "k3ii-realscreen-pb-detail-movie.png"),
     ("std", "Standard Information Display", R.render_pb_standard(), "k3ii-realscreen-pb-standard.png"),
     ("none", "No Information Display", R.render_pb_none(), "k3ii-realscreen-pb-none.png"),
 ]

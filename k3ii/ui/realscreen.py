@@ -178,7 +178,19 @@ DETAILED_STILL_EXAMPLE = {
 }
 CAPTION_PB_DETAIL = (
     "背屏：Playback Mode（Detailed Information Display · Still）· 按官方手册 印刷 p.14–15（PDF p.16–17）版式近似示意"
-    "（宿主绘制 · 回放画面为占位、非拍摄图像 · 数值为手册示例 · 非固件像素；m61=Still p1+Page2 共 46 项，Movies m62）"
+    "（宿主绘制 · 回放画面为占位、非拍摄图像 · 数值为手册示例 · 非固件像素；Still p1+Page2 共 46 项）"
+)
+# m62：Movies 变体（手册 印刷 p.14–15 / PDF p.16–17 的 Movies 页；28 项，含 39–42）
+DETAILED_MOVIE_EXAMPLE = {
+    "file": "100-0001", "duration": "10'10\"", "shutter": "1/125", "aperture": "F8.0",
+    "iso": "1600", "ev": "0.0", "wb": "5000K", "wb_fine": "G1A1", "focal": "55.0mm",
+    "format": "Movie", "pixels": "FHD", "framerate": "30p",
+    "audio_auto": "AUTO", "sound_l": "L", "sound_r": "R",
+    "date": "05/05/2015", "time": "10:30 AM",
+}
+CAPTION_PB_DETAIL_MOVIE = (
+    "背屏：Playback Mode（Detailed Information Display · Movies）· 按官方手册 印刷 p.14–15（PDF p.16–17）版式近似示意"
+    "（宿主绘制 · 回放画面为占位、非拍摄图像 · 数值为手册示例 · 非固件像素；Movies 28 项，KEY91 切 Still/Movies 为宿主示例）"
 )
 
 STATUS_ITEMS = (
@@ -1043,6 +1055,98 @@ def render_pb_detail(part=1, width=W, height=H):
     return im
 
 
+def _pb_movie_camera_icon(d, x=116, y=10, ink=TEXT):
+    """#3 Exposure Mode 的 Movies 变体：小电影摄影机（双片盘+机身；自绘近似）。"""
+    d.rounded_rectangle((x + 3, y + 9, x + 29, y + 24), radius=3, outline=ink, width=1)
+    d.ellipse((x + 6, y + 1, x + 15, y + 10), outline=ink, width=1)
+    d.ellipse((x + 16, y + 1, x + 25, y + 10), outline=ink, width=1)
+    d.polygon([(x + 29, y + 13), (x + 35, y + 9), (x + 35, y + 22), (x + 29, y + 18)], outline=ink)
+
+
+def _pb_mic_icon(d, x, y, ink=TEXT):
+    """#40 Recording Sound Level 的麦克风图标（近似）。"""
+    d.rounded_rectangle((x + 5, y, x + 13, y + 12), radius=3, outline=ink, width=1)
+    d.arc((x + 2, y + 4, x + 16, y + 18), 0, 180, fill=ink, width=1)
+    d.line((x + 9, y + 18, x + 9, y + 22), fill=ink, width=1)
+    d.line((x + 5, y + 22, x + 13, y + 22), fill=ink, width=1)
+
+
+def render_pb_detail_movie(width=W, height=H):
+    """Detailed Information Display · Movies（m62；手册 印刷 p.14–15 / PDF p.16–17 的 Movies 页近似）。
+
+    28 项 = STILL p1 的 24 项（无 #2/#10/#11/#12/#18/#20/#23/#27/#28/#30–34）+ 39–42（时长/录音电平/声音/帧率）。
+    图标自绘近似；数值为手册示例；回放照片为占位；不是固件像素。
+    """
+    ex = DETAILED_MOVIE_EXAMPLE
+    im = Image.new("RGB", (width, height), (17, 19, 22))
+    d = ImageDraw.Draw(im)
+    # #1 thumbnail（Movies 无 #2 rotation）
+    _photo_placeholder(d, (6, 6, 112, 88))
+    # 顶带：#3 movie camera / #4 filter / #5 Wi-Fi / #6 lock / #7 card / #8 100-0001
+    _pb_movie_camera_icon(d, 116, 10)
+    _filter_pad(d, 154, 8)
+    _wifi(d, 194, 18)
+    _pb_lock_icon(d, 210, 10)
+    _pb_card_icon(d, 232, 11)
+    _text(d, (376, 8), ex["file"], 13, TEXT, anchor="ra")
+    # 行2：#9 drive（小）+ #39 duration 10'10"
+    _pb_drive_mini(d, 116, 50)
+    _text(d, (378, 44), ex["duration"], 24, TEXT, anchor="ra")
+    # 主区行1：#13 shutter / #14 aperture / #15 SR / #40 mic+AUTO / #41 L R
+    _text(d, (8, 96), ex["shutter"], 24, TEXT)
+    _text(d, (104, 96), ex["aperture"], 24, TEXT)
+    d.rounded_rectangle((168, 100, 202, 122), radius=2, outline=TEXT, width=1)
+    _text(d, (185, 111), "SR", 9, TEXT, anchor="mm")
+    _pb_mic_icon(d, 210, 98)
+    _text(d, (234, 106), ex["audio_auto"], 11, DIM)
+    d.ellipse((300, 100, 320, 122), outline=TEXT, width=1)
+    _text(d, (310, 111), ex["sound_l"], 10, TEXT, anchor="mm")
+    d.ellipse((326, 100, 346, 122), outline=TEXT, width=1)
+    _text(d, (336, 111), ex["sound_r"], 10, TEXT, anchor="mm")
+    # 主区行2：#16 ISO 1600 / #17 EV 0.0 / #19 metering（Movies 无 SPOT 文本）
+    _text(d, (8, 140), "ISO", 10, DIM)
+    _text(d, (34, 132), ex["iso"], 24, TEXT)
+    d.rectangle((104, 138, 122, 156), outline=TEXT, width=1)
+    d.line((106, 154, 120, 140), fill=DIM, width=1)
+    d.line((108, 143, 114, 143), fill=TEXT, width=1)
+    d.line((111, 140, 111, 146), fill=TEXT, width=1)
+    _text(d, (126, 134), ex["ev"], 20, TEXT)
+    _pb_meter_icon(d, 204, 136)
+    # 行3：#21 5000K / #22 WB G1A1 / #24 55.0mm
+    _text(d, (8, 172), ex["wb"], 17, TEXT)
+    _text(d, (94, 172), "WB", 9, DIM)
+    _text(d, (112, 168), ex["wb_fine"], 18, TEXT)
+    _text(d, (378, 170), ex["focal"], 18, TEXT, anchor="ra")
+    # 行4：#25 Movie / #26 FHD / #42 30p / #29 #35 两个 AUTO 图标
+    _text(d, (8, 212), ex["format"], 16, TEXT)
+    d.rounded_rectangle((70, 212, 110, 236), radius=2, outline=TEXT, width=1)
+    _text(d, (90, 224), ex["pixels"], 12, TEXT, anchor="mm")
+    _text(d, (118, 212), ex["framerate"], 15, TEXT)
+    for k, x0 in enumerate((166, 214)):
+        d.rounded_rectangle((x0, 212, x0 + 40, 236), radius=2, outline=(120, 120, 120), width=1)
+        if k == 0:
+            d.arc((x0 + 4, 216, x0 + 14, 226), 30, 300, fill=TEXT, width=1)
+        else:
+            d.rectangle((x0 + 5, 218, x0 + 13, 226), outline=TEXT, width=1)
+            d.line((x0 + 9, 218, x0 + 9, 226), fill=TEXT, width=1)
+        _text(d, (x0 + 23, 224), ex["audio_auto"], 8, TEXT, anchor="mm")
+    # 底行：#38 date/time（Movies 无 #28 sRGB）
+    _text(d, (64, 262), ex["date"] + "   " + ex["time"], 16, TEXT)
+    # 分隔线 + 右栏 #36 / #37（7 行 ±0）
+    d.line((6, 160, 380, 160), fill=(60, 60, 60), width=1)
+    d.line((6, 208, 380, 208), fill=(60, 60, 60), width=1)
+    d.line((380, 4, 380, 306), fill=(60, 60, 60), width=1)
+    d.line((382, 60, 476, 60), fill=(60, 60, 60), width=1)
+    _pb_ci_setting_icon(d, 398, 14)
+    for i in range(7):
+        yy = 68 + i * 34
+        _pb_param_icon(d, i, 390, yy + 2)
+        _text(d, (470, yy), "±0", 12, DIM, anchor="ra")
+    d.polygon([(240, 300), (234, 292), (246, 292)], fill=DIM)
+    _pb_footer(d, "host drawn · manual print p.14–15 (PDF p.16–17) · Detailed Information Display — Movies (28 items; no 2,10,11,12,18,20,23,27,28,30–34) · example values · playback image is a placeholder")
+    return im
+
+
 class RealStatusSource:
     """屏幕源：手册近似复刻的 K-3 II 四屏 + Playback 组（m60）：
     DISP/KEY8F 三态循环 status/panel/select；LIVE 进出 liveview 回原页；PLAY 进出 Playback（回原页）。
@@ -1050,7 +1154,8 @@ class RealStatusSource:
     m49：第三态「Shooting Info Display selection」取景器 4 选项版，只显示（不做选择）。
     m50：Live View 页（占位画面 + 26 字段 HUD；LIVE 宿主演示键进出；不是真机 K 键）。
     m60：Playback 组（手册 印刷 p.14–15/PDF p.16–17）——PLAY 是**宿主演示键**（非真机 Playback(3)）；
-      Playback 内 KEY8F 开/关 5 项 selection 浮层（宿主演示 INFO(G)；DISP↔INFO 未证实）；
+      Playback 内 KEY8F 开/关 5 项 selection 浮层（宿主演示 INFO(G)；DISP↔INFO 未证实）；m62：Detailed 页内 KEY91
+      切换 Still/Movies 示例（宿主；真机按媒体类型自动）——Still 两页 46 项 / Movies 28 项，并集 50；
       浮层内 4WL/4WR 移高亮、4WOK 确认（0 pb_std / 1 pb_detail / 2 pb_hist / 3 pb_hist_rgb / 4 pb_none）；
       非浮层 4WL/4WR 在 Histogram 页切 Brightness↔RGB、在 Detailed 页翻 Still p1↔Page 2（m61）；PLAY 再按退出回进入前页；Live View 在 Playback 内忽略。
       回放画面全部是占位；数值是手册示例；直方图是示意柱；不是固件像素/不是真机截图。
@@ -1086,6 +1191,7 @@ class RealStatusSource:
         self._pb_mode = "pb_std"
         self._pb_sel = 0
         self._pb_detail_part = 1
+        self._pb_detail_kind = "still"
 
     def _render(self, page):
         if page == "status":
@@ -1107,7 +1213,10 @@ class RealStatusSource:
         elif page == "pb_hist_rgb":
             im = render_pb_hist("rgb")
         elif page == "pb_detail":
-            im = render_pb_detail(self._pb_detail_part)
+            if self._pb_detail_kind == "movie":
+                im = render_pb_detail_movie()
+            else:
+                im = render_pb_detail(self._pb_detail_part)
         else:
             raise ValueError("未知页面 %r（可选 status/panel/select/liveview/pb_*）" % (page,))
         im.save(self.png_path)
@@ -1129,14 +1238,19 @@ class RealStatusSource:
                 info["fields"] = len(PB_HIST_ITEMS)
                 info["hist_kind"] = "bright" if page == "pb_hist" else "rgb"
             elif page == "pb_detail":
-                # m61：Still 两页（p1 38 + Page2 8 = 46 项；50 字段并集里 Movies 28 项 m62 未画）
+                # m61：Still 两页 46 项；m62：Movies 28 项（KEY91 切 Still/Movies 宿主示例；真机按媒体自动）
+                movie = (self._pb_detail_kind == "movie")
                 info["detail_implemented"] = True
-                info["detail_part"] = self._pb_detail_part
-                info["detail_pages"] = 2
-                info["fields_drawn"] = len(DETAILED_STILL_IDS)
+                info["detail_kind"] = "movie" if movie else "still"
+                info["detail_part"] = 1 if movie else self._pb_detail_part
+                info["detail_pages"] = 1 if movie else 2
+                info["fields_drawn"] = len(DETAILED_MOVIE_IDS) if movie else len(DETAILED_STILL_IDS)
                 info["fields_total"] = len(DETAILED_ITEMS)
-                info["fields_on_page"] = len(DETAILED_STILL_P1_IDS) if self._pb_detail_part == 1 else 15
-                info["movies_implemented"] = False
+                if movie:
+                    info["fields_on_page"] = len(DETAILED_MOVIE_IDS)
+                else:
+                    info["fields_on_page"] = len(DETAILED_STILL_P1_IDS) if self._pb_detail_part == 1 else 15
+                info["movies_implemented"] = True
         return {"kind": "image", "path": str(self.png_path), "size": im.size, "info": info}
 
     def capture(self):
@@ -1147,6 +1261,7 @@ class RealStatusSource:
         self._pb_mode = "pb_std"
         self._pb_sel = 0
         self._pb_detail_part = 1
+        self._pb_detail_kind = "still"
         self.page = "pb_std"
         self.caption = self.CAPTIONS[self.page]
         return True
@@ -1171,10 +1286,17 @@ class RealStatusSource:
                 self._pb_mode = PB_MODE_PAGES[self._pb_sel]
                 if self._pb_mode == "pb_detail":
                     self._pb_detail_part = 1          # 每次确认进入 Detailed 从 Still p1 起（m61）
+                    self._pb_detail_kind = "still"      # m62：默认 Still 示例
                 self.page = self._pb_mode
                 self.caption = self.CAPTIONS[self.page]
                 return True
             return False
+        if name == "KEY91" and self.page == "pb_detail":
+            # m62：宿主示例切换 Still ↔ Movies（真机按媒体类型自动；KEY91=0x21 未定名，不是真机切媒体键）
+            self._pb_detail_kind = "movie" if self._pb_detail_kind == "still" else "still"
+            self._pb_detail_part = 1
+            self.caption = CAPTION_PB_DETAIL_MOVIE if self._pb_detail_kind == "movie" else CAPTION_PB_DETAIL
+            return True
         if name in ("4WL", "4WR"):
             if self.page in ("pb_hist", "pb_hist_rgb"):
                 self.page = "pb_hist_rgb" if self.page == "pb_hist" else "pb_hist"
@@ -1182,7 +1304,9 @@ class RealStatusSource:
                 self.caption = self.CAPTIONS[self.page]
                 return True
             if self.page == "pb_detail":
-                # m61：Detailed Still 翻页（4WR → Page 2；4WL → 第 1 页；边界 no-op False）
+                # m61：Detailed Still 翻页（4WR → Page 2；4WL → 第 1 页；边界 no-op False）；m62：Movies 单页不翻
+                if self._pb_detail_kind == "movie":
+                    return False
                 want = 2 if name == "4WR" else 1
                 if want == self._pb_detail_part:
                     return False
@@ -1240,6 +1364,7 @@ def _demo(outdir):
     render_pb_hist("rgb").save(out / "k3ii_realscreen_pb_hist_rgb.png")
     render_pb_detail(1).save(out / "k3ii_realscreen_pb_detail_p1.png")
     render_pb_detail(2).save(out / "k3ii_realscreen_pb_detail_p2.png")
+    render_pb_detail_movie().save(out / "k3ii_realscreen_pb_detail_movie.png")
     render_pb_none().save(out / "k3ii_realscreen_pb_none.png")
     return out
 

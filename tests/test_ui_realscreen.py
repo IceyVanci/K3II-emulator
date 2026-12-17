@@ -452,7 +452,7 @@ def test_playback_captions_sources_and_info(tmp_path):
     i = info()
     assert i["detail_implemented"] is True and i["fields_total"] == 50 and i["fields_drawn"] == 46
     assert i["detail_part"] == 1 and i["fields_on_page"] == 38 and i["detail_pages"] == 2
-    assert i["movies_implemented"] is False and i["playback_image_placeholder"] is True
+    assert i["detail_kind"] == "still" and i["movies_implemented"] is True and i["playback_image_placeholder"] is True
     assert "Detailed" in src.caption and "印刷 p.14–15" in src.caption and "PDF p.16–17" in src.caption
     assert "宿主绘制" in src.caption and "占位" in src.caption and "非固件像素" in src.caption
     # 4WR → Page 2（8 个新字段 + 回显）；4WL 回 p1
@@ -571,7 +571,7 @@ def test_detailed_state_paging_reset_and_info(tmp_path):
     i = info()
     assert i["detail_implemented"] is True and i["detail_pages"] == 2 and i["detail_part"] == 1
     assert i["fields_on_page"] == 38 and i["fields_drawn"] == 46 and i["fields_total"] == 50
-    assert i["movies_implemented"] is False and i["playback_image_placeholder"] is True
+    assert i["detail_kind"] == "still" and i["movies_implemented"] is True and i["playback_image_placeholder"] is True
     assert src.handle_key("4WR") is True and info()["detail_part"] == 2 and info()["fields_on_page"] == 15
     # 退出再进：part 重置 1
     assert src.handle_key("PLAY") is True and src.page == "status"
@@ -592,3 +592,82 @@ def test_detailed_state_paging_reset_and_info(tmp_path):
     assert src.handle_key("4WL") is True and src.capture()["info"]["selected"] == 0
     assert src.handle_key("KEY8F") is True and src.page == "pb_detail" and info()["detail_part"] == 2
     assert src.caption == CAPTION_PB_DETAIL
+
+
+# ---- m62：Detailed Movies 28 项（含 39–42）+ KEY91 Still/Movies 宿主示例切换；并集 50 闭环 ------------------
+
+def test_detailed_movie_example_and_render():
+    """m62：Movies 示例值/编号 28；render_pb_detail_movie 480×320 确定性、≠Still 两页、关键区块 non-BG。"""
+    from k3ii.ui.realscreen import (DETAILED_MOVIE_EXAMPLE, DETAILED_MOVIE_IDS, render_pb_detail_movie,
+                                    render_pb_detail, BG)
+    ex = DETAILED_MOVIE_EXAMPLE
+    assert ex["duration"] == "10'10\"" and ex["shutter"] == "1/125" and ex["aperture"] == "F8.0"
+    assert ex["iso"] == "1600" and ex["ev"] == "0.0" and ex["wb"] == "5000K" and ex["wb_fine"] == "G1A1"
+    assert ex["focal"] == "55.0mm" and ex["format"] == "Movie" and ex["pixels"] == "FHD"
+    assert ex["framerate"] == "30p" and ex["audio_auto"] == "AUTO"
+    assert ex["sound_l"] == "L" and ex["sound_r"] == "R"
+    assert ex["date"] == "05/05/2015" and ex["time"] == "10:30 AM" and ex["file"] == "100-0001"
+    assert len(DETAILED_MOVIE_IDS) == 28 and {39, 40, 41, 42} <= set(DETAILED_MOVIE_IDS)
+    mv = render_pb_detail_movie()
+    assert mv.size == (480, 320) and mv.mode == "RGB"
+    assert mv.tobytes() == render_pb_detail_movie().tobytes(), "确定性"
+    assert mv.tobytes() != render_pb_detail(1).tobytes() and mv.tobytes() != render_pb_detail(2).tobytes()
+    def nonbg(im, box):
+        return sum(c for c, col in im.crop(box).getcolors(1 << 20)
+                   if col not in (tuple(BG), (17, 19, 22), (20, 20, 20)))
+    assert nonbg(mv, (6, 6, 112, 88)) >= 800       # #1 thumbnail
+    assert nonbg(mv, (250, 44, 380, 74)) >= 80     # #39 10'10"
+    assert nonbg(mv, (200, 96, 360, 124)) >= 150   # #40 mic/AUTO + #41 L/R
+    assert nonbg(mv, (8, 212, 270, 236)) >= 400    # #25 Movie / #26 FHD / #42 30p / #29,#35 AUTO
+    assert nonbg(mv, (60, 262, 300, 290)) >= 400   # #38 date/time
+    assert nonbg(mv, (384, 62, 476, 306)) >= 500   # right column #37 7×±0
+
+
+def test_detailed_movie_toggle_caption_and_info(tmp_path):
+    """m62：KEY91 仅在 Detailed 页切 Still↔Movies（宿主示例）；info 随变；退出/进入/重新确认回 Still。"""
+    from k3ii.ui.realscreen import (RealStatusSource, CAPTION_PB_DETAIL, CAPTION_PB_DETAIL_MOVIE,
+                                    CAPTION_PB_HIST, PB_DISPLAY_MODES)
+    src = RealStatusSource(tmp_path / "x.png")
+    def info():
+        return src.capture()["info"]
+    assert src.handle_key("PLAY") is True
+    assert src.handle_key("KEY8F") is True and src.handle_key("4WR") is True and src.handle_key("4WOK") is True
+    assert src.page == "pb_detail" and src.caption == CAPTION_PB_DETAIL
+    i = info()
+    assert i["detail_kind"] == "still" and i["detail_pages"] == 2 and i["fields_drawn"] == 46
+    # KEY91：切 Movies 示例（page 仍 pb_detail；caption 变；28 项；单页不翻）
+    assert src.handle_key("KEY91") is True and src.page == "pb_detail"
+    assert src.caption == CAPTION_PB_DETAIL_MOVIE and src.caption != CAPTION_PB_DETAIL
+    i = info()
+    assert i["detail_kind"] == "movie" and i["detail_part"] == 1 and i["detail_pages"] == 1
+    assert i["fields_drawn"] == 28 and i["fields_on_page"] == 28 and i["fields_total"] == 50
+    assert i["movies_implemented"] is True and i["playback_image_placeholder"] is True
+    assert "Movies" in src.caption and "印刷 p.14–15" in src.caption and "PDF p.16–17" in src.caption
+    assert "宿主绘制" in src.caption and "占位" in src.caption and "非固件像素" in src.caption
+    assert src.handle_key("4WR") is False and src.handle_key("4WL") is False, "Movies 单页不翻"
+    assert src.handle_key("4WOK") is False
+    # KEY91 回 Still p1；4WR → p2；再切 Movies 回 Still 时 part 重置 1
+    assert src.handle_key("KEY91") is True and src.caption == CAPTION_PB_DETAIL and info()["detail_kind"] == "still"
+    assert info()["fields_drawn"] == 46 and info()["fields_on_page"] == 38
+    assert src.handle_key("4WR") is True and info()["detail_part"] == 2 and info()["fields_on_page"] == 15
+    assert src.handle_key("KEY91") is True and info()["detail_kind"] == "movie" and info()["detail_part"] == 1
+    assert src.handle_key("KEY91") is True and info()["detail_kind"] == "still"
+    assert info()["detail_part"] == 1 and info()["fields_on_page"] == 38, "切回 Still 从 p1 起"
+    # 非 Detailed 页 KEY91 不动作（std / hist）
+    assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 1
+    assert src.handle_key("4WR") is True and src.capture()["info"]["selected"] == 2
+    assert src.handle_key("4WOK") is True and src.page == "pb_hist" and src.caption == CAPTION_PB_HIST
+    assert src.handle_key("KEY91") is False and src.page == "pb_hist"
+    # 再次经浮层确认 1 → 总是 Still p1（即使上次是 Movies）
+    assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 2
+    assert src.handle_key("4WL") is True and src.capture()["info"]["selected"] == 1
+    assert src.handle_key("4WOK") is True and src.page == "pb_detail"
+    assert src.caption == CAPTION_PB_DETAIL and info()["detail_kind"] == "still" and info()["detail_part"] == 1
+    # 退出再进 → Still
+    assert src.handle_key("KEY91") is True and info()["detail_kind"] == "movie"
+    assert src.handle_key("PLAY") is True and src.page == "status"
+    assert src.handle_key("PLAY") is True and src.page == "pb_std"
+    assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 0
+    assert src.handle_key("4WR") is True and src.handle_key("4WOK") is True and src.page == "pb_detail"
+    assert info()["detail_kind"] == "still" and src.caption == CAPTION_PB_DETAIL
+    assert PB_DISPLAY_MODES[1] == "Detailed Information Display"

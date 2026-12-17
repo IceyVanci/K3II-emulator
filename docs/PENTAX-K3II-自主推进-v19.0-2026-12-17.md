@@ -43,3 +43,14 @@
 - 报告 `_analysis/m61_detailed_still.md`；README（顶部/§0.5.2 表两行/预览说明/528）、入口（§1/§4/§5/§6/§8）、计划行更新。
 - 门禁：19:31:5x `--fast` **31.8 s 四绿**（verify_all 20.2 / verify_lv 10.9 / consistency 0.7）；consistency 一致（528；源 def 514；首次入口 `**测试 528 项**` 被正则抓到 m61 行 `**46 项**` → 改回 `测试 **528 项**` 后一致）；doc audit 162/162/0；**全量 528：19:32:31→19:39:11，527 passed, 1 skipped in 366.96 s；check_all 399.4 s**（`m61_final_gate.md`）。提交 `0289ce5`（19:32）。
 - 下一步：**m62 Movies 28 项**（含 39–42；KEY91 切 Still/Movies 宿主示例；并集 50 闭环）→ 收口。
+
+## 5. 19:40–19:5x · m62（v19.0 第 4 片）：Detailed Movies 28 项 + KEY91 Still/Movies 宿主示例 → 并集 50 闭环
+
+- 常量：`DETAILED_MOVIE_EXAMPLE`（10'10"/1/125/F8.0/1600/0.0/5000K/G1A1/55.0mm/Movie/FHD/30p/AUTO/L/R/date）；`CAPTION_PB_DETAIL_MOVIE`。
+- 渲染：`render_pb_detail_movie()` + `_pb_movie_camera_icon`/`_pb_mic_icon`（28 项：摄像机、滤镜/WiFi/锁/卡槽/100-0001、驱动、10'10"、1/125 F8.0 SR 麦克风 AUTO L R、ISO 1600 ±0.0 测光图标、5000K WB G1A1 55.0mm、Movie FHD 30p 两个 AUTO 图标、date/time、右栏 #36+7×±0；无 SPOT/无 sRGB/无 2,10,11,12,18,20,23,27,28,30–34）。
+- 状态：`_pb_detail_kind`（still/movie）；KEY91 仅 pb_detail 页切示例（非真机切媒体键；其它页 False）；切 Movies/回 Still/确认/进入 重置 part=1；Movies 单页 4WL/4WR no-op；`info`：detail_kind、detail_part、detail_pages 1/2、fields_drawn 28/46、fields_on_page 28/38/15、fields_total 50、movies_implemented True；caption 切换。
+- 测试：更新 m61 断言（movies_implemented True/detail_kind still）；新增 2 条（Movies 示例/渲染/像素；KEY91 切换/caption/info/重置/非 Detailed 不动作）；realscreen 25 条；聚焦 40 passed（25+10+5；2.99 s）；collect 528→**530**。
+- 图：新增 `pb-detail-movie.png` `9d1aaa014981`（22,298 B）；合图 `0a2d0bfd09bd`（1472×1086，8 屏）；其它不变。
+- 报告 `_analysis/m62_detailed_movies.md`；README（顶部/§0.5.2 Movies 行/530）、入口（§1/§4/§5/§6/§8）、计划行更新。
+- 门禁：19:45:3x `--fast` **32.1 s 四绿**（verify_all 20.4 / verify_lv 10.9 / consistency 0.7）；consistency 一致（530；源 def 516）；doc audit 162/162/0；全量 530 见 `m62_final_gate.md`。
+- 下一步：v19.0 收口（全量 530 + verify_evening + soak e62 + clean-clone + 入口/收口文档）。
