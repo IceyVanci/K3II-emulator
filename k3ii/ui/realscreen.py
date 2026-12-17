@@ -89,6 +89,52 @@ CAPTION_LIVEVIEW = (
     "（宿主绘制 · Live 画面为占位示意、非真实取景 · 数值为手册示例 · 非固件像素）"
 )
 
+# ---- m60：Playback Mode（手册 印刷 p.14–15 / PDF p.16–17；进入 印刷 p.36/PDF p.38）-----------
+# 5 种回放显示模式原文（Playback Mode 表，txt 1099–1123）
+PB_DISPLAY_MODES = (
+    "Standard Information Display", "Detailed Information Display",
+    "Histogram Display", "RGB Histogram Display", "No Information Display",
+)
+# 内部页面名，与 PB_DISPLAY_MODES 下标一一对应（0→pb_std … 4→pb_none）；1 在 m60 是 stub，m61 真页
+PB_MODE_PAGES = ("pb_std", "pb_detail_stub", "pb_hist", "pb_hist_rgb", "pb_none")
+# Histogram Display 14 字段原文（txt 1457–1486）
+PB_HIST_ITEMS = (
+    "Histogram (Brightness)", "Switch RGB histogram/Brightness histogram", "Protect setting",
+    "Card slot number in use", "Folder number-File number", "Save RAW Data", "File Format",
+    "Shutter speed", "Aperture value", "Sensitivity", "EV Compensation",
+    "Histogram (R)", "Histogram (G)", "Histogram (B)",
+)
+# 手册 印刷 p.14（PDF p.16）Playback 画面示例值（只用于版式示意，不是机内状态/不是已拍图像）
+PB_STD_EXAMPLE = {
+    "frame": "1", "file": "100-0001", "badge1": "AEL", "badge2": "RAW",
+    "shutter": "1/2000", "aperture": "F2.8", "iso": "ISO 200", "ev": "+0.3", "format": "JPEG",
+}
+# 手册 印刷 p.15（PDF p.17）Histogram 画面示例值
+PB_HIST_EXAMPLE = {
+    "badge_raw": "AEL RAW", "rgb_badge": "RGB", "file": "100-0001",
+    "shutter": "1/2000", "aperture": "F2.8", "iso": "ISO 200", "ev": "+0.3", "format": "JPEG",
+}
+CAPTION_PB_STD = (
+    "背屏：Playback Mode（Standard Information Display）· 按官方手册 印刷 p.14（PDF p.16）示意"
+    "（宿主绘制 · 回放画面为占位、非拍摄图像 · 数值为手册示例 · 非固件像素）"
+)
+CAPTION_PB_SELECT = (
+    "背屏：Playback Info Display selection · 按官方手册 印刷 p.14（PDF p.16）5 项示意（宿主绘制）"
+    "（浮层：◀/▶ 选择、OK 确认的宿主演示；回放画面为占位、非拍摄图像 · 非固件像素）"
+)
+CAPTION_PB_NONE = (
+    "背屏：Playback Mode（No Information Display）· 手册 印刷 p.14（PDF p.16）文字表（宿主绘制）"
+    "（仅回放画面占位、非拍摄图像 · 非固件像素）"
+)
+CAPTION_PB_DETAIL_STUB = (
+    "背屏：Playback Mode（Detailed Information Display）· 手册 印刷 p.14–15（PDF p.16–17）"
+    "（宿主绘制 · m60 占位 stub：Still 46 项/m61、Movies 28 项/m62 未实现 · 回放画面为占位 · 非固件像素）"
+)
+CAPTION_PB_HIST = (
+    "背屏：Playback Mode（Histogram Display / RGB Histogram Display）· 按官方手册 印刷 p.15（PDF p.17）示意"
+    "（宿主绘制 · 回放画面为占位 · 直方图为示意柱、非测量 · 数值为手册示例 · 非固件像素）"
+)
+
 STATUS_ITEMS = (
     "Exposure Mode", "AE Lock", "Digital Filter/HDR Capture/Pixel Shift Resolution",
     "Wireless LAN status", "GPS positioning status", "Shake Reduction/Horizon Correction",
@@ -488,33 +534,261 @@ def render_liveview(width=W, height=H):
     return im
 
 
-class RealStatusSource:
-    """屏幕源：手册近似复刻的 K-3 II 四屏（DISP/KEY8F 三态循环 status/panel/select；LIVE 进出 liveview 回原页）。
+def _photo_placeholder(d, box=(0, 0, W, H)):
+    """Playback 回放画面占位：宿主渐变+斜带+文字；不是已拍图像/不是相机输入/不是手册照片。"""
+    x0, y0, x1, y1 = box
+    w, h = x1 - x0, y1 - y0
+    for i in range(10):
+        t = i / 9.0
+        col = (int(22 + 20 * t), int(32 + 26 * t), int(42 + 32 * t))
+        d.rectangle((x0, y0 + i * h // 10, x1, y0 + (i + 1) * h // 10), fill=col)
+    if w >= 300 and h >= 200:
+        d.polygon([(x0 + int(w * 0.16), y1), (x0 + int(w * 0.50), y0),
+                   (x0 + int(w * 0.70), y0), (x0 + int(w * 0.36), y1)], fill=(50, 66, 78))
+        d.polygon([(x0 + int(w * 0.55), y1), (x0 + int(w * 0.88), y0),
+                   (x0 + int(w * 0.95), y0), (x0 + int(w * 0.62), y1)], fill=(38, 52, 64))
+        _text(d, ((x0 + x1) // 2, (y0 + y1) // 2 - 8), "PLAYBACK IMAGE", 22, (150, 172, 186), anchor="mm")
+        _text(d, ((x0 + x1) // 2, (y0 + y1) // 2 + 14), "placeholder (host drawn · no captured image)", 10,
+              (120, 142, 156), anchor="mm")
+    elif w >= 100:
+        _text(d, ((x0 + x1) // 2, (y0 + y1) // 2 - 3), "PLAYBACK", 11, (150, 172, 186), anchor="mm")
+        _text(d, ((x0 + x1) // 2, (y0 + y1) // 2 + 9), "placeholder", 8, (120, 142, 156), anchor="mm")
+    d.rectangle(box, outline=(52, 68, 80))
 
-    m49（2026-12-17）：第三态是手册 印刷 p.13（PDF p.15）的「Shooting Info Display selection」取景器
-    4 选项版，**只显示**（不做 C/D 选择 / E 确认，不绑其它键假选择）。
-    m50：Live View 页（占位画面 + 26 字段 HUD；LIVE 宿主演示键进出；不是真机 K 键）。
-    `cheap=True`：只靠 PIL 画图，不碰机器 → 可自动刷新；但**不读任何机内状态**（数值是手册示例）。
-    全部是宿主界面演示；DISP 是否等同手册 INFO 键未实机证实。
+
+def _pb_flash_icon(d, x, y, fill=TEXT):
+    """小闪电（Playback 底条 +0.3 前的闪光补偿示意；近似）。"""
+    d.polygon([(x + 6, y), (x + 12, y + 8), (x + 7, y + 8), (x + 11, y + 17),
+               (x, y + 7), (x + 5, y + 7)], fill=fill)
+
+
+def _pb_footer(d, text):
+    """底部小字（6px；过长时自动缩到 5/4px，保证居中不越 480 边）。"""
+    size = 6
+    while size > 4 and d.textlength(text, font=_font(size)) > 474:
+        size -= 1
+    _text(d, (W // 2, 312), text, size, DIM, anchor="mm")
+
+
+def _pb_top_hist(d):
+    """Histogram 顶带（#2 RGB 切换徽标 / #3 protect / #4 卡槽 / #5 文件号 / #6 AEL RAW 徽标）。"""
+    d.rectangle((0, 0, W, 30), fill=(14, 18, 22))
+    _text(d, (8, 8), "AEL RAW", 10, TEXT)                       # #6 Save RAW Data（页图 AEL RAW 徽标）
+    d.rounded_rectangle((244, 8, 274, 22), radius=2, outline=TEXT, width=1)
+    _text(d, (259, 15), "RGB", 8, TEXT, anchor="mm")            # #2 切换指示
+    d.polygon([(283, 8), (287, 13), (279, 13)], fill=TEXT)      # ▲ 上
+    d.polygon([(283, 22), (287, 17), (279, 17)], fill=DIM)      # ▼ 下
+    d.rectangle((299, 13, 309, 21), outline=TEXT, width=1)      # #3 protect：小锁（近似）
+    d.arc((301, 8, 307, 17), 180, 360, fill=TEXT, width=1)
+    d.rounded_rectangle((318, 9, 327, 21), radius=2, outline=TEXT, width=1)   # #4 卡槽 1
+    d.line((321, 12, 324, 12), fill=TEXT, width=1)
+    _text(d, (332, 15), "1", 8, DIM, anchor="mm")
+    _text(d, (474, 8), PB_HIST_EXAMPLE["file"], 13, TEXT, anchor="ra")   # #5 文件号
+
+
+def _pb_bottom_bar(d, ex, flash=True):
+    """Playback 底条（#7 File Format / 8 快门 / 9 光圈 / 10 感光度 / 11 EV 补偿 + 闪光图标）。"""
+    d.rectangle((0, 270, W, 300), fill=(14, 18, 22))
+    _text(d, (8, 278), ex["format"], 13, TEXT)
+    _text(d, (56, 276), ex["shutter"], 16, TEXT)
+    _text(d, (134, 276), ex["aperture"], 16, TEXT)
+    _text(d, (198, 278), ex["iso"], 13, TEXT)
+    if flash:
+        _pb_flash_icon(d, 382, 281)
+    _text(d, (474, 278), ex["ev"], 14, TEXT, anchor="ra")
+
+
+def render_pb_standard(width=W, height=H):
+    """Playback Mode - Standard Information Display（m60；手册 印刷 p.14 / PDF p.16 页图的宿主近似示意）。"""
+    im = Image.new("RGB", (width, height), BG)
+    d = ImageDraw.Draw(im)
+    _photo_placeholder(d, (0, 0, width, height))
+    _text(d, (350, 6), PB_STD_EXAMPLE["frame"], 12, DIM)                       # 帧 1
+    _text(d, (474, 6), PB_STD_EXAMPLE["file"], 14, TEXT, anchor="ra")         # 100-0001
+    d.rounded_rectangle((386, 27, 414, 41), radius=2, outline=TEXT, width=1)  # AEL 徽标（近似）
+    _text(d, (400, 34), PB_STD_EXAMPLE["badge1"], 8, TEXT, anchor="mm")
+    d.rounded_rectangle((418, 27, 446, 41), radius=2, outline=TEXT, width=1)  # RAW 徽标
+    _text(d, (432, 34), PB_STD_EXAMPLE["badge2"], 8, TEXT, anchor="mm")
+    _pb_bottom_bar(d, PB_STD_EXAMPLE)
+    _pb_footer(d, "host drawn · manual print p.14 (PDF p.16) · example values · playback image is a placeholder")
+    return im
+
+
+def render_pb_none(width=W, height=H):
+    """Playback Mode - No Information Display（m60；只显示回放画面占位；手册 印刷 p.14/PDF p.16 文字表）。"""
+    im = Image.new("RGB", (width, height), BG)
+    d = ImageDraw.Draw(im)
+    _photo_placeholder(d, (0, 0, width, height))
+    _pb_footer(d, "host drawn · manual print p.14 (PDF p.16) · No Information Display · playback image is a placeholder")
+    return im
+
+
+def render_pb_detail_stub(width=W, height=H):
+    """Detailed Information Display 的 m60 占位 stub（真实 Still 46 项/m61、Movies 28/m62；不假装已实现）。"""
+    im = Image.new("RGB", (width, height), (16, 18, 20))
+    d = ImageDraw.Draw(im)
+    _photo_placeholder(d, (150, 56, 330, 176))
+    _text(d, (240, 24), "Detailed Information Display", 18, TEXT, anchor="mm")
+    _text(d, (240, 204), "m60 STUB · not implemented yet (m61 = Still p1 + Page 2; m62 = Movies)", 9, DIM, anchor="mm")
+    _text(d, (240, 222), "50 fields = Still p1 1–38 (38) + Still Page 2 43–50 (8) + Movies 28 = union 50 (not one screen)", 8, DIM, anchor="mm")
+    _text(d, (240, 238), "fields_total=50 · no field drawn in m60 stub · example values not shown", 8, DIM, anchor="mm")
+    _pb_footer(d, "host drawn · manual print p.14–15 (PDF p.16–17) · stub (m61/m62) · playback image is a placeholder")
+    return im
+
+
+def _pb_mode_icon(d, i, cx, cy, col):
+    """selection 浮层里 5 个模式图标（近似；不是手册像素级）。"""
+    if i == 0:   # Standard: 照片 + 底条
+        d.rectangle((cx - 18, cy - 14, cx + 18, cy + 6), fill=(36, 48, 58), outline=col)
+        d.line((cx - 10, cy + 9, cx + 10, cy + 9), fill=col, width=2)
+        d.line((cx - 6, cy + 6, cx - 2, cy + 12), fill=col, width=1)
+    elif i == 1:  # Detailed: 缩略图 + 两栏文字线
+        d.rectangle((cx - 20, cy - 14, cx - 8, cy + 14), fill=(36, 48, 58), outline=col)
+        for j, yy in enumerate((-10, -4, 2, 8)):
+            d.line((cx - 3, yy, cx + 8, yy), fill=col, width=1)
+            d.line((cx + 11, yy, cx + 18, yy), fill=col, width=1 if j % 2 else 2)
+        d.line((cx + 9, cy - 12, cx + 9, cy + 12), fill=col, width=1)
+    elif i == 2:  # Histogram: 山形直方图
+        pts = [(cx - 18, cy + 12), (cx - 14, cy + 2), (cx - 9, cy + 6), (cx - 4, cy - 8),
+               (cx + 1, cy + 4), (cx + 6, cy - 3), (cx + 11, cy + 7), (cx + 16, cy + 2), (cx + 18, cy + 12)]
+        d.polygon(pts, fill=col)
+        d.line((cx - 18, cy + 13, cx + 18, cy + 13), fill=col, width=1)
+    elif i == 3:  # RGB Histogram: 2×2（左图/右三柱/下两栏）
+        d.rectangle((cx - 18, cy - 13, cx - 4, cy - 1), fill=(36, 48, 58), outline=col)
+        for k, hh in enumerate((6, 11, 8)):
+            d.line((cx + 2 + k * 5, cy - 1, cx + 2 + k * 5, cy - 1 - hh), fill=col, width=3)
+        for k, hh in enumerate((10, 6, 9, 5)):
+            d.line((cx - 16 + k * 5, cy + 13, cx - 16 + k * 5, cy + 13 - hh), fill=col, width=3)
+        for k, hh in enumerate((8, 11, 6)):
+            d.line((cx + 3 + k * 5, cy + 13, cx + 3 + k * 5, cy + 13 - hh), fill=col, width=3)
+    else:  # No Information: 纯照片
+        d.rectangle((cx - 17, cy - 13, cx + 17, cy + 13), fill=(36, 48, 58), outline=col)
+        d.ellipse((cx - 12, cy - 8, cx - 5, cy - 1), outline=col, width=1)
+        d.line((cx - 14, cy + 10, cx - 4, cy + 1), fill=col, width=1)
+        d.line((cx - 4, cy + 10, cx + 4, cy + 3), fill=col, width=1)
+
+
+def render_pb_select(selected=0, width=W, height=H):
+    """Playback Info Display selection 浮层（m60；手册 印刷 p.14 / PDF p.16 页图近似）。
+
+    底仍是 Standard 回放画面；居中深灰盒（白边 2px）+ 标题=当前高亮模式名 + 5 个图标横排；第 1 个默认高亮。
+    C/D 选择、E 确认用 4WL/4WR/4WOK 的宿主演示（不是真机按键）。
     """
+    base = render_pb_standard(width, height).convert("RGB")
+    im = Image.blend(base, Image.new("RGB", base.size, (0, 0, 0)), 0.45)
+    d = ImageDraw.Draw(im)
+    selected = int(selected) % len(PB_DISPLAY_MODES)
+    d.rounded_rectangle((36, 92, 444, 218), radius=4, fill=(22, 22, 22), outline=TEXT, width=2)
+    _text(d, (240, 112), PB_DISPLAY_MODES[selected], 18, TEXT, anchor="mm")
+    for i, x in enumerate((64, 138, 212, 286, 360)):
+        sel = (i == selected)
+        d.rounded_rectangle((x, 128, x + 56, 172), radius=4,
+                            fill=(46, 46, 46) if sel else (30, 30, 30),
+                            outline=TEXT if sel else (110, 110, 110), width=3 if sel else 1)
+        _pb_mode_icon(d, i, x + 28, 150, TEXT if sel else DIM)
+    _text(d, (240, 198), "LEFT / RIGHT: select   ·   OK: confirm   (host demo)", 7, DIM, anchor="mm")
+    _pb_footer(d, "host drawn · manual print p.14 (PDF p.16) · 5 display modes · playback image is a placeholder · example values")
+    return im
 
+
+_PB_HIST_BARS_BRIGHT = (10, 16, 20, 15, 22, 30, 46, 62, 55, 38, 30, 42, 60, 78, 88, 64, 45, 32, 24, 18, 10, 6)
+_PB_HIST_RGB = {
+    "R": (8, 12, 18, 26, 34, 28, 22, 18, 15, 20, 30, 42, 50, 44, 36, 28, 20, 14, 10, 6),
+    "G": (6, 10, 14, 20, 30, 42, 38, 30, 24, 18, 22, 30, 40, 48, 40, 32, 24, 16, 10, 6),
+    "B": (5, 9, 14, 20, 26, 34, 46, 52, 48, 40, 32, 26, 20, 14, 10, 8, 6, 4, 3, 2),
+}
+
+
+def render_pb_hist(kind="bright", width=W, height=H):
+    """Playback Mode - Histogram Display（bright）或 RGB Histogram Display（rgb）（m60；手册 印刷 p.15/PDF p.17）。
+
+    直方图为**示意柱**（非亮度测量）；R/G/B 颜色是宿主提示（手册为灰度图）；回放画面为占位。
+    """
+    if kind not in ("bright", "rgb"):
+        raise ValueError("kind 必须是 'bright' 或 'rgb'")
+    if kind == "bright":
+        im = Image.new("RGB", (width, height), (16, 22, 28))
+        d = ImageDraw.Draw(im)
+        _photo_placeholder(d, (0, 0, width, height))
+        _pb_top_hist(d)
+        _pb_bottom_bar(d, PB_HIST_EXAMPLE)
+        d.rectangle((96, 136, 402, 266), fill=(20, 20, 20), outline=(70, 70, 70))
+        for i, hv in enumerate(_PB_HIST_BARS_BRIGHT):
+            x = 104 + i * 13
+            d.rectangle((x, 262 - hv, x + 11, 262), fill=(228, 230, 232))
+        _pb_footer(d, "host drawn · manual print p.15 (PDF p.17) · Histogram (Brightness) · bars illustrative, not measured · playback image is a placeholder · example values")
+        return im
+    im = Image.new("RGB", (width, height), (16, 18, 20))
+    d = ImageDraw.Draw(im)
+    _pb_top_hist(d)
+    _pb_bottom_bar(d, PB_HIST_EXAMPLE)
+    _photo_placeholder(d, (8, 38, 232, 144))
+    d.rectangle((8, 150, 232, 266), fill=(20, 20, 20), outline=(70, 70, 70))
+    for i, hv in enumerate(_PB_HIST_BARS_BRIGHT[:16]):
+        x = 12 + i * 13
+        d.rectangle((x, 262 - hv, x + 11, 262), fill=(228, 230, 232))
+    for (lab, box, col) in (
+            ("R", (240, 38, 472, 108), (224, 120, 120)),
+            ("G", (240, 114, 472, 184), (120, 205, 130)),
+            ("B", (240, 190, 472, 266), (125, 155, 235))):
+        x0, y0, x1, y1 = box
+        d.rectangle(box, fill=(20, 20, 20), outline=(70, 70, 70))
+        _text(d, (x0 + 7, y0 + 5), lab, 11, col)
+        hs = _PB_HIST_RGB[lab]
+        base = y1 - 4
+        bw = 11
+        for i, hv in enumerate(hs):
+            x = x0 + 22 + i * (bw + 1)
+            if x + bw - 2 > x1 - 6:
+                break
+            h2 = min(int(hv * (y1 - y0 - 14) / 55.0) + 2, y1 - y0 - 10)
+            d.rectangle((x, base - h2, x + bw - 2, base), fill=col)
+    _pb_footer(d, "host drawn · manual print p.15 (PDF p.17) · RGB Histogram Display · R/G/B colored bars = host hint, illustrative (not measured) · playback image is a placeholder · example values")
+    return im
+
+
+class RealStatusSource:
+    """屏幕源：手册近似复刻的 K-3 II 四屏 + Playback 组（m60）：
+    DISP/KEY8F 三态循环 status/panel/select；LIVE 进出 liveview 回原页；PLAY 进出 Playback（回原页）。
+
+    m49：第三态「Shooting Info Display selection」取景器 4 选项版，只显示（不做选择）。
+    m50：Live View 页（占位画面 + 26 字段 HUD；LIVE 宿主演示键进出；不是真机 K 键）。
+    m60：Playback 组（手册 印刷 p.14–15/PDF p.16–17）——PLAY 是**宿主演示键**（非真机 Playback(3)）；
+      Playback 内 KEY8F 开/关 5 项 selection 浮层（宿主演示 INFO(G)；DISP↔INFO 未证实）；
+      浮层内 4WL/4WR 移高亮、4WOK 确认（0 pb_std / 1 pb_detail_stub / 2 pb_hist / 3 pb_hist_rgb / 4 pb_none）；
+      非浮层 4WL/4WR 在 Histogram 页切 Brightness↔RGB；PLAY 再按退出回进入前页；Live View 在 Playback 内忽略。
+      回放画面全部是占位；数值是手册示例；直方图是示意柱；不是固件像素/不是真机截图。
+    cheap=True：只靠 PIL 画图，不碰机器；不读机内状态。
+    """
     kind = "image"
     cheap = True
     caption = CAPTION
+    PB_PAGES = ("pb_std", "pb_select", "pb_detail_stub", "pb_hist", "pb_hist_rgb", "pb_none")
     CAPTIONS = {"status": CAPTION, "panel": CAPTION_PANEL, "select": CAPTION_SELECT,
-                "liveview": CAPTION_LIVEVIEW}
-    # PAGE_ORDER 只是 DISP(KEY8F) 三态循环的顺序（不含 liveview；liveview 由 LIVE 进出，liveview 页 KEY8F 不动作）
+                "liveview": CAPTION_LIVEVIEW,
+                "pb_std": CAPTION_PB_STD, "pb_select": CAPTION_PB_SELECT,
+                "pb_detail_stub": CAPTION_PB_DETAIL_STUB, "pb_hist": CAPTION_PB_HIST,
+                "pb_hist_rgb": CAPTION_PB_HIST, "pb_none": CAPTION_PB_NONE}
     PAGE_ORDER = ("status", "panel", "select")
     SOURCES = {"status": "manual 印刷 p.10 (PDF p.12)",
                "panel": "manual 印刷 p.12 (PDF p.14)",
                "select": "manual 印刷 p.13 (PDF p.15)",
-               "liveview": "manual 印刷 p.11 (PDF p.13)"}
+               "liveview": "manual 印刷 p.11 (PDF p.13)",
+               "pb_std": "manual 印刷 p.14 (PDF p.16)",
+               "pb_select": "manual 印刷 p.14 (PDF p.16)",
+               "pb_detail_stub": "manual 印刷 p.14–15 (PDF p.16–17)",
+               "pb_hist": "manual 印刷 p.15 (PDF p.17)",
+               "pb_hist_rgb": "manual 印刷 p.15 (PDF p.17)",
+               "pb_none": "manual 印刷 p.14 (PDF p.16)"}
 
     def __init__(self, png_path):
         self.png_path = png_path
         self.page = "status"
         self.caption = CAPTION
         self._before_live = "status"
+        self._before_playback = "status"
+        self._pb_mode = "pb_std"
+        self._pb_sel = 0
 
     def _render(self, page):
         if page == "status":
@@ -525,32 +799,105 @@ class RealStatusSource:
             im = render_info_select()
         elif page == "liveview":
             im = render_liveview()
+        elif page == "pb_std":
+            im = render_pb_standard()
+        elif page == "pb_none":
+            im = render_pb_none()
+        elif page == "pb_select":
+            im = render_pb_select(self._pb_sel)
+        elif page == "pb_hist":
+            im = render_pb_hist("bright")
+        elif page == "pb_hist_rgb":
+            im = render_pb_hist("rgb")
+        elif page == "pb_detail_stub":
+            im = render_pb_detail_stub()
         else:
-            raise ValueError("未知页面 %r（可选 status/panel/select/liveview）" % (page,))
+            raise ValueError("未知页面 %r（可选 status/panel/select/liveview/pb_*）" % (page,))
         im.save(self.png_path)
         info = {"page": page, "example_values": True, "source": self.SOURCES[page]}
         if page == "select":
-            # 仅显示：取景器 4 选项（手册 印刷 p.13 表；Live View 的 2 项未画）
             info["options"] = list(INFO_SELECT_VIEWFINDER)
             info["select_implemented"] = False
         elif page == "liveview":
-            # 手册 p.13 的 26 字段 + 示例值；背景是占位（非取景）
             info["fields"] = len(LIVEVIEW_ITEMS)
             info["live_view_placeholder"] = True
+        elif page.startswith("pb_"):
+            # m60：Playback 组——回放画面全部为占位；数值手册示例；不是固件像素
+            info["playback_image_placeholder"] = True
+            if page == "pb_select":
+                info["options"] = list(PB_DISPLAY_MODES)
+                info["selected"] = self._pb_sel
+                info["select_implemented"] = True   # 仅宿主演示（4WL/4WR/4WOK）；不是真机 C/D/E
+            elif page in ("pb_hist", "pb_hist_rgb"):
+                info["fields"] = len(PB_HIST_ITEMS)
+                info["hist_kind"] = "bright" if page == "pb_hist" else "rgb"
+            elif page == "pb_detail_stub":
+                info["detail_implemented"] = False
+                info["fields_total"] = 50
+                info["note"] = "m60 stub; Still 46 (m61) / Movies 28 (m62) not implemented"
         return {"kind": "image", "path": str(self.png_path), "size": im.size, "info": info}
 
     def capture(self):
         return self._render(self.page)
 
-    def handle_key(self, name):
-        """DISP（内部键名 KEY8F）三态循环（界面行为演示）：status → panel → select → status。
+    def _enter_playback(self, page):
+        self._before_playback = page
+        self._pb_mode = "pb_std"
+        self._pb_sel = 0
+        self.page = "pb_std"
+        self.caption = self.CAPTIONS[self.page]
+        return True
 
-        键名=固件名 DISP，「显示切换」按字面做的界面行为演示；手册的选择屏是 G(INFO) 进入，
-        DISP 是否就是 INFO 键未实机证实。第三态只显示取景器 4 个选项；C/D 选择、E 确认未实现。
-        其它键一律不动作（return False）。
+    def _handle_playback_key(self, name):
+        """Playback 内的宿主演示按键（m60）：KEY8F 浮层开关 / 4WL 4WR 4WOK；LIVE 忽略。"""
+        if name == "KEY8F":
+            if self.page == "pb_select":
+                self.page = self._pb_mode          # 取消：回上次确认的模式
+            else:
+                if self.page in PB_MODE_PAGES:
+                    self._pb_sel = PB_MODE_PAGES.index(self.page)
+                self.page = "pb_select"
+            self.caption = self.CAPTIONS[self.page]
+            return True
+        if self.page == "pb_select":
+            if name in ("4WL", "4WR"):
+                step = -1 if name == "4WL" else 1
+                self._pb_sel = (self._pb_sel + step) % len(PB_DISPLAY_MODES)
+                return True
+            if name == "4WOK":
+                self._pb_mode = PB_MODE_PAGES[self._pb_sel]
+                self.page = self._pb_mode
+                self.caption = self.CAPTIONS[self.page]
+                return True
+            return False
+        if name in ("4WL", "4WR"):
+            if self.page in ("pb_hist", "pb_hist_rgb"):
+                self.page = "pb_hist_rgb" if self.page == "pb_hist" else "pb_hist"
+                self._pb_mode = self.page
+                self.caption = self.CAPTIONS[self.page]
+                return True
+            return False
+        return False
+
+    def handle_key(self, name):
+        """宿主界面演示按键（m49/m50/m60）。
+
+        - PLAY（宿主演示键，不是真机 Playback(3)）：非 Playback → 进入 pb_std（记住原页）；Playback 内 → 回原页。
+          不加入 MATRIX_LABELS / DIRECT_KEY_MODES，走 app._on_direct_without_fold，不碰固件状态。
+        - 非 Playback：LIVE 进出 liveview 回原页；KEY8F 三态循环 status→panel→select→status；liveview 页 KEY8F 不动作。
+        - Playback 内：KEY8F 开/关 selection 浮层；浮层内 4WL/4WR 移高亮、4WOK 确认（宿主演示 ◀/▶/OK）；
+          非浮层 4WL/4WR 在 Histogram 页切 Brightness↔RGB；LIVE 忽略（False）；PLAY 退出整组回原页。
+        其它键一律不动作（False）。
         """
+        if name == "PLAY":
+            if self.page.startswith("pb_"):
+                self.page = self._before_playback
+                self.caption = self.CAPTIONS[self.page]
+                return True
+            return self._enter_playback(self.page)
+        if self.page.startswith("pb_"):
+            return self._handle_playback_key(name)
         if name == "LIVE":
-            # m50：宿主演示入口（不是手册的 K 键；固件矩阵 group0 位7 / 开关 0x06 的固件名 LIVE）
             if self.page == "liveview":
                 self.page = self._before_live
             else:
@@ -559,7 +906,6 @@ class RealStatusSource:
             self.caption = self.CAPTIONS[self.page]
             return True
         if name == "KEY8F" and self.page != "liveview":
-            # DISP 三态循环只在 status/panel/select 间；Live View 页时 DISP 不动作（未定义真机行为）
             i = self.PAGE_ORDER.index(self.page)
             self.page = self.PAGE_ORDER[(i + 1) % len(self.PAGE_ORDER)]
             self.caption = self.CAPTIONS[self.page]
@@ -568,7 +914,7 @@ class RealStatusSource:
 
 
 def _demo(outdir):
-    """自检/文档用：把四页 PNG 存出来（status/panel/select/liveview）。"""
+    """自检/文档用：把四屏 + Playback 组 PNG 存出来。"""
     import pathlib
     out = pathlib.Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
@@ -576,8 +922,13 @@ def _demo(outdir):
     render_panel().save(out / "k3ii_realscreen_panel.png")
     render_info_select().save(out / "k3ii_realscreen_select.png")
     render_liveview().save(out / "k3ii_realscreen_liveview.png")
+    render_pb_standard().save(out / "k3ii_realscreen_pb_standard.png")
+    render_pb_select(0).save(out / "k3ii_realscreen_pb_select.png")
+    render_pb_hist("bright").save(out / "k3ii_realscreen_pb_hist.png")
+    render_pb_hist("rgb").save(out / "k3ii_realscreen_pb_hist_rgb.png")
+    render_pb_detail_stub().save(out / "k3ii_realscreen_pb_detail_stub.png")
+    render_pb_none().save(out / "k3ii_realscreen_pb_none.png")
     return out
-
 
 if __name__ == "__main__":
     import sys

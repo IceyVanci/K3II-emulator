@@ -13,8 +13,8 @@
 | 序 | 切片 | 内容 | 价值/风险 | 状态 |
 |---|---|---|---|---|
 | 1 | **m59 Status 图标补齐** | 按手册 印刷 p.10（PDF p.12）编号图，补 #3（顶栏第三图标）、#21（右簇上）、#24（右簇右）的最小可辨近似图形；顺带评估 #11 EV 补偿（± 符号加框/数值）、#14 SPOT 与 #23 AF 框位置对调；更新 `STATUS_LIST_ONLY` 诚实清单与测试（目标 25–26/26 呈现、0–1 项只列名） | 小改、可目视、补掉 m55 审查遗留的 3 项缺口 | **✅ 完成（m59）**：26/26、`STATUS_LIST_ONLY=()`、#11 方框、pixel guard、519；fast 32.2 s 四绿（`m59_status_icons.md`） |
-| 2 | **m60 Playback 入口 + selection + Histogram** | 新第五屏组：宿主演示键 `PLAY`（与 LIVE 并列；明确非真机按键）进入 Playback；先做 Playback Info Display selection（5 项原文/浮层近似）与 Histogram Display（14 字段；亮度直方图 + RGB 三直方图切换示意）；回放画面为**占位**（非已拍图像）；`DISP/KEY8F` 在 playback 内的行为按手册（切信息类型）设计；退出回原页 | 路线 A 从「拍摄前/中」扩到回放显示，手册 p.16–17 有图有原文；难度中 | 待做（设计调研中） |
-| 3 | **m61 Playback Detailed Information Display（50 字段，拉伸）** | 手册 p.16–17 的 Detailed 版式近似（标签+手册示例值；照片占位）；Movies 差异；诚实清单（不画/无法确认的项列名） | 50 字段信息量最大；版式需按页图设计，可能分片 | 计划（拉伸） |
+| 2 | **m60 Playback 入口 + selection + Histogram** | 新第五屏组：宿主演示键 `PLAY`（与 LIVE 并列；明确非真机按键）进入 Playback；先做 Playback Info Display selection（5 项原文/浮层近似）与 Histogram Display（14 字段；亮度直方图 + RGB 三直方图切换示意）；回放画面为**占位**（非已拍图像）；`DISP/KEY8F` 在 playback 内的行为按手册（切信息类型）设计；退出回原页 | 路线 A 从「拍摄前/中」扩到回放显示，手册 p.16–17 有图有原文；难度中 | **✅ 完成（m60）**：11 键条 + PLAY 宿主演示键 + 5 项 selection 浮层 + Histogram Brightness/RGB + Standard/None + Detailed stub；测试 519→**525**；回放画面占位；`m60_playback.md` |
+| 3 | **m61 Playback Detailed Still 46 项** | 手册 印刷 p.14–15（PDF p.16–17）Detailed 版式近似：Still 第 1 页 1–38（38 项）+ Page 2 43–50（8 项）= 46 项；`DETAILED_ITEMS` 50 原文 golden/并集/互斥；4WL/4WR 翻页；stub 换真页；`fields_drawn=46, fields_total=50`；照片占位 | 设计报告 §2.3/§2.4/§5 已有坐标与字段；**下一步** |
 | 4 | **m62 可选打磨** | Control Panel 按手册 A 模式真版式（3 套模式非等格；m47 §3.4，估计 1.5–3h）；`wb_fine` 写法 WB G1A1；Live View HUD 位置；Status #14/#23 换位 | 拉伸项；不阻塞 | 可选 |
 | 5 | **门禁与收口** | 每片：聚焦测试 → `--fast`；片组完成：全量 `sandbox_gate.py`（518+）、`verify_evening`、doc audit、consistency、selfcheck、demo；soak（e62+）与 clean-clone；新入口/收口/README 数字同步；独立审查（diff-reviewer） | 质量门 | 贯穿 |
 
@@ -52,3 +52,4 @@
 |---|---|---|
 | 2026-12-17 18:36–18:4x | v19.0 计划 | 新 goal 启动；基线 92c0470/518/clean/fast 46.1 s；确定 m59 Status 补图 → m60 Playback 轻量屏组 → m61 Detailed(拉伸) → m62 可选；两路只读设计调研启动 |
 | 2026-12-17 18:55–19:01 | v19.0 m59 | Status 图标补齐：补 #3/#21/#24 + #11 方框 → 26/26、`STATUS_LIST_ONLY=()`、pixel guard；测试 518→519；fast 32.2 s 四绿；见 `m59_status_icons.md` |
+| 2026-12-17 19:04–19:2x | v19.0 m60 | Playback 组：11 键条（+PLAY/4WL/4WR/4WOK）+ 5 项 selection 浮层 + Histogram Brightness/RGB + Standard/None + Detailed stub；回放画面占位；测试 519→525；见 `m60_playback.md` |

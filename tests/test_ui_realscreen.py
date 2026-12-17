@@ -233,8 +233,19 @@ def test_run_ui_wires_real_key_order_for_realscreen():
     text = (root / "run_ui.py").read_text(encoding="utf-8")
     assert "REALSCREEN_KEY_ORDER" in text
     assert '"key_order": REALSCREEN_KEY_ORDER' in text
+    assert "Playback" in text and "PLAY" in text
     from k3ii.ui import keylabels as KL
-    assert KL.REALSCREEN_KEY_ORDER == KL.KEY_ORDER + ("LIVE",)
+    # m60：11 键 2 行 = 6 直读 + LIVE + PLAY + 4WL/4WR/4WOK
+    assert KL.REALSCREEN_KEY_ORDER == KL.KEY_ORDER + ("LIVE", "PLAY", "4WL", "4WR", "4WOK")
+    assert len(KL.REALSCREEN_KEY_ORDER) == 11
+    assert "PLAY" not in KL.MATRIX_LABELS and "PLAY" not in KL.KEY_LABELS, "PLAY 是宿主演示键，不是固件键名"
+    for n in ("4WL", "4WR", "4WOK"):
+        assert n in KL.MATRIX_LABELS, n
+    from k3ii.ui.layout import grid_rects
+    rects = grid_rects(11, (0, 0, 640, 132), columns=6, gap=6, pad=6)
+    assert len(rects) == 11
+    assert rects[0][1] == rects[5][1] and rects[6][1] == rects[10][1] and rects[0][1] != rects[6][1]
+    assert all(x + w <= 640 and y + h <= 132 for (x, y, w, h) in rects)
 
 
 def test_wrap_label_keeps_full_manual_names_within_cell():
@@ -286,3 +297,171 @@ def test_status_icons_are_actually_drawn():
     assert nonbg((345, 163, 377, 168)) >= 20   # #21 徽章顶条（原型 32；旧空矩形上方 0）
     assert nonbg((400, 186, 451, 226)) >= 300  # #24（原型 746；旧 0）
     assert im.getpixel((250, 39)) == tuple(TEXT)  # #11 方框上沿（旧为 PANEL 背景）
+
+
+# ---- m60：Playback 组（入口 / selection 浮层 / Histogram / stub）-----------------
+
+PB_MODES = ("Standard Information Display", "Detailed Information Display",
+            "Histogram Display", "RGB Histogram Display", "No Information Display")
+PB_HIST = ("Histogram (Brightness)", "Switch RGB histogram/Brightness histogram", "Protect setting",
+           "Card slot number in use", "Folder number-File number", "Save RAW Data", "File Format",
+           "Shutter speed", "Aperture value", "Sensitivity", "EV Compensation",
+           "Histogram (R)", "Histogram (G)", "Histogram (B)")
+
+
+def test_playback_mode_and_hist_items_are_manual_text():
+    """m60：5 种回放显示模式 + Histogram 14 字段原文（txt 1099–1123 / 1457–1486）。"""
+    from k3ii.ui.realscreen import PB_DISPLAY_MODES, PB_HIST_ITEMS
+    assert PB_DISPLAY_MODES == PB_MODES
+    assert PB_HIST_ITEMS == PB_HIST
+    assert len(PB_DISPLAY_MODES) == 5 and len(PB_HIST_ITEMS) == 14
+
+
+def test_play_enters_playback_and_returns_to_origin(tmp_path):
+    """PLAY：从 status/panel/select/liveview 任一处进入 pb_std，再按回原页；Playback 内 LIVE 忽略。"""
+    from k3ii.ui.realscreen import RealStatusSource, CAPTION, CAPTION_PANEL, CAPTION_SELECT, CAPTION_LIVEVIEW, CAPTION_PB_STD
+    src = RealStatusSource(tmp_path / "x.png")
+    assert src.page == "status"
+    assert src.handle_key("PLAY") is True and src.page == "pb_std" and src.caption == CAPTION_PB_STD
+    assert src.handle_key("LIVE") is False and src.page == "pb_std", "Playback 内 LIVE 忽略，避免双栈"
+    assert src.handle_key("KEY90") is False
+    assert src.handle_key("PLAY") is True and src.page == "status" and src.caption == CAPTION
+    # 从 panel 进入→回 panel；从 select 进入→回 select
+    assert src.handle_key("KEY8F") is True and src.page == "panel" and src.handle_key("PLAY") is True
+    assert src.handle_key("PLAY") is True and src.page == "panel" and src.caption == CAPTION_PANEL
+    assert src.handle_key("KEY8F") is True and src.page == "select" and src.handle_key("PLAY") is True
+    assert src.handle_key("PLAY") is True and src.page == "select" and src.caption == CAPTION_SELECT
+    # 从 liveview 进入→回 liveview；非 Playback 的 DISP 三态不受影响
+    assert src.handle_key("LIVE") is True and src.page == "liveview"
+    assert src.handle_key("PLAY") is True and src.page == "pb_std"
+    assert src.handle_key("PLAY") is True and src.page == "liveview" and src.caption == CAPTION_LIVEVIEW
+    assert src.handle_key("KEY8F") is False, "liveview 页 DISP 仍不动作"
+    assert src.handle_key("LIVE") is True and src.page == "select"
+
+
+def test_playback_selection_overlay_navigation_and_confirm(tmp_path):
+    """KEY8F 开 5 项浮层；4WL/4WR 移高亮（循环）；4WOK 确认到对应页；DISP 取消回上次确认模式。"""
+    from k3ii.ui.realscreen import (RealStatusSource, PB_MODE_PAGES, CAPTION_PB_SELECT,
+                                    CAPTION_PB_HIST, CAPTION_PB_DETAIL_STUB, CAPTION_PB_NONE)
+    src = RealStatusSource(tmp_path / "x.png")
+    assert src.handle_key("PLAY") is True and src.page == "pb_std"
+    assert src.handle_key("KEY8F") is True and src.page == "pb_select" and src.caption == CAPTION_PB_SELECT
+    assert src.capture()["info"]["selected"] == 0
+    assert src.handle_key("4WR") is True and src.capture()["info"]["selected"] == 1
+    assert src.handle_key("4WL") is True and src.capture()["info"]["selected"] == 0
+    assert src.handle_key("4WL") is True and src.capture()["info"]["selected"] == 4, "循环到末尾"
+    assert src.handle_key("4WOK") is True and src.page == "pb_none" and src.caption == CAPTION_PB_NONE
+    # 从 pb_none 再开浮层：高亮=4；左移 2 次 → 2（Histogram）→ 确认
+    assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 4
+    assert src.handle_key("4WL") is True and src.handle_key("4WL") is True and src.capture()["info"]["selected"] == 2
+    assert src.handle_key("4WOK") is True and src.page == "pb_hist" and src.caption == CAPTION_PB_HIST
+    # 从 pb_hist 开浮层→右移到 3（RGB）→ 4WOK → pb_hist_rgb
+    assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 2
+    assert src.handle_key("4WR") is True and src.handle_key("4WOK") is True and src.page == "pb_hist_rgb"
+    # 从 pb_hist_rgb 开浮层→右移到 0（循环）→确认→pb_std；再从 pb_std 选 1→pb_detail_stub
+    assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 3
+    for _ in range(2):
+        assert src.handle_key("4WR") is True
+    assert src.capture()["info"]["selected"] == 0
+    assert src.handle_key("4WOK") is True and src.page == "pb_std"
+    assert src.handle_key("KEY8F") is True and src.handle_key("4WR") is True and src.handle_key("4WOK") is True
+    assert src.page == "pb_detail_stub" and src.caption == CAPTION_PB_DETAIL_STUB
+    # DISP 取消：从 pb_detail_stub 开浮层→右移→KEY8F → 回 pb_detail_stub（不改模式）
+    assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 1
+    assert src.handle_key("4WR") is True and src.capture()["info"]["selected"] == 2
+    assert src.handle_key("KEY8F") is True and src.page == "pb_detail_stub"
+    # 4WOK 在非浮层 no-op；PLAY 退出回原页
+    assert src.handle_key("4WOK") is False and src.page == "pb_detail_stub"
+    assert src.handle_key("PLAY") is True and src.page == "status"
+    assert PB_MODE_PAGES == ("pb_std", "pb_detail_stub", "pb_hist", "pb_hist_rgb", "pb_none")
+
+
+def test_playback_hist_brightness_rgb_toggle(tmp_path):
+    """非浮层 4WL/4WR 在 Histogram 页切 Brightness↔RGB（手册 ▲▼ 的宿主演示）；其它页 no-op。"""
+    from k3ii.ui.realscreen import RealStatusSource, CAPTION_PB_HIST
+    src = RealStatusSource(tmp_path / "x.png")
+    assert src.handle_key("PLAY") is True and src.handle_key("KEY8F") is True
+    for _ in range(2):
+        assert src.handle_key("4WR") is True
+    assert src.handle_key("4WOK") is True and src.page == "pb_hist"
+    assert src.capture()["info"]["hist_kind"] == "bright"
+    assert src.handle_key("4WR") is True and src.page == "pb_hist_rgb" and src.caption == CAPTION_PB_HIST
+    assert src.capture()["info"]["hist_kind"] == "rgb"
+    assert src.handle_key("4WL") is True and src.page == "pb_hist"
+    assert src.handle_key("4WL") is True and src.page == "pb_hist_rgb", "4WL/4WR 都切换（▲▼ 两键同义）"
+    assert src.handle_key("4WOK") is False
+    # 非 Histogram 页的 4WL/4WR 不动作（stub 的翻页留 m61）
+    assert src.page == "pb_hist_rgb"
+    assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 3
+    assert src.handle_key("4WL") is True and src.handle_key("4WOK") is True   # 3→2 → pb_hist
+    assert src.page == "pb_hist"
+    assert src.handle_key("KEY8F") is True and src.handle_key("4WL") is True and src.handle_key("4WOK") is True  # 2→1
+    assert src.page == "pb_detail_stub"
+    assert src.handle_key("4WL") is False and src.handle_key("4WR") is False
+
+
+def test_playback_renders_are_480x320_and_distinct():
+    """所有 Playback 渲染 480×320 RGB 确定性；selection 高亮不同 / Brightness≠RGB / Standard≠None / stub。"""
+    from k3ii.ui.realscreen import (render_pb_standard, render_pb_none, render_pb_select, render_pb_hist,
+                                    render_pb_detail_stub, PB_DISPLAY_MODES)
+    def raw(im):
+        import io
+        b = io.BytesIO(); im.save(b, "PNG"); return b.getvalue()
+    imgs = {"std": render_pb_standard(), "none": render_pb_none(), "sel0": render_pb_select(0),
+            "sel2": render_pb_select(2), "bright": render_pb_hist("bright"), "rgb": render_pb_hist("rgb"),
+            "stub": render_pb_detail_stub()}
+    for name, im in imgs.items():
+        assert im.size == (480, 320) and im.mode == "RGB", name
+        assert raw(im) == raw({"std": render_pb_standard, "none": render_pb_none,
+                               "sel0": lambda: render_pb_select(0), "sel2": lambda: render_pb_select(2),
+                               "bright": lambda: render_pb_hist("bright"), "rgb": lambda: render_pb_hist("rgb"),
+                               "stub": render_pb_detail_stub}[name]()), name
+    assert raw(imgs["sel0"]) != raw(imgs["sel2"])
+    assert raw(imgs["bright"]) != raw(imgs["rgb"])
+    assert raw(imgs["std"]) != raw(imgs["none"])
+    assert raw(imgs["std"]) != raw(imgs["stub"])
+    # selection 不越界（selected 取模）：5 → 0；99 → 4（No Information）
+    assert raw(render_pb_select(len(PB_DISPLAY_MODES))) == raw(imgs["sel0"])
+    assert raw(render_pb_select(99)) == raw(render_pb_select(4))
+
+
+def test_playback_captions_sources_and_info(tmp_path):
+    """每页 caption 双标（印刷/PDF）+ 宿主绘制/占位/非固件像素；info 字段如实。"""
+    from k3ii.ui.realscreen import RealStatusSource, PB_DISPLAY_MODES, PB_HIST_ITEMS
+    src = RealStatusSource(tmp_path / "x.png")
+    def info():
+        return src.capture()["info"]
+    assert src.handle_key("PLAY") is True
+    cap = info()
+    assert cap["source"] == "manual 印刷 p.14 (PDF p.16)" and cap["playback_image_placeholder"] is True
+    assert "印刷 p.14" in src.caption and "PDF p.16" in src.caption
+    assert "宿主绘制" in src.caption and "占位" in src.caption and "非固件像素" in src.caption
+    # selection
+    assert src.handle_key("KEY8F") is True
+    i = info()
+    assert i["options"] == list(PB_DISPLAY_MODES) and i["select_implemented"] is True and i["selected"] == 0
+    assert "selection" in src.caption and "印刷 p.14" in src.caption and "PDF p.16" in src.caption
+    assert "宿主绘制" in src.caption and "非固件像素" in src.caption
+    # stub
+    assert src.handle_key("4WR") is True and src.handle_key("4WOK") is True and src.page == "pb_detail_stub"
+    i = info()
+    assert i["detail_implemented"] is False and i["fields_total"] == 50 and i["playback_image_placeholder"] is True
+    assert "印刷 p.14–15" in src.caption and "PDF p.16–17" in src.caption and "stub" in src.caption
+    # hist bright（从 stub 开浮层高亮=1，右移到 2 → Histogram）
+    assert src.handle_key("KEY8F") is True and src.handle_key("4WR") is True and src.handle_key("4WOK") is True
+    assert src.page == "pb_hist"
+    i = info()
+    assert i["fields"] == len(PB_HIST_ITEMS) == 14 and i["hist_kind"] == "bright"
+    assert "印刷 p.15" in src.caption and "PDF p.17" in src.caption and "示意" in src.caption
+    assert "占位" in src.caption and "非固件像素" in src.caption
+    # hist rgb
+    assert src.handle_key("4WR") is True and info()["hist_kind"] == "rgb"
+    assert "RGB" in src.caption and "印刷 p.15" in src.caption
+    # none（从 pb_hist_rgb 开浮层高亮=3，右移 1 到 4 → No Information）
+    assert src.handle_key("KEY8F") is True and src.capture()["info"]["selected"] == 3
+    assert src.handle_key("4WR") is True and src.capture()["info"]["selected"] == 4
+    assert src.handle_key("4WOK") is True and src.page == "pb_none"
+    i = info()
+    assert i["playback_image_placeholder"] is True
+    assert "No Information Display" in src.caption and "印刷 p.14" in src.caption and "PDF p.16" in src.caption
+    assert "占位" in src.caption and "非固件像素" in src.caption

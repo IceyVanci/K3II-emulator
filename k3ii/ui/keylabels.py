@@ -33,6 +33,8 @@ MATRIX_LABELS = {"4WU": "4WU 上", "4WD": "4WD 下", "4WL": "4WL 左",
                  "4WR": "4WR 右", "4WOK": "4WOK", "LIVE": "LIVE"}
 # --fwmenu / --camera 的按键条：6 个直读键 + 5 个矩阵导航键
 FWMENU_KEY_ORDER = KEY_ORDER + NAV_KEY_ORDER
-# --realscreen 的按键条（m50）：6 个直读键 + LIVE 宿主演示键（固件矩阵 group0 位7 / 开关 0x06 的固件名；
-# 手册里 Live View 是 K=Live View/REC button —— 用固件名 LIVE 的矩阵位作演示入口，不宣称等于真机 K 键）
-REALSCREEN_KEY_ORDER = KEY_ORDER + ("LIVE",)
+# --realscreen 的按键条（m50/m60）：6 个直读键 + LIVE + PLAY + 4WL/4WR/4WOK = **11 键 2 行**。
+#   LIVE（m50）：固件矩阵 group0 位7 / 开关 0x06 的固件名（手册 Live View 是 K 键 —— 只作演示入口，不宣称等于真机 K 键）。
+#   PLAY（m60）：**宿主演示键**（不是真机 Playback(3)；不进 MATRIX_LABELS / DIRECT_KEY_MODES → 走 _on_direct_without_fold）。
+#   4WL/4WR/4WOK（m60）：固件矩阵键（m46 已有）；Playback 内作 ◀/▶/OK 的宿主演示语义。
+REALSCREEN_KEY_ORDER = KEY_ORDER + ("LIVE", "PLAY", "4WL", "4WR", "4WOK")

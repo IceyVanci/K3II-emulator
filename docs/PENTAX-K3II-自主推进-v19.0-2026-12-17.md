@@ -18,4 +18,16 @@
 - 测试：`test_status_drawn_field_coverage_is_honest` 改 `STATUS_LIST_ONLY==()`/26；新增 `test_status_icons_are_actually_drawn`（4 条 pixel guard）；realscreen 14 passed（聚焦 29 passed / 1.94 s）；collect **518→519**。
 - 图/文档：docs/images 重生成——status `efca484d9370`（18,916 B）、select `714bd8c72b58`、four `15e94501457e`；panel/liveview 不变。README（顶部/§0.5.2/测试数 519）、入口 2026-12-17（§1/§4/§5/§6/§8）、m53/m56/m51/m54 追记同步。
 - 门禁：19:00:5x `--fast` **32.2 s 四绿**（verify_all 20.4 / verify_lv 11.0 / consistency 0.8）；consistency 一致（519；源 def 505）；doc audit 162/162/0。
-- 报告 `_analysis/m59_status_icons.md` + 设计 `m59_status_icons_design.md`；提交。
+- 报告 `_analysis/m59_status_icons.md` + 设计 `m59_status_icons_design.md`；提交 `3c73e69`（19:01）。
+
+## 3. 19:04–19:2x · m60（v19.0 第 2 片）：Playback 组（11 键条 + PLAY + selection 5 项 + Histogram + Standard/None + Detailed stub）
+
+- 设计：`_analysis/m59_playback_design.md`（playback-designer，19:04；165 行）：50 字段=Still p1 38+Page2 8+Movies 28 并集（非一屏）；5 模式/14 字段原文；11 键入口 `KEY_ORDER+(LIVE,PLAY,4WL,4WR,4WOK)`；浮层/Histogram/Stub 480×320 坐标；m61/m62 切片。
+- 代码 `realscreen.py`：`PB_DISPLAY_MODES/PB_MODE_PAGES/PB_HIST_ITEMS/PB_STD_EXAMPLE/PB_HIST_EXAMPLE` + 5 caption；`_photo_placeholder/_pb_flash_icon/_pb_footer/_pb_top_hist/_pb_bottom_bar/_pb_mode_icon`；`render_pb_standard/none/detail_stub/select(selected)/hist(kind)`；`RealStatusSource` 增 PLAY/Playback 状态机（`_before_playback/_pb_mode/_pb_sel`，KEY8F 浮层开关、4WL/4WR 高亮或 Brightness↔RGB、4WOK 确认、PLAY 退出、LIVE 忽略）；`info` 增 playback_image_placeholder/options/selected/select_implemented/fields/hist_kind/detail_implemented/fields_total；`_demo` 增 6 图。
+- `keylabels.REALSCREEN_KEY_ORDER` → 11 键；`PLAY` 不进 MATRIX_LABELS/KEY_LABELS（走 `_on_direct_without_fold`）；`run_ui` help/usage/mode 更新（Playback 组/11 键/页码双标）。
+- 预览目视：selection（压暗 Standard+盒+5 图标/高亮+提示）、Standard/None、Brightness、RGB、stub 均可读；首版 RGB 长脚注越界 → `_pb_footer` 自动缩字号（≤474px）。
+- 测试：更新 2 条旧断言（11 键/PLAY not matrix）；新增 6 条 PB 测试（模式/14 字段 golden；PLAY 进出回原页+LIVE 忽略；浮层循环/确认/取消；Histogram 切换；渲染 480×320 确定性差异；caption/source/info）；realscreen 20 条；聚焦 35 passed（20+10+5；2.21 s）；collect 519→**525**。
+- 图：新增 `k3ii-realscreen-pb-{select,hist,hist-rgb,standard,none,detail-stub}.png` + `k3ii-realscreen-playback.png`（1472×734）；重生成 `k3ii-realscreen-window.png`（11 键；`9847f01570b0`）；status/select/panel/liveview/four 不变。
+- 报告 `_analysis/m60_playback.md`；文档：README 顶部/§0.5.2（+Playback 行/预览图/键条 11 键/525）、入口 2026-12-17（§1/§4/§5/§6/§8）、计划行更新。
+- 门禁：19:13:1x `--fast` **32.2 s 四绿**（verify_all 20.5 / verify_lv 10.9 / consistency 0.7）；consistency 一致（525；源 def 511）；doc audit 162/162/0；全量 525 见 `m60_final_gate.md`。
+- 下一步：**m61 Detailed Still**（p1 1–38 + Page2 43–50 = 46 项；4WL/4WR 翻页；stub 换真页；DETAILED_ITEMS 50 原文/并集测试）→ m62 Movies 28（并集 50）。
