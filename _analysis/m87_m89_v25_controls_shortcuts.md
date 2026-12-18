@@ -91,6 +91,7 @@
 
 ## 5. 全量验证（提交前）
 
-- **585 passed, 0 skipped, 1 warning in 457.51 s**（pytest 458.3 / verify_all 23.3 / verify_lv 13.2 / consistency 1.5）；四项 **496.3 s**；AV 噪声 148 行；exit 0 → `_analysis/m87_gate_full_585.txt`（03:31:41–03:39:57）。
+- **585 passed, 0 skipped, 1 warning**：首跑 `m87_gate_full_585.txt`（03:31:41–03:39:57）**457.51 s**（pytest 458.3 / verify_all 23.3 / verify_lv 13.2 / consistency 1.5），四项 **496.3 s**，AV 148；Tee 包装收尾因并发读取文件报 exit1，gate 输出完整。
+- **干净重跑（Python wrapper，无并发读日志）** 03:43:4x–03:53:49：`sandbox_gate exit=0`；pytest **585 passed / 554.04 s**（554.9），verify_all 31.7、verify_lv 15.8、consistency 1.7；四项 **604.1 s**；AV 148；`_analysis/m87_gate_full_585b.txt`。
 - collect 585 / 源 def 571；focused **95 passed**；无字体 **90 passed, 5 skipped**；doc audit 162/162/0；consistency 一致。
 - verify_evening/selfcheck/demo/clean-clone 见 `PENTAX-K3II-收口-v25.0-2026-12-19.md` 与推进记录。

@@ -44,11 +44,11 @@
 | 新增/改测试 | hostparams 8→10；keybindings 5；controls_widgets 4；controls_panel 2；panels 9 改 controls 实装/flag/gap；realscreen 31 | 报告 |
 | 隐藏 Tk smoke | `v25_controls_smoke.py` 通过（F6/F7/F8 三面板、模式点击/滚轮/环绕/环外、对焦按钮 invoke、快捷键 9、F8 开合、WM close、destroy） | `_analysis/refs/`（ignored） |
 | 真窗 CUA | 四窗 bounds 无重叠（上 1.4）；截图 4 张；控制窗标题不截断 | CUA `getWindows`/`getScreenshot` |
-| 全量 gate（585） | **585 passed, 0 skipped, 1 warning in 457.51 s**（pytest 458.3 / verify_all 23.3 / verify_lv 13.2 / consistency 1.5）；四项 **496.3 s**；**AV 148**；exit 0（03:31:41–03:39:57） | `_analysis/m87_gate_full_585.txt` |
+| 全量 gate（585） | **585 passed, 0 skipped, 1 warning**；首跑 03:31:41–03:39:57：457.51 s（pytest 458.3 / verify_all 23.3 / verify_lv 13.2 / consistency 1.5），四项 **496.3 s**，AV 148（`m87_gate_full_585.txt`；Tee 包装收尾遇并发读锁报 exit1，输出完整）；**无并发干净重跑** 03:43:4x–03:53:49（wrapper **exit 0**）：pytest **554.04 s**（554.9）、verify_all 31.7、verify_lv 15.8、consistency 1.7，四项 **604.1 s**，AV 148（`m87_gate_full_585b.txt`） | `m87_gate_full_585.txt` + `m87_gate_full_585b.txt` |
 | verify_evening | **exit 0 / 全部通过**（9 段 16 项 OK；最终 03:42:58 本机） | `_analysis/m87_verify_evening.txt` |
 | selfcheck / demo | `--selfcheck` **exit 0、自检结果全部通过**（4 源 OK）；`run_demo.py --fast` **exit 0** | `_analysis/m87_selfcheck.txt`、`m87_demo_fast.txt` |
 | 文档门禁 | doc audit **162/162/0**；consistency **全部一致**（入口/README=585；源 def 571；全量 gate 内 consistency 1.5 s OK） | 本轮实测 |
-| clean-clone | __CLEANCLONE__ | `_analysis/m87_clean_clone_v25_final.md` |
+| clean-clone | HEAD `6378556`：**zip 7,581,070 B；3932 = tracked 3930 + 2**；collect **585**（1.76 s）；selfcheck 全部通过（exit 0，3.8 s）；focused **95 passed**（exit 0，9.4 s）；`--fast` **48.4 s** 四项 OK（pytest SKIP，48.2 s）；demo `--fast` exit 0；副本 `F:\gfx100s-emulator\_audit_cleanclone_v25_final` | `_analysis/m87_clean_clone_v25_final.md` |
 
 ## 3. 诚实边界 / 未做
 

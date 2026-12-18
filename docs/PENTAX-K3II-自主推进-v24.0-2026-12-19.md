@@ -34,7 +34,10 @@
 | 03:29–03:31 | 文档：报告 `m87_m89_v25_controls_shortcuts.md`、入口 v25.0、收口 v25.0、README（585/571）、审计 item15；consistency 全部一致（585/571）+ doc audit 162/162/0 | 本轮实测 |
 | 03:31:41–03:39:57 | **全量 gate（585）**（job `pwsh-1704b798b84e418c`，exit 0）→ `_analysis/m87_gate_full_585.txt`：**585 passed, 0 skipped, 1 warning in 457.51 s**（pytest 458.3 / verify_all 23.3 / verify_lv 13.2 / consistency 1.5）；四项 **496.3 s**；**AV 148** | `m87_gate_full_585.txt` |
 | 03:40–03:43 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（自检结果全部通过）；`run_demo --fast` exit 0；日志 `m87_verify_evening.txt`/`m87_selfcheck.txt`/`m87_demo_fast.txt` | 本轮实测 |
-| 03:43– | 提交 v25.0（代码+文档+截图）；干净重跑全量 gate（日志 `m87_gate_full_585b.txt`：首次 gate 四项全过/585 passed/457.51s，但 Tee 包装最后写回遇并发读锁报 exit1，重跑取无歧义 exit0）；clean-clone；随后 v26.0 | （下续） |
+| 03:43 | 提交 v25.0 代码+文档+截图 = **`6378556`**（24 files changed, 1221 insertions(+), 28 deletions(-)；tracked 3930） | git log |
+| 03:43–03:53 | 无并发干净重跑全量 gate（wrapper job `pwsh-bf72e8fa72a541e9`，exit 0，log `m87_gate_full_585b.txt`，UTF-8）：**585 passed, 0 skipped, 1 warning in 554.04 s**（pytest 554.9 / verify_all 31.7 / verify_lv 15.8 / consistency 1.7）；四项 **604.1 s**；AV 148；wrapper 03:53:49 结束（较首跑慢因同时做 v26 预备，不改变通过事实） | `m87_gate_full_585b.txt` |
+| 03:55–03:56 | **v25 clean-clone**（HEAD 6378556）：zip 7,581,070 B；**3932 = tracked 3930 + 2**；collect **585**；selfcheck 全部通过（3.8 s）；focused **95 passed**（9.4 s）；`--fast` **48.4 s**（四项 48.2 s；verify_all 30.7/verify_lv 16.6/consistency 0.9）；demo exit0（15.7 s）；日志 `m87_clean_clone_v25_final.txt`，报告 `m87_clean_clone_v25_final.md` | 本轮实测 |
+| 03:56– | 提交 v25 clean-clone 报告/填数；随后拷入 v26.0 暂存改动（UI 主题+整理窗口）跑测试/真窗截图 | （下续） |
 
 ### v24.0 完成项（已编码）
 
