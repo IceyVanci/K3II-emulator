@@ -15,7 +15,7 @@ def _sha(path):
 
 def test_panel_overrides_catalog_and_caption_helpers():
     hp = HostParams()
-    assert PANEL_HOST_KEYS == ("exposure_mode", "focus", "filter", "format")
+    assert PANEL_HOST_KEYS == ("exposure_mode", "focus", "filter", "format", "jpeg_pixels", "jpeg_quality")
     assert hp.panel_overrides() == {}
     assert hp.set_value("exposure_mode", "Tv") and hp.set_value("filter", "HDR 2")
     assert hp.set_value("format", "RAW+") and hp.set_value("focus", "MF")
@@ -140,3 +140,74 @@ def test_realstatus_panel_hostsync_capture_info_caption_roundtrip(tmp_path):
     src.capture(); assert src.caption == R.CAPTION_PANEL_LV and Image.open(path).tobytes() == R.render_panel_lv().tobytes()
     assert src.handle_key("4WL") is True and src.panel_variant == "A"
     src.capture(); assert src.caption == R.CAPTION_PANEL and Image.open(path).tobytes() == R.render_panel().tobytes()
+
+def test_panel_host_jpeg_pixels_and_quality_field20():
+    hp = HostParams()
+    hp.set_value("jpeg_pixels", "14M"); hp.set_value("jpeg_quality", "GOOD")
+    ov = hp.panel_overrides()
+    assert ov == {"jpeg_pixels": "14M", "jpeg_quality": "GOOD"}
+    assert R.panel_host_fields("A", ov) == {"jpeg_pixels": 20, "jpeg_quality": 20}
+    assert R.panel_host_fields("LV", ov) == {"jpeg_pixels": 20, "jpeg_quality": 20}
+    assert R.panel_host_fields("C", ov) == {}
+    cap = R.panel_host_caption("A", R.CAPTION_PANEL, ov)
+    assert "宿主改值格：JPEG Pixels / JPEG Quality" in cap
+    assert "JPEG Pixels / JPEG Quality" in R.panel_host_caption("LV", R.CAPTION_PANEL_LV, ov)
+    assert R.panel_host_caption("C", R.CAPTION_PANEL_C, ov) == R.CAPTION_PANEL_C
+    # 默认/同示例值（ L / BEST ）→ 字节不变；changed 值不同 → 像素不同；C 不受 jpeg 字段影响。
+    a0 = R.render_panel().tobytes(); lv0 = R.render_panel_lv().tobytes(); c0 = R.render_panel_c().tobytes()
+    assert R.render_panel(values={"jpeg_pixels": "L", "jpeg_quality": "BEST"}).tobytes() == a0
+    assert R.render_panel_lv(values={"jpeg_pixels": "L", "jpeg_quality": "BEST"}).tobytes() == lv0
+    a_vals = [{"jpeg_pixels": "14M"}, {"jpeg_pixels": "6M"}, {"jpeg_pixels": "2M"},
+              {"jpeg_quality": "GOOD"}, {"jpeg_quality": "BETTER"},
+              {"jpeg_pixels": "14M", "jpeg_quality": "GOOD"}]
+    seen = {a0}
+    for v in a_vals:
+        ab = R.render_panel(values=v).tobytes(); lvb = R.render_panel_lv(values=v).tobytes()
+        assert ab != a0 and lvb != lv0 and ab != lvb
+        assert ab not in seen, v
+        seen.add(ab)
+        assert R.render_panel_c(values=v).tobytes() == c0
+    # 不同像素与不同品质/组合都产生不同像素（A）
+    assert len({R.render_panel(values=v).tobytes() for v in a_vals}) == len(a_vals) == 6
+
+
+def test_realstatus_panel_jpeg20_roundtrip(tmp_path):
+    path = tmp_path / "x.png"
+    src = R.RealStatusSource(path)
+    assert src.handle_key("KEY8F") is True and src.page == "panel" and src.panel_variant == "A"
+    assert src.adjust_host_param("jpeg_pixels", 1) is True and src.host_params.value("jpeg_pixels") == "14M"
+    assert src.adjust_host_param("jpeg_quality", 1) is True and src.host_params.value("jpeg_quality") == "BETTER"
+    cap = src.capture(); i = cap["info"]
+    assert i["panel_host_overrides"] == {"jpeg_pixels": "14M", "jpeg_quality": "BETTER"}
+    assert i["panel_host_fields"] == {"jpeg_pixels": 20, "jpeg_quality": 20}
+    assert "宿主改值格：JPEG Pixels / JPEG Quality" in src.caption
+    assert Image.open(path).tobytes() == R.render_panel(values={"jpeg_pixels": "14M", "jpeg_quality": "BETTER"}).tobytes()
+    # LV 同 A 布局：#20 同样覆盖
+    assert src.handle_key("4WR") is True and src.panel_variant == "LV"
+    cap = src.capture(); i = cap["info"]
+    assert i["panel_host_fields"] == {"jpeg_pixels": 20, "jpeg_quality": 20}
+    assert "JPEG Pixels / JPEG Quality" in src.caption
+    assert Image.open(path).tobytes() == R.render_panel_lv(values={"jpeg_pixels": "14M", "jpeg_quality": "BETTER"}).tobytes()
+    # C 无 #20 宿主映射（C 的 #20 是 FHD/视频字段）：jpeg changed 不覆盖，caption/pixels 默认；但 filter/exposure_mode 仍若 changed 才覆盖
+    assert src.handle_key("4WR") is True and src.panel_variant == "C"
+    cap = src.capture(); i = cap["info"]
+    assert i["panel_host_overrides"] == {"jpeg_pixels": "14M", "jpeg_quality": "BETTER"}
+    assert i["panel_host_fields"] == {} and src.caption == R.CAPTION_PANEL_C
+    assert Image.open(path).tobytes() == R.render_panel_c().tobytes()
+    # 回 A；把像素改 2M、品质 GOOD：新像素仍不同且 bytes == render
+    assert src.handle_key("4WL") is True and src.handle_key("4WL") is True and src.panel_variant == "A"
+    assert src.set_host_param("jpeg_pixels", "2M") is True and src.set_host_param("jpeg_quality", "GOOD") is True
+    cap = src.capture(); i = cap["info"]
+    assert i["panel_host_fields"] == {"jpeg_pixels": 20, "jpeg_quality": 20}
+    assert Image.open(path).tobytes() == R.render_panel(values={"jpeg_pixels": "2M", "jpeg_quality": "GOOD"}).tobytes()
+    # 只改回一个（像素回默认 24M → 不再 changed，overrides 仅 jpeg_quality；面板 #20 显示 L + GOOD）
+    assert src.set_host_param("jpeg_pixels", "24M") is True
+    cap = src.capture(); i = cap["info"]
+    assert i["panel_host_overrides"] == {"jpeg_quality": "GOOD"}
+    assert i["panel_host_fields"] == {"jpeg_quality": 20}
+    assert "宿主改值格：JPEG Quality" in src.caption and "JPEG Pixels" not in src.caption
+    assert Image.open(path).tobytes() == R.render_panel(values={"jpeg_quality": "GOOD"}).tobytes()
+    assert src.reset_host_params() is True
+    cap = src.capture(); i = cap["info"]
+    assert i["panel_host_fields"] == {} and src.caption == R.CAPTION_PANEL
+    assert Image.open(path).tobytes() == R.render_panel().tobytes()

@@ -129,7 +129,7 @@ LIVEVIEW_OVERRIDE_ORDER = (("exposure_mode",) + LIVEVIEW_MEASURED
                            + tuple(k for k in LIVEVIEW_SHARED if k != "exposure_mode"))
 
 # v27.0：Control Panel 宿主联动 keys（只覆盖对应手册示例格；未改动→无 override，默认渲染逐字节不变）
-PANEL_HOST_KEYS = ("exposure_mode", "focus", "filter", "format")
+PANEL_HOST_KEYS = ("exposure_mode", "focus", "filter", "format", "jpeg_pixels", "jpeg_quality")
 
 # Status 上没有独立文本字段的 7 项：值 changed 时在状态屏顶栏空区画一行 host 注记（默认不画 → 字节不变）
 STATUS_NOTE_FIELDS = (("custom_image", "CUSTOM"), ("filter", "FILTER"),

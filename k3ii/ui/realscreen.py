@@ -78,12 +78,13 @@ PANEL_CAPTIONS = {"A": CAPTION_PANEL, "LV": CAPTION_PANEL_LV, "C": CAPTION_PANEL
 
 # v27.0：Control Panel 宿主联动（只覆盖 changed 的 host 参数对应格；默认无 override → 原渲染逐字节不变）
 PANEL_HOST_FIELD_BY_VARIANT = {
-    "A": {"focus": 16, "format": 19, "filter": 9},
-    "LV": {"format": 19, "filter": 9},
+    "A": {"focus": 16, "format": 19, "filter": 9, "jpeg_pixels": 20, "jpeg_quality": 20},
+    "LV": {"format": 19, "filter": 9, "jpeg_pixels": 20, "jpeg_quality": 20},
     "C": {"exposure_mode": 23, "filter": 9},
 }
 PANEL_HOST_FIELD_LABELS = {"focus": "AF Mode", "format": "File Format", "filter": "HDR Capture",
-                           "exposure_mode": "Exposure Setting"}
+                           "exposure_mode": "Exposure Setting", "jpeg_pixels": "JPEG Pixels",
+                           "jpeg_quality": "JPEG Quality"}
 PANEL_C_MODE_PROGRAM = {"P": "Program AE", "Sv": "Sensitivity Priority", "Tv": "Shutter Priority",
                         "Av": "Aperture Priority", "TAv": "Shutter & Aperture Priority",
                         "M": "Manual Exposure", "B": "Bulb", "X": "Flash X-Sync"}
@@ -605,6 +606,7 @@ def render_panel(width=W, height=H, variant="A", values=None):
     m76：`variant="LV"` 时只把 #16/#17 换成 Live View 面板内容（其余 22 格与 A 逐字节相同）；
     默认 `"A"` 的调用/像素/文字调用序列完全不变。
     v27.0：`values` 仅含 changed 的 host 参数（focus/format/filter/exposure_mode）时覆盖对应格；
+    v31.0：另 A/LV #20 的 jpeg_pixels（文本）/jpeg_quality（文字代替星）按 changed 覆盖。
     默认 None/{} 走原手册示例（逐字节不变）。
     """
     vals = dict(values) if values else {}
@@ -692,11 +694,19 @@ def render_panel(width=W, height=H, variant="A", values=None):
         _text(d, (45, yy + 10), lab, 10, TEXT, anchor="mm")
     # 19：File Format（JPEG；v27：format changed 时覆盖）
     _text(d, (112, 236), str(vals.get("format", "JPEG")), 17, TEXT, anchor="lm")
-    # 20：JPEG Recorded Pixels...（L + ★★☆ 三颗星，质量推断）
-    _text(d, (205, 227), "L", 26, TEXT, anchor="lm")
-    _sparkle(d, 236, 224, 6, TEXT)
-    _sparkle(d, 236, 235, 6, TEXT)
-    _sparkle(d, 236, 246, 6, TEXT)
+    # 20：JPEG Recorded Pixels / Quality（默认 L + 3 星；v31：changed 的 jpeg_pixels/jpeg_quality 覆盖）
+    _px = vals.get("jpeg_pixels")
+    _q = vals.get("jpeg_quality")
+    if _px is not None and str(_px) != "L":
+        _text(d, (205, 227), str(_px), 16, TEXT, anchor="lm")
+    else:
+        _text(d, (205, 227), "L", 26, TEXT, anchor="lm")
+    if _q is not None and str(_q) != "BEST":
+        _text(d, (236, 237), str(_q), 9, TEXT, anchor="lm")
+    else:
+        _sparkle(d, 236, 224, 6, TEXT)
+        _sparkle(d, 236, 235, 6, TEXT)
+        _sparkle(d, 236, 246, 6, TEXT)
     # 21：Shake Reduction/Movie SR（SR + ON；手形以文字近似）
     _text(d, (300, 236), "SR", 13, TEXT, anchor="lm")
     _text(d, (325, 237), "ON", 9, TEXT, anchor="lm")

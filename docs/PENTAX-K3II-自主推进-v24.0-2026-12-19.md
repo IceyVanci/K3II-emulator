@@ -114,7 +114,12 @@
 | 05:20 | 提交 v30.0 = **`c713583`**（16 files changed, 449 insertions(+), 17 deletions(-)；tracked 3980） | git log |
 | 05:21–05:22 | **v30 clean-clone**（HEAD c713583）：zip 8,668,958 B；初始 **3982 = tracked 3980 + 2**；collect **611**（1.64 s）；selfcheck 全部通过（3.0 s）；focused **121 passed**（5.7 s）；`--fast` **31.8 s**（四项 31.7 s；verify_all 19.4/verify_lv 11.3/consistency 1.0）；demo exit0（12.3 s） | `m97_clean_clone_v30_final.txt` |
 | 05:21–05:23 | **v31.0 Control Panel #20 宿主联动** 合入/test：`PANEL_HOST_KEYS` +jpeg_pixels/jpeg_quality；A/LV #20（像素文本 14M/6M/2M；品质文字 BETTER/GOOD；默认 L+3星不变；C 忽略）；+2 tests → collect **613**（源 def 599）；focused 123；无字体 118+5；3 张 PNG（A 14M+GOOD / LV 6M+BETTER / A 2M）；后续文档/gate | 本轮实测 |
-| 05:23– | 提交 v30 clean 报告后写 v31 收口/入口/README/审计并 gate；reviewer-v30 仍在跑 | （下续） |
+| 05:23 | 提交 v30 clean-clone 报告 = **`d1ed931`** | git log |
+| 05:23–05:25 | v31 文档：报告 `m98_v31_panel_jpeg20.md`、入口/收口 v31.0；准备 README/审计/计划；3 张 PNG 证据；测试：collect **613**、源 def **599**、focused **123**、无字体 **118+5** | 本轮实测 |
+| 05:25–05:31 | README（613/599）、审计 item21、计划 §9、报告/入口/收口 v31；doc audit 162/162/0；consistency 一致；**reviewer-v30 返回：无 Blocker，1 Major（prefs 恢复后 auto_arrange=false 仍 after350 排一次）+ 4 Minor（门的路径、旧 prefs 覆盖 CLI、关掉的机身窗 F11 走 panel、open_all 吞异常脏状态）** → 在 v32 修复 | `_analysis/m97_review_v30.md` |
+| 05:23:50–05:30:31 | **全量 gate（613）**（job `pwsh-c7baec6cae714c6d`，wrapper exit 0）→ `_analysis/m98_gate_full_613.txt`：**613 passed, 0 skipped, 1 warning in 368.68 s**（pytest 369.4 / verify_all 19.9 / verify_lv 10.5 / consistency 0.8）；四项 **400.6 s**；**AV 148** | `m98_gate_full_613.txt` |
+| 05:30–05:33 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（全部通过）；`run_demo --fast` exit 0；日志 `m98_verify_evening.txt`/`m98_selfcheck.txt`/`m98_demo_fast.txt` | 本轮实测 |
+| 05:33– | 填数并提交 v31.0；clean-clone v31；随后合入 v32.0（positions 记住窗口位置 + reviewer 修复） | （下续） |
 
 ### v24.0 完成项（已编码）
 
