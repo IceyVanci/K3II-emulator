@@ -13,7 +13,7 @@
 | 20:37–20:45 | **全量 gate（541）**：541 passed, 0 skipped, 1 warning in 405.41 s；四项 440.8 s；AV 148；exit 0 | `_analysis/m77_gate_full_541.txt` |
 | 20:38– | 重开 v22 窗口（PID 4016，800×907）供用户测试；期间未关闭 | 进程/截图 |
 | 20:46–20:48 | `verify_evening` exit 0 / 全部通过；`run_ui --selfcheck` 全部通过；`demo --fast` exit 0 | `_analysis/m77_verify_evening.txt` |
-| 20:49–20:5x | 文档：报告/收口/计划/入口 v22/README/审计+v21 入口横幅；doc audit/consistency；提交；clean-clone（可选） | 见收口 |
+| 20:49–20:51 | 文档：报告/收口/计划/入口 v22/README/审计+v21 入口横幅；doc audit/consistency 通过；提交 **86babac**；**final clean-clone**：3888=3886+2，collect541/selfcheck/focused 51/fast33.9/demo0 | `_analysis/m77_clean_clone_v22_final.md` |
 
 ## 完成项
 

@@ -40,7 +40,7 @@
 | verify_evening | exit 0、结论：全部通过 | `_analysis/m77_verify_evening.txt` |
 | selfcheck / demo | 自检结果全部通过；`run_demo.py --fast` exit 0 | 本轮实测 |
 | 文档门禁 | doc audit 162/162/0；consistency 一致（入口/README=541） | 收口后复跑 |
-| clean-clone | 见记录（收口后运行；可选） | `_analysis/m77_clean_clone_v22_final.md`（若生成） |
+| clean-clone | HEAD 86babac：**3888 = tracked 3886 + 2**；collect 541；selfcheck OK；focused **51 passed**（4.01 s）；fast **33.9 s**；demo 0 | `_analysis/m77_clean_clone_v22_final.md` |
 
 ## 3. 诚实边界 / 未做
 
