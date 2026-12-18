@@ -2,7 +2,7 @@
 
 > 本目录 = 本项目今后唯一的工作区。
 >
-> **最新（2026-12-18 19:22 更新）**：**v21.0 自主长程进行中** —— 工作树 **536 collected**（v20 533 + m74/m76 共 +3 tests；`tests/test_ui_realscreen.py` 31 passed）；已做 **m74** A 模式 31 次文字逐字段/bbox golden、**m75** `host_demo_only`、**m76** Control Panel **Live View 24/28 + C 模式 20/28** 两变体 + **4WL/4WR 宿主演示循环**（panel 页 A→LV→C→A；A 不变）；计划 [自主长程计划 v21.0](docs/PENTAX-K3II-自主长程计划-v21.0-2026-12-18.md)。上一轮 v20.0 收口：[收口 v20.0](docs/PENTAX-K3II-收口-v20.0-2026-12-18.md)、[当前入口-2026-12-18](docs/PENTAX-K3II-当前入口-2026-12-18.md)。
+> **最新（2026-12-18 20:03 更新）**：**v21.0 收口** —— **536 passed, 0 skipped**（全量 490.90 s / 四项 532.2 s / AV 148；e67 3/3）；**m74** A 模式 31 次文字/bbox golden、**m75** `host_demo_only`、**m76** Control Panel **Live View 24/28 + C 模式 20/28**（panel 页 4WL/4WR 宿主演示循环，A 不变）、**AV 148 根因定位**（unicorn 2.1.4 Windows TCG lazy-commit：91 mem_map + 57 emu_start first-chance write AV，被 VEH 重试；不改生产代码）。先读 [当前入口 v21.0](docs/PENTAX-K3II-当前入口-v21.0-2026-12-18.md)、[收口 v21.0](docs/PENTAX-K3II-收口-v21.0-2026-12-18.md)；[v20.0 收口](docs/PENTAX-K3II-收口-v20.0-2026-12-18.md)。
 >
 > **上一轮（v19.0，2026-12-17 20:03）**：先读 [当前入口-2026-12-17](docs/PENTAX-K3II-当前入口-2026-12-17.md) 与 **[收口 v19.0](docs/PENTAX-K3II-收口-v19.0-2026-12-17.md)**（晚场：m59 Status 26/26 → m60 Playback 组 → m61 Detailed Still 46 → m62 Movies 28/并集 50；**530 tests**；全量 529 passed,1 skipped/371.90 s；verify 16 OK；clean-clone 通过；soak e62 用户收尾时中断待续）；早场 [收口 v18.0](docs/PENTAX-K3II-收口-v18.0-2026-12-17.md)；上一版 [当前入口-2026-12-16](docs/PENTAX-K3II-当前入口-2026-12-16.md) / [收口 v17.1](docs/PENTAX-K3II-收口-v17.1-2026-12-16.md)
 > （**12-16 凌晨场**：E56 = E55-5/E55-6 落地；E57 可选加固；m43 回读；测试 490→500；e57/e58/e59 soak 各 3/3；**02:33–05:26 中断 2h53m** 入账）。
@@ -305,7 +305,7 @@ python run_ui.py --fwmenu        # 窗口里出现一页固件字库菜单；点
 这就是 v12.0 的 R01/R02（里程碑 M14），也是目前唯一既零补丁、又能产出固件像素的路线。
 （界面统一标注「固件字库渲染 · 宿主触发（非自然调度）」——不冒充自然调度。）
 
-### 0.5.2 真机显示（路线 A：`--realscreen`，m45 → m73）
+### 0.5.2 真机显示（路线 A：`--realscreen`，m45 → m76）
 
 > **不是固件 UI**：这是宿主按 K-3 II 官方英文手册（`_analysis/refs/k-3-2.pdf`，不入库）的字段表/画面做的**近似复刻示意**——
 > 渲染模块全部像素由 PIL 画（只 import PIL/stdlib，不 import unicorn/machine）；字段名/选项是手册原文，数值是**手册示例**（非机内状态；注意：--realscreen 整条运行仍启动 EmulatorSession，LIVE/4WL/4WR/4WOK 走固件矩阵采样、S1/KEY91 走折叠快路径），

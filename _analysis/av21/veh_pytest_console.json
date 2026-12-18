@@ -1,0 +1,215 @@
+{
+ "when": "2026-12-18T19:15:07+0800",
+ "exitstatus": 0,
+ "av_total": 9,
+ "per_item": [
+  [
+   "tests/test_console_breakthrough.py::test_baseline_is_untouched",
+   4
+  ],
+  [
+   "tests/test_console_breakthrough.py::test_tick_reaches_audio_subsystem_and_passes_it",
+   5
+  ]
+ ],
+ "records": [
+  {
+   "nodeid": "tests/test_console_breakthrough.py::test_baseline_is_untouched",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x379d0",
+   "access": "write",
+   "fault": "0x17180000000",
+   "vq_at_fault": "base=0x17180000000 size=0x40000000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:831:mem_map",
+    "cpu.py:102:__init__",
+    "test_console_breakthrough.py:22:test_baseline_is_untouched",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__",
+    "python.py:1720:runtest"
+   ],
+   "r10": "0x171f03b6fa0",
+   "r11": "0x17180000000",
+   "r8": "0x0",
+   "rsi": "0x2000000"
+  },
+  {
+   "nodeid": "tests/test_console_breakthrough.py::test_baseline_is_untouched",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x38593",
+   "access": "write",
+   "fault": "0x17180400000",
+   "vq_at_fault": "base=0x17180400000 size=0x3fc00000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:763:emu_start",
+    "cpu.py:364:run",
+    "test_console_breakthrough.py:23:test_baseline_is_untouched",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__",
+    "python.py:1720:runtest"
+   ],
+   "r10": "0x171f03b6fa0",
+   "r11": "0x171803fffff",
+   "r8": "0x5",
+   "rsi": "0x14"
+  },
+  {
+   "nodeid": "tests/test_console_breakthrough.py::test_baseline_is_untouched",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0xfd50",
+   "access": "write",
+   "fault": "0x17180800000",
+   "vq_at_fault": "base=0x17180800000 size=0x3f800000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:763:emu_start",
+    "cpu.py:364:run",
+    "test_console_breakthrough.py:23:test_baseline_is_untouched",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__",
+    "python.py:1720:runtest"
+   ],
+   "r10": "0x7ffc3bbb0000",
+   "r11": "0x9090909090909090",
+   "r8": "0x8",
+   "rsi": "0x17180800000"
+  },
+  {
+   "nodeid": "tests/test_console_breakthrough.py::test_baseline_is_untouched",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x385f5",
+   "access": "write",
+   "fault": "0x17180c00000",
+   "vq_at_fault": "base=0x17180c00000 size=0x3f400000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:763:emu_start",
+    "cpu.py:364:run",
+    "test_console_breakthrough.py:23:test_baseline_is_untouched",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__",
+    "python.py:1720:runtest"
+   ],
+   "r10": "0x171f03b6fa0",
+   "r11": "0x17180bffffd",
+   "r8": "0x4",
+   "rsi": "0x20"
+  },
+  {
+   "nodeid": "tests/test_console_breakthrough.py::test_tick_reaches_audio_subsystem_and_passes_it",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x379d0",
+   "access": "write",
+   "fault": "0x17279b20000",
+   "vq_at_fault": "base=0x17279b20000 size=0x40000000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:831:mem_map",
+    "cpu.py:102:__init__",
+    "test_console_breakthrough.py:32:test_tick_reaches_audio_subsystem_and_passes_it",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__",
+    "python.py:1720:runtest"
+   ],
+   "r10": "0x171f0a41500",
+   "r11": "0x17279b20000",
+   "r8": "0x0",
+   "rsi": "0x2000000"
+  },
+  {
+   "nodeid": "tests/test_console_breakthrough.py::test_tick_reaches_audio_subsystem_and_passes_it",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0xa765c",
+   "access": "write",
+   "fault": "0x17279f20000",
+   "vq_at_fault": "base=0x17279f20000 size=0x3fc00000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:763:emu_start",
+    "cpu.py:364:run",
+    "test_console_breakthrough.py:34:test_tick_reaches_audio_subsystem_and_passes_it",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__",
+    "python.py:1720:runtest"
+   ],
+   "r10": "0x171f0a41500",
+   "r11": "0x17279f1fffa",
+   "r8": "0x48",
+   "rsi": "0x171f0879020"
+  },
+  {
+   "nodeid": "tests/test_console_breakthrough.py::test_tick_reaches_audio_subsystem_and_passes_it",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x35852",
+   "access": "write",
+   "fault": "0x1727a320000",
+   "vq_at_fault": "base=0x1727a320000 size=0x3f800000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:763:emu_start",
+    "cpu.py:364:run",
+    "test_console_breakthrough.py:34:test_tick_reaches_audio_subsystem_and_passes_it",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__",
+    "python.py:1720:runtest"
+   ],
+   "r10": "0x0",
+   "r11": "0x1727a31fffd",
+   "r8": "0x2",
+   "rsi": "0x171f0a489b8"
+  },
+  {
+   "nodeid": "tests/test_console_breakthrough.py::test_tick_reaches_audio_subsystem_and_passes_it",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x379d0",
+   "access": "write",
+   "fault": "0x1727a720000",
+   "vq_at_fault": "base=0x1727a720000 size=0x3f400000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:763:emu_start",
+    "cpu.py:364:run",
+    "test_console_breakthrough.py:34:test_tick_reaches_audio_subsystem_and_passes_it",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__",
+    "python.py:1720:runtest"
+   ],
+   "r10": "0x171f0a41500",
+   "r11": "0x1727a720000",
+   "r8": "0x48",
+   "rsi": "0x1"
+  },
+  {
+   "nodeid": "tests/test_console_breakthrough.py::test_tick_reaches_audio_subsystem_and_passes_it",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x387b2",
+   "access": "write",
+   "fault": "0x1727ab20000",
+   "vq_at_fault": "base=0x1727ab20000 size=0x3f000000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:763:emu_start",
+    "cpu.py:364:run",
+    "test_console_breakthrough.py:34:test_tick_reaches_audio_subsystem_and_passes_it",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__",
+    "python.py:1720:runtest"
+   ],
+   "r10": "0x171f0a41500",
+   "r11": "0x1727ab1fffc",
+   "r8": "0x5",
+   "rsi": "0x171f0a41c44"
+  }
+ ]
+}

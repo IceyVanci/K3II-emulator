@@ -35,3 +35,11 @@
 - 测试数变化必须同步：当前入口、README、审计文档、consistency；doc audit 162/162/0 保持。
 - AV：若未根除，不得写“日志干净”；若无改动，继续如实写 148/run。
 - 不早停：goal 保持 active 直至 v21 收口完成；若用户叫停按停收清单 10 分钟内收尾。
+
+---
+
+## 4. 执行结果追记（2026-12-18 20:03 本机）
+
+- A0–A6 全部完成：A1 m74、A2 m75、A3 AV 根因、A4 m76、A5 复核、A6 收口。
+- 测试 533→**536**（m76 +3）；全量 **536 passed, 0 skipped, 1 warning in 490.90 s**；四项 532.2 s；AV 148；e67 3/3（每 run 536；mean 465.78 s；AV 148/run；source_dirty []）。（完整见 [收口 v21.0](PENTAX-K3II-收口-v21.0-2026-12-18.md) 与 [自主推进 v21.0](PENTAX-K3II-自主推进-v21.0-2026-12-18.md)。）
+- AV 148 = 91 mem_map + 57 emu_start；unicorn 2.1.4 Windows TCG lazy-commit；不改生产代码。

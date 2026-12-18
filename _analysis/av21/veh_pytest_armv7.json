@@ -1,0 +1,235 @@
+{
+ "when": "2026-12-18T19:14:14+0800",
+ "exitstatus": 0,
+ "av_total": 9,
+ "per_item": [
+  [
+   "tests/test_armv7_semantics.py::test_ldrt_executes",
+   1
+  ],
+  [
+   "tests/test_armv7_semantics.py::test_strt_executes",
+   1
+  ],
+  [
+   "tests/test_armv7_semantics.py::test_ldrd_and_strd",
+   1
+  ],
+  [
+   "tests/test_armv7_semantics.py::test_ldrex_strex_basic",
+   2
+  ],
+  [
+   "tests/test_armv7_semantics.py::test_vfp_traps_when_fpexc_disabled",
+   1
+  ],
+  [
+   "tests/test_armv7_semantics.py::test_vfp_executes_once_firmware_enables_the_fpu",
+   2
+  ],
+  [
+   "tests/test_armv7_semantics.py::test_firmware_really_executes_thumb",
+   1
+  ]
+ ],
+ "records": [
+  {
+   "nodeid": "tests/test_armv7_semantics.py::test_ldrt_executes",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x379d0",
+   "access": "write",
+   "fault": "0x2231dbf0000",
+   "vq_at_fault": "base=0x2231dbf0000 size=0x40000000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:831:mem_map",
+    "cpu.py:102:__init__",
+    "test_armv7_semantics.py:30:_exec",
+    "test_armv7_semantics.py:50:test_ldrt_executes",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__"
+   ],
+   "r10": "0x2231c19c4c0",
+   "r11": "0x2231dbf0000",
+   "r8": "0x0",
+   "rsi": "0x2000000"
+  },
+  {
+   "nodeid": "tests/test_armv7_semantics.py::test_strt_executes",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x379d0",
+   "access": "write",
+   "fault": "0x2231dbf0000",
+   "vq_at_fault": "base=0x2231dbf0000 size=0x40000000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:831:mem_map",
+    "cpu.py:102:__init__",
+    "test_armv7_semantics.py:58:test_strt_executes",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__",
+    "python.py:1720:runtest"
+   ],
+   "r10": "0x2231c1e9900",
+   "r11": "0x2231dbf0000",
+   "r8": "0x0",
+   "rsi": "0x2000000"
+  },
+  {
+   "nodeid": "tests/test_armv7_semantics.py::test_ldrd_and_strd",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x379d0",
+   "access": "write",
+   "fault": "0x223e04b0000",
+   "vq_at_fault": "base=0x223e04b0000 size=0x40000000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:831:mem_map",
+    "cpu.py:102:__init__",
+    "test_armv7_semantics.py:30:_exec",
+    "test_armv7_semantics.py:75:test_ldrd_and_strd",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__"
+   ],
+   "r10": "0x2231c375580",
+   "r11": "0x223e04b0000",
+   "r8": "0x0",
+   "rsi": "0x2000000"
+  },
+  {
+   "nodeid": "tests/test_armv7_semantics.py::test_ldrex_strex_basic",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x379d0",
+   "access": "write",
+   "fault": "0x224a3d50000",
+   "vq_at_fault": "base=0x224a3d50000 size=0x40000000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:831:mem_map",
+    "cpu.py:102:__init__",
+    "test_armv7_semantics.py:30:_exec",
+    "test_armv7_semantics.py:81:test_ldrex_strex_basic",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__"
+   ],
+   "r10": "0x224a2020080",
+   "r11": "0x224a3d50000",
+   "r8": "0x0",
+   "rsi": "0x2000000"
+  },
+  {
+   "nodeid": "tests/test_armv7_semantics.py::test_ldrex_strex_basic",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x379d0",
+   "access": "write",
+   "fault": "0x223e04c0000",
+   "vq_at_fault": "base=0x223e04c0000 size=0x40000000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:831:mem_map",
+    "cpu.py:102:__init__",
+    "test_armv7_semantics.py:30:_exec",
+    "test_armv7_semantics.py:83:test_ldrex_strex_basic",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__"
+   ],
+   "r10": "0x224a2172030",
+   "r11": "0x223e04c0000",
+   "r8": "0x0",
+   "rsi": "0x2000000"
+  },
+  {
+   "nodeid": "tests/test_armv7_semantics.py::test_vfp_traps_when_fpexc_disabled",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x379d0",
+   "access": "write",
+   "fault": "0x22566620000",
+   "vq_at_fault": "base=0x22566620000 size=0x40000000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:831:mem_map",
+    "cpu.py:102:__init__",
+    "test_armv7_semantics.py:30:_exec",
+    "test_armv7_semantics.py:97:test_vfp_traps_when_fpexc_disabled",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__"
+   ],
+   "r10": "0x2231c37b590",
+   "r11": "0x22566620000",
+   "r8": "0x0",
+   "rsi": "0x2000000"
+  },
+  {
+   "nodeid": "tests/test_armv7_semantics.py::test_vfp_executes_once_firmware_enables_the_fpu",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x379d0",
+   "access": "write",
+   "fault": "0x223e04c0000",
+   "vq_at_fault": "base=0x223e04c0000 size=0x40000000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:831:mem_map",
+    "cpu.py:102:__init__",
+    "test_armv7_semantics.py:109:test_vfp_executes_once_firmware_enables_the_fpu",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__",
+    "python.py:1720:runtest"
+   ],
+   "r10": "0x2231c428040",
+   "r11": "0x223e04c0000",
+   "r8": "0x0",
+   "rsi": "0x2000000"
+  },
+  {
+   "nodeid": "tests/test_armv7_semantics.py::test_vfp_executes_once_firmware_enables_the_fpu",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x379d0",
+   "access": "write",
+   "fault": "0x22566620000",
+   "vq_at_fault": "base=0x22566620000 size=0x40000000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:831:mem_map",
+    "cpu.py:102:__init__",
+    "test_armv7_semantics.py:120:test_vfp_executes_once_firmware_enables_the_fpu",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__",
+    "python.py:1720:runtest"
+   ],
+   "r10": "0x224a2437070",
+   "r11": "0x22566620000",
+   "r8": "0x0",
+   "rsi": "0x2000000"
+  },
+  {
+   "nodeid": "tests/test_armv7_semantics.py::test_firmware_really_executes_thumb",
+   "code": "0xc0000005",
+   "rip": "unicorn.dll+0x379d0",
+   "access": "write",
+   "fault": "0x22628ee0000",
+   "vq_at_fault": "base=0x22628ee0000 size=0x40000000 state=RESERVE allocprot=0x40 prot=0x0",
+   "pyframes": [
+    "unicorn.py:831:mem_map",
+    "cpu.py:102:__init__",
+    "test_armv7_semantics.py:132:test_firmware_really_executes_thumb",
+    "python.py:166:pytest_pyfunc_call",
+    "_callers.py:121:_multicall",
+    "_manager.py:120:_hookexec",
+    "_hooks.py:512:__call__",
+    "python.py:1720:runtest"
+   ],
+   "r10": "0x224a2581080",
+   "r11": "0x22628ee0000",
+   "r8": "0x0",
+   "rsi": "0x2000000"
+  }
+ ]
+}
