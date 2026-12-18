@@ -119,7 +119,10 @@
 | 05:25–05:31 | README（613/599）、审计 item21、计划 §9、报告/入口/收口 v31；doc audit 162/162/0；consistency 一致；**reviewer-v30 返回：无 Blocker，1 Major（prefs 恢复后 auto_arrange=false 仍 after350 排一次）+ 4 Minor（门的路径、旧 prefs 覆盖 CLI、关掉的机身窗 F11 走 panel、open_all 吞异常脏状态）** → 在 v32 修复 | `_analysis/m97_review_v30.md` |
 | 05:23:50–05:30:31 | **全量 gate（613）**（job `pwsh-c7baec6cae714c6d`，wrapper exit 0）→ `_analysis/m98_gate_full_613.txt`：**613 passed, 0 skipped, 1 warning in 368.68 s**（pytest 369.4 / verify_all 19.9 / verify_lv 10.5 / consistency 0.8）；四项 **400.6 s**；**AV 148** | `m98_gate_full_613.txt` |
 | 05:30–05:33 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（全部通过）；`run_demo --fast` exit 0；日志 `m98_verify_evening.txt`/`m98_selfcheck.txt`/`m98_demo_fast.txt` | 本轮实测 |
-| 05:33– | 填数并提交 v31.0；clean-clone v31；随后合入 v32.0（positions 记住窗口位置 + reviewer 修复） | （下续） |
+| 05:33 | 提交 v31.0 = **`88d117b`**（14 files changed, 318 insertions(+), 16 deletions(-)；tracked 3988；含 reviewer-v30 报告） | git log |
+| 05:34–05:35 | **v31 clean-clone**（HEAD 88d117b）：zip 8,746,696 B；初始 **3990 = tracked 3988 + 2**；collect **613**（1.36 s）；selfcheck 全部通过（2.9 s）；focused **123 passed**（5.6 s）；`--fast` **31.0 s**（四项 30.9 s；verify_all 19.6/verify_lv 10.6/consistency 0.7）；demo exit0（11.1 s） | `m98_clean_clone_v31_final.txt` |
+| 05:34–05:36 | 合入 **v32.0 WIP**：positions 记住窗口位置（prefs/remember/恢复/控制窗按钮）；reviewer 修复（init after350 门控、debounce/延迟入口门控、Float scale/Body set_face 门控、显式 `--no-auto-arrange` 优先 prefs、关闭的机身窗 F11 存储路径、open_panel show 失败回滚）；初测 39 related passed；hidden smoke `v32_positions_smoke.py` 通过（恢复位置无 arrange、连按 F11 关窗路径、显式 priority）；tests 613→**619**（+6，源 def 605）；focused 129；无字体 124+5 | 本轮实测 |
+| 05:36– | 提交 v31 clean 报告后写 v32 文档/README/审计并 gate | （下续） |
 
 ### v24.0 完成项（已编码）
 
