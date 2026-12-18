@@ -67,7 +67,7 @@ def test_disp_cycles_status_panel_and_info_select(tmp_path):
     cap = src.capture()
     assert cap["info"]["page"] == "select"
     assert cap["info"]["options"] == list(INFO_SELECT_VIEWFINDER)
-    assert cap["info"]["select_implemented"] is False
+    assert cap["info"]["select_implemented"] is False and "host_demo_only" not in cap["info"]
     assert "印刷 p.13" in cap["info"]["source"] and "PDF p.15" in cap["info"]["source"]
     assert src.handle_key("KEY8F") is True          # DISP：select → status
     assert src.page == "status" and src.caption == CAPTION
@@ -702,6 +702,7 @@ def test_playback_captions_sources_and_info(tmp_path):
     assert src.handle_key("KEY8F") is True
     i = info()
     assert i["options"] == list(PB_DISPLAY_MODES) and i["select_implemented"] is True and i["selected"] == 0
+    assert i["host_demo_only"] is True   # m75：明确仅宿主演示，不是固件 C/D/E 选择
     assert "selection" in src.caption and "印刷 p.14" in src.caption and "PDF p.16" in src.caption
     assert "宿主绘制" in src.caption and "非固件像素" in src.caption
     # detailed（Still p1，m61 真页）

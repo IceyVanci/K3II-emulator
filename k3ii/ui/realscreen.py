@@ -1325,7 +1325,10 @@ class RealStatusSource:
             if page == "pb_select":
                 info["options"] = list(PB_DISPLAY_MODES)
                 info["selected"] = self._pb_sel
-                info["select_implemented"] = True   # 仅宿主演示（4WL/4WR/4WOK）；不是真机 C/D/E
+                # m75（审计清理）：select_implemented 是历史字段；host_demo_only=True 明确它仅宿主 4WL/4WR/4WOK 演示，
+                # 不是固件 C/D/E 选择。非 Playback 的 Shooting Info Display selection 仍是 select_implemented=False。
+                info["select_implemented"] = True
+                info["host_demo_only"] = True
             elif page in ("pb_hist", "pb_hist_rgb"):
                 info["fields"] = len(PB_HIST_ITEMS)
                 info["hist_kind"] = "bright" if page == "pb_hist" else "rgb"
@@ -1336,6 +1339,8 @@ class RealStatusSource:
                 info["detail_kind"] = "movie" if movie else "still"
                 info["detail_part"] = 1 if movie else self._pb_detail_part
                 info["detail_pages"] = 1 if movie else 2
+                # m75（审计）：fields_drawn 是 DETAILED_*_IDS 清单长度（manifest），不是逐次渲染调用计数；
+                # 逐调用点核对/像素守卫另见 tests 与 m61/m62/m70 报告。
                 info["fields_drawn"] = len(DETAILED_MOVIE_IDS) if movie else len(DETAILED_STILL_IDS)
                 info["fields_total"] = len(DETAILED_ITEMS)
                 if movie:
