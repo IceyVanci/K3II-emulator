@@ -164,7 +164,8 @@
 | 06:08–06:10 | 收尾修：`keybindings` F9 desc 补 forest（+ 断言）；8 个旧收口 `__DOCGATE__` 占位清零；最终验收总览 `docs/PENTAX-K3II-最终验收-v24-v33-2026-12-19.md`/`_analysis/m101_final_acceptance.md`；README 链接；doc audit 162/162/0；consistency 一致；提交收尾 **`62c3977`** | git log |
 | 06:08:44–06:15:02 | **收尾后复跑全量 gate（620，HEAD 62c3977）**（job `pwsh-922e4cc2c87b4ce5`，wrapper exit 0）→ `_analysis/m101_gate_full_620.txt`：**620 passed, 0 skipped, 1 warning in 346.98 s**（pytest 347.6 / verify_all 19.3 / verify_lv 10.2 / consistency 0.7）；四项 **377.6 s**；**AV 148** | 本轮实测 |
 | 06:15–06:18 | 收尾后 **verify_evening exit 0**（06:17:44，9 段 16 项 OK）、**selfcheck exit 0**（06:17:47）、**demo exit 0**（06:17:58）；日志 `m101_*`；填验收；doc audit+consistency 复跑；提交验收记录；final clean-clone HEAD 下续 | 本轮实测 |
-| 06:18– | final clean-clone（HEAD 待提交结果）→ 之后保持只读确认/重复门禁，直到 11:30 收尾 | （下续） |
+| 06:18–06:20 | **final clean-clone（HEAD ae065df）**：zip 9,134,740 B；初始 **4007=tracked4005+2**；collect620（1.35 s）；selfcheck OK（3.0 s）；focused130（5.6 s）；fast30.4 s（30.3 s；19.2/10.4/0.7）；demo0（10.7 s） | `m101_clean_clone_final.txt` |
+| 06:20–11:30 | 收尾提交后保持只读确认（计划 08:xx 重复全量 gate / 5 分钟真实 UI soak / 10:xx 最终确认）；**11:30 前不得 complete；到点后填 §6 最终收尾并汇报** | 待续 |
 
 ### v24.0 完成项（已编码）
 
