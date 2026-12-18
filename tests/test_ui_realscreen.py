@@ -367,20 +367,57 @@ PANEL_A_RECTS_GOLDEN = {
 }
 
 
+PANEL_A_TEXT_GOLDEN = (  # m74：31 次 _text 调用（顺序/字段归属/坐标/字号/颜色/锚点）；17/28 无文字
+    (1, "ISO AUTO Setting", (16, 8), 19, "TEXT", "la"),
+    (2, "Adjustment Range", (16, 31), 19, "TEXT", "la"),
+    (3, "1", (357, 18), 11, "TEXT", "mm"),
+    (3, "2", (357, 42), 11, "TEXT", "mm"),
+    (4, "12345", (466, 8), 16, "TEXT", "ra"),
+    (4, "12345", (466, 32), 16, "TEXT", "ra"),
+    (5, "ISO", (18, 68), 7, "DIM", "la"),
+    (5, "AUTO", (18, 80), 7, "DIM", "la"),
+    (5, "100-3200", (60, 85), 27, "TEXT", "lm"),
+    (6, "AUTO", (331, 84), 11, "TEXT", "lm"),
+    (7, "AUTO", (423, 84), 11, "TEXT", "lm"),
+    (8, "OFF", (41, 134), 12, "TEXT", "lm"),
+    (9, "HDR", (147, 118), 9, "DIM", "ma"),
+    (9, "OFF", (147, 131), 12, "TEXT", "ma"),
+    (10, "OFF", (228, 134), 12, "TEXT", "lm"),
+    (11, "ISONR", (333, 118), 9, "DIM", "ma"),
+    (11, "AUTO", (333, 131), 9, "TEXT", "ma"),
+    (12, "NR", (412, 120), 9, "DIM", "lm"),
+    (12, "AUTO", (412, 135), 9, "TEXT", "lm"),
+    (13, "OFF", (41, 185), 12, "TEXT", "lm"),
+    (14, "OFF", (133, 185), 12, "TEXT", "lm"),
+    (15, "ON", (239, 185), 12, "TEXT", "lm"),
+    (16, "AF.S", (302, 185), 17, "TEXT", "lm"),
+    (18, "1", (45, 229), 10, "TEXT", "mm"),
+    (18, "2", (45, 250), 10, "TEXT", "mm"),
+    (19, "JPEG", (112, 236), 17, "TEXT", "lm"),
+    (20, "L", (205, 227), 26, "TEXT", "lm"),
+    (21, "SR", (300, 236), 13, "TEXT", "lm"),
+    (21, "ON", (325, 237), 9, "TEXT", "lm"),
+    (22, "OFF", (420, 237), 12, "TEXT", "lm"),
+    (27, "05/05/2015  10:30 AM", (16, 279), 20, "TEXT", "lm"),
+)
+
 def test_panel_a_mode_layout_and_ink_guards(monkeypatch):
-    """m73：Control Panel A 模式 24/28 字段的版式/边界/24 项 ink guard/选中高亮/值文字（手册 印刷 p.12/PDF p.14）。"""
+    """m73/m74：Control Panel A 模式 24/28 字段版式/边界/24 ink guard/#5 高亮/31 次文字归属与 bbox 适框（手册 印刷 p.12/PDF p.14）。"""
     from k3ii.ui.realscreen import (render_panel, PANEL_A_IDS, PANEL_A_OMITTED_IDS,
                                     PANEL_A_SELECTED_ID, PANEL_A_FIELD_RECTS,
-                                    CAPTION_PANEL, BG, TEXT, EDGE, _font)
+                                    CAPTION_PANEL, BG, TEXT, EDGE, DIM, _font)
     from k3ii.ui import realscreen as _R
     if not isinstance(getattr(_font(7), "path", None), str):
         import pytest
         pytest.skip("无 Windows 字体（fallback）；A 模式 24/28 版式未验证")
     _seen = []
     _orig_text = _R._text
-    def _spy(d, xy, s, *a, **k):
-        _seen.append(s)
-        return _orig_text(d, xy, s, *a, **k)
+    def _spy(d, xy, s, size=14, fill=_R.TEXT, anchor="la"):
+        _s = str(s)
+        _bb = tuple(d.textbbox(tuple(xy), _s, font=_R._font(size), anchor=anchor))
+        _seen.append({"xy": tuple(xy), "s": _s, "size": size,
+                      "fill": tuple(fill), "anchor": anchor, "bbox": _bb})
+        return _orig_text(d, xy, s, size, fill, anchor)
     monkeypatch.setattr(_R, "_text", _spy)
     assert PANEL_A_IDS == tuple(range(1, 23)) + (27, 28) and len(PANEL_A_IDS) == 24
     assert PANEL_A_OMITTED_IDS == (23, 24, 25, 26)
@@ -389,13 +426,25 @@ def test_panel_a_mode_layout_and_ink_guards(monkeypatch):
     assert PANEL_A_SELECTED_ID == 5 and set(PANEL_A_FIELD_RECTS) == set(PANEL_A_IDS)
     assert PANEL_A_FIELD_RECTS == PANEL_A_RECTS_GOLDEN   # 独立 golden（不是从实现 dict 自证）
     im = _R.render_panel()
+    monkeypatch.setattr(_R, "_text", _orig_text)   # 之后确定性复渲染不再污染捕获
     assert im.size == (480, 320) and im.mode == "RGB"
     assert im.tobytes() == render_panel().tobytes()
-    # m73 值文字 golden（捕获 _text 调用；不是 OCR）：抓 JPEG→RAW / 100-3200→200-6400 / AF.S→AF.C
+    # m74：逐字段文字 golden——31 次调用顺序/字段/坐标/字号/颜色/锚点，且每处 bbox 必须在本字段 rect 内
+    assert len(_seen) == len(PANEL_A_TEXT_GOLDEN) == 31
+    _tones = {"TEXT": tuple(TEXT), "DIM": tuple(DIM)}
+    for n, (rec, (fid, want, xy, size, tone, anchor)) in enumerate(zip(_seen, PANEL_A_TEXT_GOLDEN), 1):
+        assert rec["s"] == want and rec["xy"] == xy and rec["size"] == size and rec["anchor"] == anchor, (n, rec)
+        assert rec["fill"] == _tones[tone], (n, rec, tone)
+        x0, y0, x1, y1 = PANEL_A_FIELD_RECTS[fid]
+        bx0, by0, bx1, by1 = rec["bbox"]
+        assert x0 <= bx0 < bx1 <= x1 and y0 <= by0 < by1 <= y1, (n, fid, rec["bbox"], PANEL_A_FIELD_RECTS[fid])
+    assert {r[0] for r in PANEL_A_TEXT_GOLDEN} == set(PANEL_A_IDS) - {17, 28}  # 17/28 仅图形无字
+    # 值文字 golden（捕获 _text 调用；不是 OCR）：抓 JPEG→RAW / 100-3200→200-6400 / AF.S→AF.C
+    _texts = [r["s"] for r in _seen]
     for must in ("ISO AUTO Setting", "Adjustment Range", "100-3200", "HDR", "ISONR", "NR",
                  "AF.S", "JPEG", "SR", "05/05/2015  10:30 AM"):
-        assert must in _seen, (must, _seen)
-    assert "200-6400" not in _seen and "AF.C" not in _seen and "RAW" not in _seen
+        assert must in _texts, (must, _texts)
+    assert "200-6400" not in _texts and "AF.C" not in _texts and "RAW" not in _texts
     # 独立 golden：当前整图 PNG sha256[:12]（与 docs/images/k3ii-realscreen-panel.png 一致）
     import hashlib, io
     _b = io.BytesIO(); im.save(_b, "PNG")
