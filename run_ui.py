@@ -8,7 +8,7 @@
     python run_ui.py --no-capture    # 启动时不自动抓帧
     python run_ui.py --fwtext        # 屏幕区用**固件自己的字库渲染器**画状态（B2 档）
     python run_ui.py --camera        # 一条命令看虚拟相机（= --body --fwmenu）
-    python run_ui.py --realscreen    # 手册示意屏（路线 A）：四屏 + Playback 组（Standard/selection/Histogram/Detailed Still 46·Movies 28；PLAY 宿主演示键；11 键 2 行）
+    python run_ui.py --realscreen    # 手册示意屏（路线 A）：四屏 + Playback 组（Standard/selection/Histogram/Detailed Still 46·Movies 28；PLAY 宿主演示键；11 键 2 行）；v22 窗口内常驻按键说明 + 参数调节台（宿主演示）
 
 窗口内容：
   * 屏幕画布：优先显示**固件自己上传的一帧**；拿不到就退到状态面板（并写明「固件尚未绘制」）；
@@ -104,7 +104,8 @@ def main(argv=None):
                          "Status Screen → Control Panel（A→Live View→C 三变体；A/LV 24/28、C 20/28；panel 页 4WL/4WR 宿主演示循环）→ Shooting Info Display selection"
                          "（取景器 4 选项 · 仅显示）；DISP/KEY8F 三态循环；LIVE 宿主演示键进 Live View（占位 + 26 字段 HUD）；"
                          "m60 键条 11 键 2 行：加 PLAY（宿主演示键，非真机 Playback 键）+ 4WL/4WR/4WOK → Playback 组"
-                         "（Standard / 5 项 selection 浮层 / Histogram Brightness·RGB；Detailed Still 46 项 / Movies 28 项）；回放画面皆占位，非固件像素")
+                         "（Standard / 5 项 selection 浮层 / Histogram Brightness·RGB；Detailed Still 46 项 / Movies 28 项）；回放画面皆占位，非固件像素；"
+                         "v22：窗口常驻『按键说明』（逐键+当前页上下文）；下方『参数调节（宿主演示）』调快门/光圈/ISO/曝光补偿（−/+ 或滚轮），只重画 Status/Live View 示意值，不写固件/机内状态")
     ap.add_argument("--fwtext", action="store_true",
                     help="屏幕区改用固件自己的字库渲染器画状态（B2 档：固件字库渲染 · 宿主触发（非自然调度））")
     ap.add_argument("--fwmenu", action="store_true",
@@ -193,7 +194,8 @@ def main(argv=None):
         mode += "＋机身外壳（%s 主题）" % args.theme
     if args.realscreen:
         mode = ("手册示意屏（路线 A）：K-3 II 四屏 + Playback 组 · 官方手册 印刷 p.10/12/13/11/14–15（PDF p.12/14/15/13/16–17）近似复刻（宿主绘制）"
-                "；DISP/KEY8F 三态循环；LIVE 进 Live View（占位）；PLAY（宿主演示键）+4WL/4WR/4WOK → Playback：selection/Histogram/Detailed Still 46·Movies 28（回放画面占位）")
+                "；DISP/KEY8F 三态循环；LIVE 进 Live View（占位）；PLAY（宿主演示键）+4WL/4WR/4WOK → Playback：selection/Histogram/Detailed Still 46·Movies 28（回放画面占位）"
+                "；v22 窗口常驻按键说明 + 参数调节台（宿主演示：快门/光圈/ISO/曝光补偿；只重画示意值，不写固件/机内状态）")
     elif args.fwmenu:
         mode = ("B2 固件字库菜单（宿主演示：4WU/4WD 上/下移 · 4WOK 进入子页 · MENU(KEY90) 返回上级；"
                 "像素/文案固件，排版/层级/触发宿主）")

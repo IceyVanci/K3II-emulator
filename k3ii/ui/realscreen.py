@@ -45,6 +45,8 @@ import os
 
 from PIL import Image, ImageDraw, ImageFont
 
+from .hostparams import HostParams
+
 W, H = 480, 320
 BG = (15, 15, 15)
 PANEL = (26, 26, 26)
@@ -72,6 +74,15 @@ CAPTION_PANEL_C = (
 )
 PANEL_VARIANTS = ("A", "LV", "C")
 PANEL_CAPTIONS = {"A": CAPTION_PANEL, "LV": CAPTION_PANEL_LV, "C": CAPTION_PANEL_C}
+
+# v22：窗口内常驻「按键说明」的图例（逐键写清作用 + 哪些键在当前示意屏无动作；非真机键义）+ 屏幕图形不可点提示
+REALSCREEN_KEY_LEGEND = (
+    "DISP/KEY8F：Status → Control Panel → Shooting Info Display selection → Status 三态循环。\n"
+    "LIVE：进/出 Live View 页（占位 HUD；宿主演示入口，不是真机 K 键）。  PLAY：进/出 Playback 组（宿主演示键，不是真机回放键）。\n"
+    "4WL 左 / 4WR 右：Control Panel 页切 A / Live View / C 布局；Playback 浮层移高亮、Histogram 切 Brightness↔RGB、Detailed Still 翻页。  4WOK：Playback 浮层确认。\n"
+    "AF / S1 半按 / S2 全按 / KEY90(MENU)：直读键；在 realscreen 示意页无页面动作（AF 未接、S1/S2 快门键、MENU 仅固件键）。  KEY91：仅 Playback Detailed 页切 Still/Movies 示例（宿主）。\n"
+    "注意：屏幕上的弧线/拨盘只是手册图元（装饰，不可点）；下方「参数调节（宿主演示）」可直接改曝光参数。"
+)
 
 # ---- m49：Shooting Info Display selection（手册 印刷 p.13 / PDF p.15）----------------
 # 手册原文（txt 1002–1045）：
@@ -342,7 +353,7 @@ def _evcomp_icon(d, ink=TEXT, dim=DIM):
     d.line((259, 51, 265, 51), fill=ink, width=1)                    # 下右 −
 
 
-def render_status(width=W, height=H):
+def render_status(width=W, height=H, values=None):
     """画 K-3 II Status Screen 的宿主近似复刻（手册 印刷 p.10 / PDF p.12 画面）。返回 PIL.Image。
 
     m53 打磨：顶栏右侧按手册顺序 Wi-Fi → GPS/LOG → SR ON → 电池；去掉顶部弧线、改在 ISO 行左侧画
@@ -353,6 +364,7 @@ def render_status(width=W, height=H):
     `_custom_image_icon`，x402..446/y188..223）；SPOT anchor 186→192 给徽章让位；#11 改对角分割方框 ± `_evcomp_icon`。
     `STATUS_LIST_ONLY = ()`（26/26 均有近似呈现）；#14/#23 不换位（页图编号引线与可见 SPOT 文字矛盾，按可见内容归属）。
     """
+    ex = STANDBY_EXAMPLE if not values else {**STANDBY_EXAMPLE, **values}
     im = Image.new("RGB", (width, height), BG)
     d = ImageDraw.Draw(im)
     # --- 顶栏：曝光模式 / USER 模式 / 星标 / [Wi-Fi → GPS/LOG → SR ON → 电池]（m53 按手册顺序）
@@ -370,10 +382,10 @@ def render_status(width=W, height=H):
     # --- 左列：快门 / 光圈
     _box(d, (10, 36, 234, 96))
     _dial(d, 32, 66, 12)
-    _text(d, (228, 42), STANDBY_EXAMPLE["shutter"], 36, TEXT, anchor="ra")
+    _text(d, (228, 42), ex["shutter"], 36, TEXT, anchor="ra")
     _box(d, (10, 102, 234, 162))
     _dial(d, 32, 132, 12)
-    _text(d, (228, 108), STANDBY_EXAMPLE["aperture"], 36, TEXT, anchor="ra")
+    _text(d, (228, 108), ex["aperture"], 36, TEXT, anchor="ra")
     # --- 右列：EV 条 / ISO
     _box(d, (246, 36, 470, 96))
     _evcomp_icon(d)                             # m59 #11 EV 补偿：框内 ± 斜分（原为裸 ± 文本）
@@ -393,40 +405,40 @@ def render_status(width=W, height=H):
     # m53：e-dial 弧线移到 ISO 行（m47 §3.4：手册在 ISO 行左侧也有弧线）
     _dial(d, 256, 136, 9)
     _text(d, (270, 108), "ISO", 13)
-    _text(d, (270, 128), STANDBY_EXAMPLE["iso_auto"], 9, DIM)
-    _text(d, (468, 108), STANDBY_EXAMPLE["iso"], 36, TEXT, anchor="ra")
+    _text(d, (270, 128), ex["iso_auto"], 9, DIM)
+    _text(d, (468, 108), ex["iso"], 36, TEXT, anchor="ra")
     # --- 中左：AF 点框 + 对焦方式（AF.S）
     _box(d, (30, 172, 108, 232), fill=(20, 20, 20))
     d.rectangle((54, 188, 84, 214), outline=TEXT, width=1)
     d.rectangle((66, 198, 72, 204), fill=TEXT)
     _box(d, (114, 172, 202, 232), fill=(20, 20, 20))
-    _text(d, (158, 199), STANDBY_EXAMPLE["focus"], 17, TEXT, anchor="mm")
+    _text(d, (158, 199), ex["focus"], 17, TEXT, anchor="mm")
     # --- 中右：右簇（#21 徽章在上 / #22 AWB 左 / #14 SPOT 文本 / #24 右 / #25 下）
     # 页图编号引线称 #14 在左框、#23 在中央，但图内中央明明写着 SPOT（AE Metering 示例值）——按可见内容
     # 不换位（SPOT 在右簇上、AF 靶框在左框）；这是读图归属近似，不是手册标注的严格复刻。
     _drive_badge(d)                                             # m59 #21 Drive Mode（盾形徽章+内框 y163..184）
-    _text(d, (360, 192), STANDBY_EXAMPLE["metering"], 16, TEXT, anchor="mm")   # #14 AE Metering（SPOT）
-    _text(d, (300, 216), STANDBY_EXAMPLE["wb"], 14, DIM, anchor="mm")          # #22 AWB
+    _text(d, (360, 192), ex["metering"], 16, TEXT, anchor="mm")   # #14 AE Metering（SPOT）
+    _text(d, (300, 216), ex["wb"], 14, DIM, anchor="mm")          # #22 AWB
     _custom_image_icon(d)                                       # m59 #24 Custom Image（照片+8 辐色轮 x402..446）
     d.polygon([(360, 224), (372, 240), (364, 240), (369, 256), (350, 236), (359, 236)], fill=TEXT)  # #25 闪光
     # --- 底部：文件格式 / 张数 / 存储容量
     d.polygon([(14, 250), (14, 262), (24, 256)], fill=TEXT)
     _text(d, (28, 246), "1", 10, DIM)
     _text(d, (40, 244), "RAW", 15)
-    _text(d, (86, 244), STANDBY_EXAMPLE["raw"], 16)
+    _text(d, (86, 244), ex["raw"], 16)
     # m53：#19 闪光曝光补偿（+1.0 前的小 ± 图标；手册画在 RAW 行右侧）
     d.rounded_rectangle((190, 246, 208, 258), radius=2, outline=DIM, width=1)
     _text(d, (199, 252), "±", 8, DIM, anchor="mm")
-    _text(d, (214, 246), STANDBY_EXAMPLE["ev"], 15)
+    _text(d, (214, 246), ex["ev"], 15)
     d.polygon([(14, 278), (14, 290), (24, 284)], fill=TEXT)
     _text(d, (28, 274), "2", 10, DIM)
     _text(d, (40, 272), "JPEG", 15)
-    _text(d, (88, 272), STANDBY_EXAMPLE["jpeg"], 16)
-    _text(d, (214, 274), STANDBY_EXAMPLE["wb_fine"], 12, DIM)
+    _text(d, (88, 272), ex["jpeg"], 16)
+    _text(d, (214, 274), ex["wb_fine"], 12, DIM)
     # m53：手册底部右侧是 卡/存储图标 + 2000（m48 已删掉多余的右下第二只电池）
     d.rounded_rectangle((394, 286, 414, 302), radius=2, outline=TEXT, width=1)
     d.line((398, 293, 410, 293), fill=TEXT, width=1)
-    _text(d, (470, 300), STANDBY_EXAMPLE["capacity"], 22, TEXT, anchor="ra")
+    _text(d, (470, 300), ex["capacity"], 22, TEXT, anchor="ra")
     return im
 
 
@@ -705,14 +717,14 @@ def render_panel_c(width=W, height=H):
     return im
 
 
-def render_info_select(width=W, height=H):
+def render_info_select(width=W, height=H, values=None):
     """画 Shooting Info Display selection screen（取景器 4 选项版）的宿主示意复刻。
 
     手册 印刷 p.13（PDF p.15）文字表 + 印刷 p.10（PDF p.12）缩略图：底层仍是状态屏画面，
     居中的深色圆角浮层里有标题（示例选中 "Status Screen"）与 4 个横排图标。
     仅做**显示**：C/D 选择、E 确认未实现；图标/位置是近似（缩略图很小，非像素级复刻）。
     """
-    base = render_status(width, height).convert("RGBA")
+    base = render_status(width, height, values=values).convert("RGBA")
     dim = Image.new("RGBA", base.size, (0, 0, 0, 150))
     im = Image.alpha_composite(base, dim).convert("RGB")
     d = ImageDraw.Draw(im)
@@ -744,12 +756,13 @@ def render_info_select(width=W, height=H):
     return im
 
 
-def render_liveview(width=W, height=H):
+def render_liveview(width=W, height=H, values=None):
     """画 Live View（Standard Information Display）的宿主示意复刻（手册 印刷 p.11 / PDF p.13）。
 
     **背景是占位示意**：模拟器没有相机输入/成像链路，直接读取不到取景画面；这里只画带
     "LIVE VIEW placeholder" 字样的渐变占位，并叠 26 字段/手册示例值的近似 HUD（位置/图标近似）。
     """
+    ex = LIVEVIEW_EXAMPLE if not values else {**LIVEVIEW_EXAMPLE, **values}
     im = Image.new("RGB", (width, height), (18, 22, 26))
     d = ImageDraw.Draw(im)
     # 1) 取景画面占位：竖向渐变 + 斜向光带 + 居中字样
@@ -763,13 +776,13 @@ def render_liveview(width=W, height=H):
           anchor="mm")
     # 2) 顶部 HUD（1–11 的图形/值近似）
     d.rectangle((0, 0, width, 32), fill=(14, 16, 18))
-    _text(d, (8, 3), LIVEVIEW_EXAMPLE["exposure_mode"], 24, TEXT)
+    _text(d, (8, 3), ex["exposure_mode"], 24, TEXT)
     d.polygon([(44, 6), (36, 18), (42, 18), (38, 28), (50, 14), (44, 14)], fill=TEXT)   # Flash
     d.rectangle((58, 9, 74, 25), outline=TEXT, width=1)                                   # Drive
     d.rectangle((61, 6, 77, 22), outline=TEXT, width=1)
-    _text(d, (86, 8), LIVEVIEW_EXAMPLE["wb"], 12)
+    _text(d, (86, 8), ex["wb"], 12)
     _sparkle(d, 122, 16, 7)                                                               # Custom Image
-    _text(d, (136, 9), LIVEVIEW_EXAMPLE["filter"], 11, DIM)
+    _text(d, (136, 9), ex["filter"], 11, DIM)
     _wifi(d, 202, 16)
     _text(d, (218, 8), "GPS", 10)
     d.ellipse((250, 8, 270, 28), outline=TEXT, width=1)                                   # AE Metering
@@ -794,7 +807,7 @@ def render_liveview(width=W, height=H):
         d.rectangle((x, 265 - hv, x + bw - 1, 265), fill=DIM)
     _text(d, (8, 202), "HISTOGRAM", 6, DIM)
     # 6) 右中 EV 补偿（16）+ EV 条（17）
-    _text(d, (470, 84), LIVEVIEW_EXAMPLE["ev"], 15, TEXT, anchor="ra")
+    _text(d, (470, 84), ex["ev"], 15, TEXT, anchor="ra")
     for i in range(9):
         x = 398 + i * 8
         h = 8 if i == 4 else 5
@@ -809,15 +822,15 @@ def render_liveview(width=W, height=H):
     # 8) 底部状态行 19–25（+18 操作引导 ±0EV）
     d.rectangle((0, 270, width, 310), fill=(12, 14, 16))
     _text(d, (96, 280), "AE-L", 10, DIM)
-    _text(d, (128, 277), LIVEVIEW_EXAMPLE["shutter"], 16, TEXT)
-    _text(d, (190, 277), LIVEVIEW_EXAMPLE["aperture"], 16, TEXT)
-    _text(d, (238, 277), LIVEVIEW_EXAMPLE["iso"], 16, TEXT)
-    _text(d, (280, 280), LIVEVIEW_EXAMPLE["iso_auto"], 7, DIM)
-    _text(d, (320, 278), LIVEVIEW_EXAMPLE["format"], 13, TEXT)
+    _text(d, (128, 277), ex["shutter"], 16, TEXT)
+    _text(d, (190, 277), ex["aperture"], 16, TEXT)
+    _text(d, (238, 277), ex["iso"], 16, TEXT)
+    _text(d, (280, 280), ex["iso_auto"], 7, DIM)
+    _text(d, (320, 278), ex["format"], 13, TEXT)
     d.rounded_rectangle((350, 279, 364, 297), radius=2, outline=TEXT, width=1)
     _text(d, (357, 288), "1", 9, TEXT, anchor="mm")
-    _text(d, (372, 279), LIVEVIEW_EXAMPLE["capacity"], 14, TEXT)
-    _text(d, (470, 283), LIVEVIEW_EXAMPLE["ev_bar"], 10, DIM, anchor="ra")
+    _text(d, (372, 279), ex["capacity"], 14, TEXT)
+    _text(d, (470, 283), ex["ev_bar"], 10, DIM, anchor="ra")
     _text(d, (width // 2, 314),
           "host drawn · manual print p.11 (PDF p.13) · example values · live image is a placeholder",
           6, DIM, anchor="mm")
@@ -1422,6 +1435,7 @@ class RealStatusSource:
         self.page = "status"
         self.caption = CAPTION
         self.panel_variant = "A"          # m76：A / LV / C（仅在 page=='panel' 时 4WL/4WR 循环；宿主演示）
+        self.host_params = HostParams()    # v22：宿主参数演示（未调整时=各屏手册示例；只影响 Status/Live View 重绘）
         self._before_live = "status"
         self._before_playback = "status"
         self._pb_mode = "pb_std"
@@ -1431,7 +1445,7 @@ class RealStatusSource:
 
     def _render(self, page):
         if page == "status":
-            im = render_status()
+            im = render_status(values=self.host_params.status_values())
         elif page == "panel":
             if self.panel_variant == "LV":
                 im = render_panel_lv()
@@ -1440,9 +1454,10 @@ class RealStatusSource:
             else:
                 im = render_panel()
         elif page == "select":
-            im = render_info_select()
+            im = render_info_select(values=self.host_params.status_values())
         elif page == "liveview":
-            im = render_liveview()
+            _ov = self.host_params.liveview_overrides()
+            im = render_liveview(values=_ov) if _ov else render_liveview()
         elif page == "pb_std":
             im = render_pb_standard()
         elif page == "pb_none":
@@ -1461,7 +1476,9 @@ class RealStatusSource:
         else:
             raise ValueError("未知页面 %r（可选 status/panel/select/liveview/pb_*）" % (page,))
         im.save(self.png_path)
-        info = {"page": page, "example_values": True, "source": self.SOURCES[page]}
+        info = {"page": page, "example_values": True, "source": self.SOURCES[page],
+                "host_params": self.host_params.status_values(),
+                "host_param_overrides": list(self.host_params.changed_keys())}
         if page == "select":
             info["options"] = list(INFO_SELECT_VIEWFINDER)
             info["select_implemented"] = False
@@ -1508,6 +1525,65 @@ class RealStatusSource:
 
     def capture(self):
         return self._render(self.page)
+
+    # ---- v22：宿主参数台 + 窗口按键说明（只读本示意屏状态；不碰固件）---------
+    def host_param_rows(self):
+        """给 Tk 参数台的行：快门速度/光圈/ISO/曝光补偿；未调整时为手册示例默认。"""
+        return self.host_params.rows()
+
+    def adjust_host_param(self, key, delta):
+        """宿主参数步进（-1/+1）；返回是否变化。仅影响 Status/Info selection/Live View 的重绘示意值。"""
+        return self.host_params.step(key, delta)
+
+    def reset_host_params(self):
+        """清空全部宿主参数 override；返回是否确有过调整。"""
+        if not self.host_params.changed_keys():
+            return False
+        self.host_params.reset()
+        return True
+
+    def key_help_text(self):
+        """v22：返回 (title, body) 供窗口常驻「按键说明」显示；按 page/panel_variant 给上下文 + 11 键图例。"""
+        page = self.page
+        if page == "status":
+            title = "Status Screen（状态屏）"
+            ctx = "当前：状态屏（手册示例值；可用下方参数台改曝光参数）。DISP → Control Panel；LIVE → Live View 页；PLAY → Playback 组；4WL/4WR/4WOK 在状态屏无动作。"
+        elif page == "panel":
+            v = self.panel_variant
+            if v == "LV":
+                title = "Control Panel · Live View 面板（24/28）"
+                ctx = "当前：Control Panel · Live View 面板。DISP → Shooting Info Display selection；4WR 右 → C 模式；4WL 左 → A 模式；LIVE → Live View 页；PLAY → Playback 组。"
+            elif v == "C":
+                title = "Control Panel · C 模式（20/28）"
+                ctx = "当前：Control Panel · C 模式。DISP → Shooting Info Display selection；4WR 右 → A 模式；4WL 左 → Live View 面板；LIVE → Live View 页；PLAY → Playback 组。"
+            else:
+                title = "Control Panel · A 模式（24/28）"
+                ctx = "当前：Control Panel · A 模式。DISP → Shooting Info Display selection；4WR 右 → Live View 面板；4WL 左 → C 模式；LIVE → Live View 页；PLAY → Playback 组。"
+        elif page == "select":
+            title = "Shooting Info Display selection"
+            ctx = "当前：Shooting Info Display selection（仅显示 4 选项；C/D/E 选择未实现）。DISP → Status；LIVE → Live View 页；PLAY → Playback；4WL/4WR 无动作。"
+        elif page == "liveview":
+            title = "Live View 页（占位 HUD）"
+            ctx = "当前：Live View 页（占位 HUD，不是真实取景）。LIVE → 返回进入前页面；DISP 在本页无动作；4WL/4WR/4WOK 无动作；PLAY → Playback 组。"
+        elif page == "pb_select":
+            title = "Playback · selection 浮层（宿主演示）"
+            ctx = "当前：Playback · selection 浮层（5 项）。4WL/4WR → 移动高亮；4WOK → 确认所选模式；DISP → 取消回原页；PLAY → 退出 Playback；LIVE 无动作。"
+        elif page == "pb_detail":
+            title = "Playback · Detailed Information Display"
+            ctx = "当前：Playback · Detailed（Still 46 项两页 / Movies 28 项）。4WR/4WL → Still p1/Page2 翻页（Movies 单页无动作）；KEY91 → 切 Still↔Movies（宿主示例）；DISP → 5 项浮层；PLAY → 退出 Playback。"
+        elif page in ("pb_hist", "pb_hist_rgb"):
+            title = "Playback · Histogram Display"
+            ctx = "当前：Playback · Histogram（%s；直方图为示意柱）。4WL/4WR → 切 Brightness↔RGB；DISP → 5 项浮层；PLAY → 退出 Playback。" % ("Brightness" if page == "pb_hist" else "RGB")
+        elif page == "pb_std":
+            title = "Playback · Standard"
+            ctx = "当前：Playback · Standard（回放画面占位）。DISP → 5 项 selection 浮层；PLAY → 退出 Playback 回原页；4WL/4WR/4WOK 在本页无动作。"
+        elif page == "pb_none":
+            title = "Playback · No Information Display"
+            ctx = "当前：Playback · No Information Display。DISP → 5 项 selection 浮层；PLAY → 退出 Playback；4WL/4WR/4WOK 无动作。"
+        else:
+            title = page
+            ctx = "当前页：%s。" % page
+        return ("按键说明 · " + title, ctx + "\n" + REALSCREEN_KEY_LEGEND)
 
     def _enter_playback(self, page):
         self._before_playback = page

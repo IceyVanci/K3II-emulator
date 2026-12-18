@@ -87,7 +87,8 @@ def test_realscreen_does_not_touch_machine():
             mods.update(a.name.split(".")[0] for a in node.names)
         elif isinstance(node, ast.ImportFrom):
             mods.add((node.module or "").split(".")[0])
-    assert mods <= {"PIL", "math", "os", "pathlib", "sys"}, mods
+    # v22：同目录 .hostparams 是纯 Python 常量/索引模块（无 import/无机器访问），可被 realscreen 引用。
+    assert mods <= {"PIL", "math", "os", "pathlib", "sys", "hostparams"}, mods
     assert not ({"unicorn", "machine", "k3ii"} & mods), mods
     # 复刻来源与诚实边界必须写在模块里
     assert "官方" in text and "手册" in text and "宿主绘制" in text

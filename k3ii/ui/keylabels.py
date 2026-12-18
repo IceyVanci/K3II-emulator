@@ -38,3 +38,31 @@ FWMENU_KEY_ORDER = KEY_ORDER + NAV_KEY_ORDER
 #   PLAY（m60）：**宿主演示键**（不是真机 Playback(3)；不进 MATRIX_LABELS / DIRECT_KEY_MODES → 走 _on_direct_without_fold）。
 #   4WL/4WR/4WOK（m60）：固件矩阵键（m46 已有）；Playback 内作 ◀/▶/OK 的宿主演示语义。
 REALSCREEN_KEY_ORDER = KEY_ORDER + ("LIVE", "PLAY", "4WL", "4WR", "4WOK")
+
+# ---- v22：窗口内常驻按键说明（非 realscreen 源/通用兜底）-----------------------------
+# realscreen 源的上下文说明在 realscreen.REALSCREEN_KEY_LEGEND / RealStatusSource.key_help_text()；
+# 其它界面（--camera/--fwmenu/固件菜单等）用这份逐键短说明。
+KEY_HELP = {
+    "AF": "AF 直读键（固件名 AF/0x1C）；当前界面页是否动作由页面决定",
+    "S1": "S1 半按快门（SWS→mode3 byte5.bit4）；界面页动作由页面决定",
+    "S2": "S2 全按快门（SWR/0x1D）；界面页动作由页面决定",
+    "KEY8F": "KEY8F=DISP（固件 0x1F）；显示/页面切换由当前界面源决定",
+    "KEY90": "KEY90=MENU（固件 0x20）；菜单确认/返回视模式而定",
+    "KEY91": "KEY91（0x21 未命名；mode2）；界面页动作由页面决定",
+    "LIVE": "LIVE：Live View 宿主演示入口（非真机 K 键）",
+    "PLAY": "PLAY：Playback 宿主演示键（非真机回放键）",
+    "4WL": "4WL 左：矩阵导航键（左移/上一页/上一项，视页面而定）",
+    "4WR": "4WR 右：矩阵导航键（右移/下一页/下一项，视页面而定）",
+    "4WOK": "4WOK 确认：矩阵导航键（确认/进入，视页面而定）",
+    "4WU": "4WU 上：矩阵导航键（上移，视页面而定）",
+    "4WD": "4WD 下：矩阵导航键（下移，视页面而定）",
+}
+
+
+def generic_key_help(order):
+    """非 realscreen 源/通用兜底的一行按键说明（显示标签=短说明）。"""
+    parts = []
+    for k in order:
+        label = KEY_LABELS.get(k, MATRIX_LABELS.get(k, k))
+        parts.append("%s：%s" % (label, KEY_HELP.get(k, "（无说明）")))
+    return "按键说明（当前界面通用）：" + " ｜ ".join(parts)

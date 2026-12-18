@@ -66,6 +66,12 @@ class TkApp:
         self.body_theme = body_theme
         self._body_parts = []
         self.body_canvas = None
+        self._bg = background
+        self.help_frame = None
+        self.help_title = None
+        self.help_label = None
+        self.param_frame = None
+        self._param_labels = {}
 
         self.root = tk.Tk()
         self.root.title(title)
@@ -116,6 +122,8 @@ class TkApp:
         self.key_canvas.pack(padx=8, pady=8)
         self.key_canvas.bind("<Button-1>", self._on_key_click)
         self._draw_keys()
+        self._build_help(bg)
+        self._build_params(bg)
 
     # ---- 机壳层（C1-2）--------------------------------------------
     def _build_body(self, bg):
@@ -362,6 +370,124 @@ class TkApp:
             text = KEY_LABELS.get(name, name) if name in KEY_LABELS else MATRIX_LABELS.get(name, name)
             c.create_text(x + w // 2, y + h // 2, text=text, fill="#dddddd")
 
+    # ---- v22：窗口内常驻按键说明 + 宿主参数台 -----------------------------
+    def _build_help(self, bg):
+        """窗口内常驻『按键说明』：当前页上下文 + 逐键图例（realscreen）；其它模式用通用短说明。"""
+        self.help_frame = tk.Frame(self.root, bg=bg, highlightthickness=1, highlightbackground="#333333")
+        self.help_frame.pack(fill="x", padx=8, pady=(2, 0))
+        self.help_title = tk.Label(self.help_frame, text="按键说明", anchor="w", fg="#ffd27f", bg=bg,
+                                   font=("Microsoft YaHei UI", 9, "bold"))
+        self.help_title.pack(fill="x", padx=6, pady=(3, 0))
+        self.help_label = tk.Label(self.help_frame, text="", anchor="w", justify="left", fg="#cfcfcf", bg=bg,
+                                   font=("Microsoft YaHei UI", 9), wraplength=760)
+        self.help_label.pack(fill="x", padx=6, pady=(1, 4))
+        self._refresh_help()
+
+    def _refresh_help(self):
+        """按 screen 当前页/变体刷新帮助文本；在首次建窗与每次抓帧（换页）后调用。"""
+        if getattr(self, "help_label", None) is None:
+            return
+        fn = getattr(self.screen, "key_help_text", None)
+        if callable(fn):
+            try:
+                title, body = fn()
+            except Exception as exc:          # 帮助失败绝不能阻断界面
+                title, body = "按键说明", "（生成失败：%s）" % exc
+        else:
+            from .keylabels import generic_key_help
+            title, body = "按键说明（当前界面通用）", generic_key_help(self.key_order)
+        try:
+            self.help_title.config(text=title)
+            self.help_label.config(text=body)
+        except Exception:
+            pass
+
+    def _build_params(self, bg):
+        """仅当 screen 提供 host_param_rows() 时显示『参数调节（宿主演示）』台。"""
+        rows_fn = getattr(self.screen, "host_param_rows", None)
+        if not callable(rows_fn):
+            return
+        try:
+            rows = rows_fn()
+        except Exception:
+            return
+        if not rows:
+            return
+        self._param_labels = {}
+        self.param_frame = tk.LabelFrame(
+            self.root,
+            text="参数调节（宿主演示；点 −/+ 或滚轮；只重画本窗口 Status/Live View 示意值，不写入固件/机内状态）",
+            fg="#ffd27f", bg=bg, font=("Microsoft YaHei UI", 9, "bold"), padx=6, pady=4)
+        self.param_frame.pack(fill="x", padx=8, pady=(6, 6))
+        for idx, row in enumerate(rows):
+            cell = tk.Frame(self.param_frame, bg=bg)
+            cell.grid(row=idx // 2, column=idx % 2, sticky="w", padx=4, pady=2)
+            tk.Label(cell, text=row["label"], width=8, anchor="w", fg="#dddddd", bg=bg,
+                     font=("Microsoft YaHei UI", 9)).pack(side="left")
+            tk.Button(cell, text="−", width=2,
+                      command=lambda k=row["key"]: self._step_param(k, -1)).pack(side="left")
+            val = tk.Label(cell, text=row["value"], width=8, anchor="center", fg="#ffffff", bg="#262626",
+                           font=("Consolas", 11, "bold"), padx=4, pady=1)
+            val.pack(side="left", padx=4)
+            tk.Button(cell, text="+", width=2,
+                      command=lambda k=row["key"]: self._step_param(k, 1)).pack(side="left")
+            val.bind("<MouseWheel>", lambda e, k=row["key"]: self._step_param(k, 1 if getattr(e, "delta", 0) > 0 else -1))
+            self._param_labels[row["key"]] = val
+        tk.Button(self.param_frame, text="恢复手册示例", command=self._reset_host_params).grid(
+            row=2, column=0, columnspan=2, sticky="e", padx=4, pady=(2, 0))
+
+    def _refresh_param_labels(self):
+        rows_fn = getattr(self.screen, "host_param_rows", None)
+        if not callable(rows_fn):
+            return
+        try:
+            rows = rows_fn()
+        except Exception:
+            return
+        for row in rows:
+            lab = self._param_labels.get(row["key"])
+            if lab is not None:
+                lab.config(text=row["value"], fg="#ffd27f" if row.get("changed") else "#ffffff")
+
+    def _step_param(self, key, delta):
+        """参数台 −/+ 或滚轮：只调宿主示意值并重画（screen.adjust_host_param）；不碰固件。"""
+        fn = getattr(self.screen, "adjust_host_param", None)
+        if not callable(fn):
+            return False
+        try:
+            changed = fn(key, delta)
+        except Exception as exc:
+            self._set_status("参数调节失败：%s" % exc, sticky=2.0)
+            return False
+        if not changed:
+            return False
+        self._refresh_param_labels()
+        row = next((r for r in self.screen.host_param_rows() if r["key"] == key), None)
+        if row is not None:
+            self._set_status("宿主参数：%s = %s（仅 Status/Live View 示意重绘，非固件参数）"
+                             % (row["label"], row["value"]), sticky=2.5)
+        if getattr(self.screen, "cheap", False):
+            self.capture(clean=False)
+        return True
+
+    def _reset_host_params(self):
+        fn = getattr(self.screen, "reset_host_params", None)
+        if not callable(fn):
+            return False
+        try:
+            changed = fn()
+        except Exception as exc:
+            self._set_status("恢复参数失败：%s" % exc, sticky=2.0)
+            return False
+        if not changed:
+            self._set_status("参数已是手册示例值", sticky=1.5)
+            return False
+        self._refresh_param_labels()
+        self._set_status("已恢复手册示例值：1/4000、F 5.6、ISO 12800、+1.0（仅界面示意，非固件参数）", sticky=2.5)
+        if getattr(self.screen, "cheap", False):
+            self.capture(clean=False)
+        return True
+
     def _drain(self):
         """主线程：把 worker 的结果取出来执行（每 30 ms 一次）。"""
         while True:
@@ -433,6 +559,7 @@ class TkApp:
         if cap_text and getattr(self, "caption_label", None) is not None:
             if self.caption_label.cget("text") != cap_text:
                 self.caption_label.config(text=cap_text)
+        self._refresh_help()      # v22：换页/换变体后按键说明的上下文同步
         if cap.get("kind") == KIND_IMAGE:
             path = cap.get("path")
             size = cap.get("size") or (0, 0)
