@@ -111,7 +111,10 @@
 | 05:10–05:18 | README（611/597）、审计 item20、计划 §9、报告/入口/收口 v30；doc audit 162/162/0；consistency 一致 | 本轮实测 |
 | 05:10:08–05:17:37 | **全量 gate（611）**（job `pwsh-4c10d26ca0624912`，wrapper exit 0）→ `_analysis/m97_gate_full_611.txt`：**611 passed, 0 skipped, 1 warning in 412.06 s**（pytest 412.9 / verify_all 22.8 / verify_lv 12.2 / consistency 1.1）；四项 **449.0 s**；**AV 148** | `m97_gate_full_611.txt` |
 | 05:18–05:20 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（全部通过）；`run_demo --fast` exit 0；日志 `m97_verify_evening.txt`/`m97_selfcheck.txt`/`m97_demo_fast.txt` | 本轮实测 |
-| 05:20– | 填数并提交 v30.0；clean-clone v30；随后合入 v31.0（已 staging：Control Panel #20 jpeg_pixels/jpeg_quality）；reviewer-v30 独立复核进行中 | （下续） |
+| 05:20 | 提交 v30.0 = **`c713583`**（16 files changed, 449 insertions(+), 17 deletions(-)；tracked 3980） | git log |
+| 05:21–05:22 | **v30 clean-clone**（HEAD c713583）：zip 8,668,958 B；初始 **3982 = tracked 3980 + 2**；collect **611**（1.64 s）；selfcheck 全部通过（3.0 s）；focused **121 passed**（5.7 s）；`--fast` **31.8 s**（四项 31.7 s；verify_all 19.4/verify_lv 11.3/consistency 1.0）；demo exit0（12.3 s） | `m97_clean_clone_v30_final.txt` |
+| 05:21–05:23 | **v31.0 Control Panel #20 宿主联动** 合入/test：`PANEL_HOST_KEYS` +jpeg_pixels/jpeg_quality；A/LV #20（像素文本 14M/6M/2M；品质文字 BETTER/GOOD；默认 L+3星不变；C 忽略）；+2 tests → collect **613**（源 def 599）；focused 123；无字体 118+5；3 张 PNG（A 14M+GOOD / LV 6M+BETTER / A 2M）；后续文档/gate | 本轮实测 |
+| 05:23– | 提交 v30 clean 报告后写 v31 收口/入口/README/审计并 gate；reviewer-v30 仍在跑 | （下续） |
 
 ### v24.0 完成项（已编码）
 
