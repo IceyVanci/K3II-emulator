@@ -13,3 +13,4 @@
 - 收尾后 verify_evening exit 0（06:17:44）；selfcheck exit 0（06:17:47）；demo exit 0（06:17:58）；日志 `m101_verify_evening.txt`/`m101_selfcheck.txt`/`m101_demo_fast.txt`。
 - 最终 clean-clone HEAD `ae065df`：zip 9,134,740 B；初始 4007=tracked4005+2；collect620（1.35 s）；selfcheck OK；focused130（5.6 s）；fast30.4 s（30.3 s；19.2/10.4/0.7）；demo0（10.7 s）；`m101_clean_clone_final.txt` / `.md`。
 - 追加 300s real soak（06:21:05–06:25:55）：四窗 bounds 同 90s；pid29584 WorkingSet 201,670,656→201,535,488 B；CPU 3.08→32.59s；截图 `k3ii-v33-forest-soak-300s.png` sha `E9732F51…7F5D`。
+- 稳定复跑 gate（HEAD 2772692，06:55:16–07:01:30）：620 passed / 343.32 s（pytest 343.9）；verify_all 19.0、verify_lv 10.3、consistency 0.7；四项 373.9 s；AV 148；exit0；`m101_gate_repeat_620.txt`。
