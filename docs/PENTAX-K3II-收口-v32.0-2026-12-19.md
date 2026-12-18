@@ -36,7 +36,7 @@ v32.0：**记住窗口位置**（控制窗 `记住窗口位置` 按钮 → prefs
 | 全量 gate（619） | **619 passed, 0 skipped, 1 warning in 345.73 s**（pytest 346.3 / verify_all 19.5 / verify_lv 10.4 / consistency 0.7）；四项 **377.0 s**；**AV 148**；wrapper **exit 0**（05:38:36–05:44:53 本机） | `_analysis/m99_gate_full_619.txt` |
 | verify_evening | **exit 0 / 全部通过**（9 段 16 项 OK；最终 05:47:52 本机） | `_analysis/m99_verify_evening.txt` |
 | selfcheck / demo | `--selfcheck` **exit 0、自检结果全部通过**（4 源 OK）；`run_demo.py --fast` **exit 0** | `_analysis/m99_selfcheck.txt`、`m99_demo_fast.txt` |
-| 文档门禁 | __DOCGATE__ | 收口后复跑 |
+| 文档门禁 | doc audit 162/162/0；consistency 全部一致（最终复跑 06:1x） | 本轮实测 |
 | clean-clone | HEAD `3c80a3d`：**zip 8,815,712 B；初始 3996 = tracked 3994 + 2**；collect **619**（1.38 s）；selfcheck 全部通过（exit 0，2.9 s）；focused **129 passed**（exit 0，5.6 s）；`--fast` **30.3 s** 四项 OK（pytest SKIP，30.2 s）；demo `--fast` exit 0；副本 `F:\gfx100s-emulator\_audit_cleanclone_v32_final` | `_analysis/m99_clean_clone_v32_final.md` |
 
 ## 4. 诚实边界 / 未做

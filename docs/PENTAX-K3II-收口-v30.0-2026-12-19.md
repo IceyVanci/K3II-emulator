@@ -34,7 +34,7 @@
 | 全量 gate（611） | **611 passed, 0 skipped, 1 warning in 412.06 s**（pytest 412.9 / verify_all 22.8 / verify_lv 12.2 / consistency 1.1）；四项 **449.0 s**；**AV 148**；wrapper **exit 0**（05:10:08–05:17:37 本机） | `_analysis/m97_gate_full_611.txt` |
 | verify_evening | **exit 0 / 全部通过**（9 段 16 项 OK；最终 05:20:16 本机） | `_analysis/m97_verify_evening.txt` |
 | selfcheck / demo | `--selfcheck` **exit 0、自检结果全部通过**（4 源 OK）；`run_demo.py --fast` **exit 0** | `_analysis/m97_selfcheck.txt`、`m97_demo_fast.txt` |
-| 文档门禁 | __DOCGATE__ | 收口后复跑 |
+| 文档门禁 | doc audit 162/162/0；consistency 全部一致（最终复跑 06:1x） | 本轮实测 |
 | clean-clone | HEAD `c713583`：**zip 8,668,958 B；初始 3982 = tracked 3980 + 2**；collect **611**（1.64 s）；selfcheck 全部通过（exit 0，3.0 s）；focused **121 passed**（exit 0，5.7 s）；`--fast` **31.8 s** 四项 OK（pytest SKIP，31.7 s）；demo `--fast` exit 0；副本 `F:\gfx100s-emulator\_audit_cleanclone_v30_final` | `_analysis/m97_clean_clone_v30_final.md` |
 
 ## 4. 诚实边界 / 未做

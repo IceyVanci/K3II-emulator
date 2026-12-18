@@ -19,7 +19,7 @@ DEFAULT_ROWS = (
     ("rear_ccw", "后拨轮逆一格", "comma", False, False, ",", "后拨轮 -1 格"),
     ("rear_cw", "后拨轮顺一格", "period", False, False, ".", "后拨轮 +1 格"),
     ("reset_params", "恢复手册示例", "r", True, False, "Ctrl+R", "恢复 16 项手册示例 + 拨轮目标"),
-    ("cycle_ui_theme", "界面配色", "F9", False, False, "F9", "切换宿主界面配色主题（origin→daylight→nordic→midnight）"),
+    ("cycle_ui_theme", "界面配色", "F9", False, False, "F9", "切换宿主界面配色主题（origin→daylight→nordic→midnight→forest）"),
     ("arrange_windows", "整理窗口", "F10", False, False, "F10", "重排已开独立面板（宿主窗口）"),
     ("cycle_body_face", "机身面", "F11", False, False, "F11", "循环机身窗显示面（全部/正/背/顶）"),
 )

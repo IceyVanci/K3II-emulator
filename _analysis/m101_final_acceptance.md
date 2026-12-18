@@ -1,0 +1,10 @@
+# m101 · v24–v33 最终验收证据（内部摘要）
+
+- 生成时 2026-12-19 06:0x；随 11:30 收尾补记。
+- v33.0 gate：620 passed / 345.68 s；pytest 346.3 / verify_all 19.2 / verify_lv 10.5 / consistency 0.7；四项 376.7 s；AV 148；exit0；`m100_gate_full_620.txt`。
+- v33 clean-clone：zip 8,984,226 B；初始 4002=tracked 4000+2；collect620（1.45 s）；selfcheck OK；focused130（5.7 s）；fast30.2 s（30.1 s；19.3/10.1/0.7）；demo0（10.8 s）；`m100_clean_clone_v33_final.txt` / `.md`。
+- v33 verify/selfcheck/demo exit0；日志 `m100_*`。
+- 综合旅程 smoke：`_analysis/m101_final_journey_smoke.txt`；脚本 `_analysis/refs/v34_final_journey_smoke.py`；摘要见 `docs/PENTAX-K3II-最终验收-v24-v33-2026-12-19.md` §3.1。
+- 90 s soak：pid21660 内存 200.70MB→200.72MB，CPU 2.89→11.31s，四窗 bounds 一致；截图 `docs/images/k3ii-v33-forest-soak-90s.png` sha `57DC0F20…51B8`。
+- 独立复核：m97 review v30（1 Major/4 Minor）；m99 addendum（2 Minor）；m101 final review v33（最终复核通过（无 Blocker/Major/Minor；2 Nit 已在收尾修订处理：F9 desc 补 forest；v33 门禁占位已填））。
+- 文档门禁（最后复跑）：__FINALDOCS__。

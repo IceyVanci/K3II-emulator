@@ -32,7 +32,7 @@ v33.0：新增第 5 套宿主 UI 配色 **forest（森绿暗色）**（`--ui-the
 | 全量 gate（620） | **620 passed, 0 skipped, 1 warning in 345.68 s**（pytest 346.3 / verify_all 19.2 / verify_lv 10.5 / consistency 0.7）；四项 **376.7 s**；**AV 148**；wrapper **exit 0**（05:52:20–05:58:37 本机） | `_analysis/m100_gate_full_620.txt` |
 | verify_evening | **exit 0 / 全部通过**（9 段 16 项 OK；最终 06:01:04 本机） | `_analysis/m100_verify_evening.txt` |
 | selfcheck / demo | `--selfcheck` **exit 0、自检结果全部通过**（4 源 OK）；`run_demo.py --fast` **exit 0** | `_analysis/m100_selfcheck.txt`、`m100_demo_fast.txt` |
-| 文档门禁 | __DOCGATE__ | 收口后复跑 |
+| 文档门禁 | doc audit 162/162/0；consistency 全部一致（最终复跑 06:1x） | 本轮实测 |
 | clean-clone | HEAD `8820985`：**zip 8,984,226 B；初始 4002 = tracked 4000 + 2**；collect **620**（1.45 s）；selfcheck 全部通过（exit 0，3.0 s）；focused **130 passed**（exit 0，5.7 s）；`--fast` **30.2 s** 四项 OK（pytest SKIP，30.1 s）；demo `--fast` exit 0；副本 `F:\gfx100s-emulator\_audit_cleanclone_v33_final` | `_analysis/m100_clean_clone_v33_final.md` |
 
 ## 4. 诚实边界 / 未做

@@ -152,7 +152,16 @@
 | 06:01–06:02 | 提交 v33.0 = **`8820985`**（21 files changed, 276 insertions(+), 38 deletions(-)；tracked 4000） | git log |
 | 06:02–06:03 | **v33 clean-clone**（HEAD 8820985）：zip 8,984,226 B；初始 **4002 = tracked 4000 + 2**；collect **620**（1.45 s）；selfcheck 全部通过（3.0 s）；focused **130 passed**（5.7 s）；`--fast` **30.2 s**（四项 30.1 s；verify_all 19.3/verify_lv 10.1/consistency 0.7）；demo exit0（10.8 s） | `m100_clean_clone_v33_final.txt` |
 | 06:03–06:04 | **最终综合旅程 hidden smoke** `v34_final_journey_smoke.py`：forest+studio+body_back+auto=false+positions+float 2× pin 全组合恢复（位置/标题/画布 360×210/960×640）；F11 back→top→标题顶面/shoulder2；F9×5→forest；auto_btn→True；F10 排布；关 body+F11→all+『未开』；F7 重开→三面640×210；all_btn 收→(打开全部面板)→开；auto 回 False；prefs/重启复现 forest/studio/all/False/原 positions；trailing Tk forced-destroy 噪声仅 smoke | 本轮实测 |
-| 06:04– | 提交 v33 clean 报告；进入最终复核/验收（不再扩功能） | （下续） |
+| 06:04 | 提交 v33 clean-clone 报告 = **`d1807f1`**（HEAD；tracked 4000） | git log |
+
+## 最终收尾阶段（v33 之后：只做复核/验收/元数据）
+
+| 时刻 | 事件 | 证据 |
+|---|---|---|
+| 06:04–06:07 | 90 秒真实 UI 长稳（forest + auto 三面板+浮屏 4 窗）：t≈15s/85s bounds 一致（main 111,104,1036,1240；float 1161,10,515,440；body 1161,458,790,312；controls 1161,778,587,658）；pid21660 WorkingSet 200,695,808→200,724,480 B（+≈28KB），CPU 2.89→11.31s，无崩溃；截图 `docs/images/k3ii-v33-forest-soak-90s.png`（`57DC0F20…51B8`） | 本轮实测 |
+| 06:03–06:07 | 最终综合旅程 hidden smoke：forest+studio+back+auto=false+positions+2×pin 恢复；F11/标题、F9×5 forest、F10、关 body F11、F7 重开、all 收/开、auto 回 false、prefs/重启恢复；日志 `m101_final_journey_smoke.txt` | 本轮实测 |
+| 06:07–06:08 | **reviewer-v30 最终复核 v33**：通过，无 Blocker/Major/Minor；2 Nit（F9 desc 补 forest；v33 门禁占位）→ 收尾修；`_analysis/m101_review_v33_addendum.md` | 本轮实测 |
+| 06:08–06:10 | 收尾修：`keybindings` F9 desc 补 forest（+ 断言）；8 个旧收口 `__DOCGATE__` 占位清零；最终验收总览 `docs/PENTAX-K3II-最终验收-v24-v33-2026-12-19.md`/`_analysis/m101_final_acceptance.md`；README 链接；doc audit 162/162/0；consistency 一致；随后提交最终收尾并复跑全量 gate/verify/clean-clone | 待续 |
 
 ### v24.0 完成项（已编码）
 

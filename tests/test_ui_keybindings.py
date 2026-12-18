@@ -28,6 +28,7 @@ def test_default_rows_actions_chords_and_display():
     assert by["cycle_ui_theme"]["display"] == "F9" and by["cycle_ui_theme"]["chord"] == "F9"
     assert by["arrange_windows"]["display"] == "F10" and by["arrange_windows"]["chord"] == "F10"
     assert by["cycle_ui_theme"]["label"] == "界面配色" and by["arrange_windows"]["label"] == "整理窗口"
+    assert "forest" in by["cycle_ui_theme"]["desc"] and "midnight" in by["cycle_ui_theme"]["desc"]
     assert by["cycle_body_face"]["display"] == "F11" and by["cycle_body_face"]["chord"] == "F11"
     assert by["cycle_body_face"]["label"] == "机身面"
     # rows 返回副本，改它不影响表

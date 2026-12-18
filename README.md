@@ -2,6 +2,8 @@
 
 > 本目录 = 本项目今后唯一的工作区。
 >
+> **最终验收总览**：[PENTAX-K3II-最终验收-v24-v33-2026-12-19.md](docs/PENTAX-K3II-最终验收-v24-v33-2026-12-19.md)（十段功能/提交/测试/gate/clean-clone/复核/边界一页查）。
+>
 > **最新（2026-12-19 05:5x 更新）**：**v33.0 forest 第 5 套宿主 UI 配色 + 机身窗标题随面 + reviewer-v30 addendum 细节（GFX 对标窗口显示第十段）** —— `--ui-theme forest` / F9 循环 origin→daylight→nordic→midnight→**forest**→origin（23 token 森绿暗色，仅宿主 Tk）；机身窗标题随面（all `…三面` 保持 v24 原文；单面 `…正面/背面/顶面`；`body_window_title`/`BODY_FACE_TITLES`）；addendum 2 Minor 修：无 `--prefs-file` 时『记住窗口位置』文案改『仅本次会话…未配置 --prefs-file 或写入失败，重启不恢复』，记住时 merge 保留不可见旧位置；补 Float/Body auto 门控单测。隐藏 smoke `v33_theme_title_smoke.py` + 真窗 CUA forest 截图（main 1036×1240、body 526×312 标题含背面）。tests **620**（619 +1 gating；源 def 606）；focused **130 passed**；无字体 **125 passed, 5 skipped**。先读 [当前入口 v33.0](docs/PENTAX-K3II-当前入口-v33.0-2026-12-19.md)、[收口 v33.0](docs/PENTAX-K3II-收口-v33.0-2026-12-19.md)、[记录 v24.0](docs/PENTAX-K3II-自主推进-v24.0-2026-12-19.md)；报告 `_analysis/m100_v33_forest_title.md`、截图 `docs/images/k3ii-v33-forest-*.png`。
 >
 > **上一轮（v32.0，2026-12-19 05:44）**：记住窗口位置（`记住窗口位置` 按钮→prefs `positions`；auto 关重启/重开恢复；587×658）；reviewer-v30 1 Major+4 Minor 修复（after350/delayed/debounced 门控；Float/Body；`--no-auto-arrange` 显式优先 prefs；关机身窗 F11 存储；show 失败回滚）；全量 **619 passed / 345.73 s；四项 377.0 s；AV 148**；focused 129；无字体 124+5；[v32 收口](docs/PENTAX-K3II-收口-v32.0-2026-12-19.md) / [v32 入口](docs/PENTAX-K3II-当前入口-v32.0-2026-12-19.md) / `_analysis/m99_v32_positions_reviewfix.md` / `_analysis/m99_review_v32_addendum.md`。
