@@ -17,7 +17,8 @@
 | 19:26–19:36 | diff-reviewer 复核（task 外）：无阻断；D-1 活跃文档旧口径；N-1 ratio、N-2 | `_analysis/review_v21_m74_m76.md` |
 | 19:32:44–19:56:02 | **e67 soak**：3/3；每 run 536 passed；dur 504.88/491.66/400.80 s；mean 465.78；AV 148/run；source_dirty []；a8c0c18 | `_analysis/soak/e67/soak_result.json`、`m76_soak_e67.md` |
 | 19:56–19:58 | verify_evening 16 OK；selfcheck 4 源 OK；demo exit 0 | `m76_verify_evening.txt` |
-| 20:00–20:0x | 收口：新入口/收口/记录；README/审计/旧报告口径更新；AV 根因入档；最终复跑/commit | 本记录/closure |
+| 20:00–20:05 | 收口：新入口/收口/记录；README/审计/旧报告口径更新；AV 根因入档；commit **94e0df5** | 本记录/closure |
+| 20:05–20:06 | **final clean-clone**（94e0df5）：3879=tracked 3877+2；collect 536；selfcheck OK；focused **46 passed**（3.63 s）；fast **34.7 s**；demo 0 | `_analysis/m76_clean_clone_v21_final.md` |
 
 ## 2. 已完成（按计划）
 

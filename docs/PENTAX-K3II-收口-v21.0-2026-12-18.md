@@ -65,7 +65,7 @@ v21.0 在 v20 收口后继续完成四件事：**m74** A 模式 31 次文字逐�
 | 其它 | verify_evening **16 OK / 0 FAIL**；selfcheck 4 源 OK；demo exit 0 | `_analysis/m76_verify_evening.txt` |
 | 文档 | doc audit **162/162/0**；consistency 全部一致（入口=README=536） | 收口提交后复跑 |
 | 复核 | diff-reviewer `review_v21_m74_m76.md`：**无阻断**；D-1 活跃文档旧口径已在收口更新；N-1 floors 33.7–38.5% 已改 | 复核报告 |
-| clean-clone | 收口后另跑（见记录/clean-clone 报告） | 待填 |
+| clean-clone | HEAD 94e0df5：**3879 = tracked 3877 + 2**；collect 536；selfcheck OK；focused **46 passed**（3.63 s）；fast **34.7 s**；demo exit 0 | `_analysis/m76_clean_clone_v21_final.md` |
 
 ## 4. 诚实边界 / 未完成
 
