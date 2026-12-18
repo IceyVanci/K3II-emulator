@@ -149,7 +149,10 @@
 | 05:51–05:55 | v33 文档：报告 `m100_v33_forest_title.md`、入口/收口 v33.0、README（620/606）/审计 item23/计划 §9；doc audit 162/162/0；consistency 一致 | 本轮实测 |
 | 05:52:20–05:58:37 | **全量 gate（620）**（job `pwsh-ef6cd2661184401c`，wrapper exit 0）→ `_analysis/m100_gate_full_620.txt`：**620 passed, 0 skipped, 1 warning in 345.68 s**（pytest 346.3 / verify_all 19.2 / verify_lv 10.5 / consistency 0.7）；四项 **376.7 s**；**AV 148** | `m100_gate_full_620.txt` |
 | 05:59–06:01 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（全部通过）；`run_demo --fast` exit 0；日志 `m100_verify_evening.txt`/`m100_selfcheck.txt`/`m100_demo_fast.txt` | 本轮实测 |
-| 06:01– | 填数并提交 v33.0；clean-clone v33；随后进入最终阶段（综合旅程 smoke/长稳/最终复核） | （下续） |
+| 06:01–06:02 | 提交 v33.0 = **`8820985`**（21 files changed, 276 insertions(+), 38 deletions(-)；tracked 4000） | git log |
+| 06:02–06:03 | **v33 clean-clone**（HEAD 8820985）：zip 8,984,226 B；初始 **4002 = tracked 4000 + 2**；collect **620**（1.45 s）；selfcheck 全部通过（3.0 s）；focused **130 passed**（5.7 s）；`--fast` **30.2 s**（四项 30.1 s；verify_all 19.3/verify_lv 10.1/consistency 0.7）；demo exit0（10.8 s） | `m100_clean_clone_v33_final.txt` |
+| 06:03–06:04 | **最终综合旅程 hidden smoke** `v34_final_journey_smoke.py`：forest+studio+body_back+auto=false+positions+float 2× pin 全组合恢复（位置/标题/画布 360×210/960×640）；F11 back→top→标题顶面/shoulder2；F9×5→forest；auto_btn→True；F10 排布；关 body+F11→all+『未开』；F7 重开→三面640×210；all_btn 收→(打开全部面板)→开；auto 回 False；prefs/重启复现 forest/studio/all/False/原 positions；trailing Tk forced-destroy 噪声仅 smoke | 本轮实测 |
+| 06:04– | 提交 v33 clean 报告；进入最终复核/验收（不再扩功能） | （下续） |
 
 ### v24.0 完成项（已编码）
 
