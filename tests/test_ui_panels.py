@@ -70,7 +70,7 @@ def test_app_panel_open_close_toggle_and_status():
     assert app.window_layout.is_open("float") is True
     assert fake.shown == 1 and fake.visible is True
     assert fake.frames == [("x.png", "Status Screen", (480, 320))]   # 重开时立即有最近帧
-    assert fake.pos == (1105, 234)          # 主窗 293+800+12；总高 400 匹配 y=234
+    assert fake.pos == (1101, 234)          # 主窗 293+800+8（arrange gap=8）；总高 400 匹配 y=234
     assert "已打开「浮动屏幕」" in app.statuses[-1] and "独立宿主窗口" in app.statuses[-1]
     # 已开再 open：不重复算 changed、状态栏不重写；仍 show/latest。
     n_status = len(app.statuses)
@@ -95,11 +95,15 @@ def test_app_panel_unknown_or_unimplemented():
         assert app.close_panel(bad) is False
         assert app.toggle_panel(bad) is False
     assert app.window_layout.open_ids() == ()
-    # controls 尚未实现：不崩、不改 layout/open、给状态栏反馈。
-    assert app.open_panel("controls") is False
-    assert app.window_layout.is_open("controls") is False
-    assert "尚未实现" in app.statuses[-1]
-    # body 在 v24.0 M86 前同样尚未实现；此处不要求。
+    # v25.0：controls 已实现（此无 Tk 测试注入 fake，避免真建 ControlsPanel）；third panel 正常 open。
+    fc = _FakePanel(); fc.size = (420, 520)
+    app._panels["controls"] = fc
+    assert app.open_panel("controls") is True
+    assert app.window_layout.is_open("controls") is True and fc.shown == 1
+    assert "已打开「控制窗」" in app.statuses[-1]
+    assert app.close_panel("controls") is True and fc.hidden == 1
+    # 不再有预留未实现窗口；未知 key 不会加进 layout/panels。
+    assert set(app.window_layout.open_ids()) == set()
 
 
 def test_app_arrange_panels_and_capture_updates():
@@ -108,13 +112,13 @@ def test_app_arrange_panels_and_capture_updates():
     app._panels["ghost"] = _FakePanel()            # 未在 layout open → 不参与排布
     assert app.window_layout.open("float") is True
     pos = app.arrange_panels()
-    assert pos == {"float": (1105, 234)} and fake.pos == (1105, 234)
+    assert pos == {"float": (1101, 234)} and fake.pos == (1101, 234)
     assert app._panels["ghost"].pos is None
     # 主窗靠屏幕右下：右列放不下→左列/下方/兜底由 arrange_positions 已测；这里测锚点传参实时读取 root。
     app.root.rect = (1800, 300, 700, 1100)
     fake.size = (480, 400)
     pos = app.arrange_panels()
-    assert pos == {"float": (1308, 300)} and fake.pos == (1308, 300)   # 右边放不下 → 左侧一列（1800-12-480）
+    assert pos == {"float": (1312, 300)} and fake.pos == (1312, 300)   # 右边放不下 → 左侧一列（1800-8-480）
     # 抓帧更新：_update_panels_capture 只给已有面板推最近帧。
     app._last_capture = {"path": "y.png", "caption": "Live View", "size": (480, 320)}
     app._update_panels_capture()
@@ -135,6 +139,9 @@ def test_run_ui_has_float_monitor_flag_and_text():
     assert "--float-monitor" in text
     assert 'app.open_panel("float")' in text
     assert "浮动屏幕" in text and "宿主镜像" in text
+    # v25.0：--controls-window + 控制窗（模式拨盘/对焦/快捷键）。
+    assert "--controls-window" in text and 'app.open_panel("controls")' in text
+    assert "控制窗" in text and "对焦方式" in text and "快捷键" in text
     # realscreen 仍保留要求，且 v23 文案未被覆盖。
     assert "--realscreen" in text and "RealStatusSource" in text
 
@@ -196,8 +203,8 @@ def test_root_configure_debounces_rearrange():
     assert app.root.canceled == [first_id]
     second_id, second_ms, second_cb = app.root.afters[-1]
     assert second_id != first_id and second_ms == 160
-    assert second_cb() == {"float": (1105, 234)}
-    assert app._arrange_job is None and fake.pos == (1105, 234)
+    assert second_cb() == {"float": (1101, 234)}
+    assert app._arrange_job is None and fake.pos == (1101, 234)
     # 关闭后 Configure 不再调度。
     app._closed = True; n = len(app.root.afters)
     app._on_root_configure(None)
@@ -212,9 +219,9 @@ def test_multiple_panels_arrange_and_update_state_only_matching():
     assert app.window_layout.open("body") is True
     pos = app.arrange_panels()
     assert set(pos) == {"float", "body"}
-    assert pos["float"][0] == pos["body"][0] == 1105
+    assert pos["float"][0] == pos["body"][0] == 1101
     # 400（float 高）与 280（body 高）都按给定；y 间距 >= 12 且不重叠。
-    assert pos["body"][1] >= pos["float"][1] + 400 + 12
+    assert pos["body"][1] >= pos["float"][1] + 400 + 8
     assert app._panels["float"].pos == pos["float"] and fb.pos == pos["body"]
     app._panel_buttons = {}
 

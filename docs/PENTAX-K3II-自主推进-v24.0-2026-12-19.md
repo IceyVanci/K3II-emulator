@@ -20,7 +20,21 @@
 | 03:13–03:16 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`run_ui --selfcheck` exit 0（自检结果全部通过）；`run_demo --fast` exit 0；日志 `m84_verify_evening.txt`/`m84_selfcheck.txt`/`m84_demo_fast.txt` | 本轮实测 |
 | 03:16–03:17 | doc audit 162/162/0；consistency 一致（v24 入口/README=572）；WIP v25 临时移出到 `_analysis/refs/wip_v25`；提交 v24.0 = **`2872bac`**（16 files changed, 1628 insertions） | git log |
 | 03:17–03:18 | **v24 clean-clone**（HEAD 2872bac）：zip 7,310,620 B；**3918 = tracked 3916 + 2**；collect 572；selfcheck OK；focused **82 passed**（5.7 s）；`--fast` 40.0 s 四项 OK；demo exit0；日志 `m84_clean_clone_v24_final.txt` | `m84_clean_clone_v24_final.md` |
-| 03:18– | 提交 clean-clone 报告/填数；恢复 v25 WIP 继续（Controls 窗/模式拨盘/对焦杆/快捷键） | （下续） |
+| 03:19 | 提交 v24 clean-clone 报告/填数 = `08622d3`；恢复 v25 WIP（`keybindings.py`/`controls_widgets.py`/`controls_panel.py` 及其测试从 `refs/wip_v25` 移回） | git log；status |
+
+## 阶段 2：v25.0 控制窗 + 宿主快捷键（03:19–03:3x）
+
+| 时刻 | 事件 | 证据 |
+|---|---|---|
+| 03:19–03:24 | 实现 v25：`HostParams.set_value` / `RealStatusSource.set_host_param` / `TkApp._set_param_value`（模式钩子保留）；`controls_panel.ControlsPanel`（摘要、8 模式拨盘、3 对焦按钮、快捷操作、快捷键提示、边界）；`controls_widgets.py` 纯几何/选项；`keybindings.py`（9 动作 F5–F8、`[ ]`、`, .`、Ctrl+R；bind/reset/chord/hint）+ TkApp `_on_keypress/_run_shortcut`（仅 realscreen root+三面板 Toplevel 绑定）；帮助行、`run_ui --controls-window`、工具栏第 3 按钮 | 本轮实测 |
+| 03:21–03:23 | 三面板+主窗排布偏差：v24 `size_hint` req+12×40 使三面板右列总高超过 1440 余量 → 落入兜底重叠；改 **req+2×32**（CUA 外框实测）且 app `gap=8, margin=4` → 04 面板可右排 | CUA getWindows |
+| 03:23–03:26 | 隐藏 smoke `v25_controls_smoke.py`：F6/F7/F8 开三面板；TAv 点击/滚轮 TAv→M→B/圆心不改；MF.AF.C `.invoke()`；`]`,`,`,`.`,F5,Ctrl+R；F8 开合；WM close/destroy 全通过 | refs smoke |
+| 03:25–03:26 | 真窗重启（4 窗）：CUA bounds main (33,26,971,1233)、float (1018,10,515,440)、body (1018,458,658,312)、controls (1018,778,452,658)；无重叠，bottom 1436；控制窗标题修短不截断；截图 `docs/images/k3ii-v25-*.png`（main `AB17D1DA…`、float `34ABE1FC…`、body `7954613A…`、controls `29A07FBF…`） | CUA |
+| 03:26–03:29 | 测试：hostparams +2（10）；keybindings 5；controls_widgets 4；controls_panel 2；panels 调整；collect **585**（源 def 571）；focused **95 passed**；无字体 **90 passed, 5 skipped**；报告 `m87_m89_v25_controls_shortcuts.md`、入口/收口 v25.0 | 本轮实测 |
+| 03:29–03:31 | 文档：报告 `m87_m89_v25_controls_shortcuts.md`、入口 v25.0、收口 v25.0、README（585/571）、审计 item15；consistency 全部一致（585/571）+ doc audit 162/162/0 | 本轮实测 |
+| 03:31:41–03:39:57 | **全量 gate（585）**（job `pwsh-1704b798b84e418c`，exit 0）→ `_analysis/m87_gate_full_585.txt`：**585 passed, 0 skipped, 1 warning in 457.51 s**（pytest 458.3 / verify_all 23.3 / verify_lv 13.2 / consistency 1.5）；四项 **496.3 s**；**AV 148** | `m87_gate_full_585.txt` |
+| 03:40–03:43 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（自检结果全部通过）；`run_demo --fast` exit 0；日志 `m87_verify_evening.txt`/`m87_selfcheck.txt`/`m87_demo_fast.txt` | 本轮实测 |
+| 03:43– | 提交 v25.0（代码+文档+截图）；干净重跑全量 gate（日志 `m87_gate_full_585b.txt`：首次 gate 四项全过/585 passed/457.51s，但 Tee 包装最后写回遇并发读锁报 exit1，重跑取无歧义 exit0）；clean-clone；随后 v26.0 | （下续） |
 
 ### v24.0 完成项（已编码）
 

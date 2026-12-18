@@ -168,6 +168,23 @@ class HostParams:
         self._index[key] = new
         return True
 
+    def set_value(self, key, value):
+        """把参数直接设为 values 之一（控制窗模式拨盘/对焦按钮用）。
+
+        未知 key → KeyError；非法值 → ValueError；已是该值 → False。只改宿主示意值。
+        """
+        if key not in PARAM_SPECS:
+            raise KeyError(key)
+        vals = PARAM_SPECS[key]["values"]
+        v = str(value)
+        if v not in vals:
+            raise ValueError("非法值 %r（%s 可选 %r）" % (value, key, vals))
+        idx = vals.index(v)
+        if idx == self._index[key]:
+            return False
+        self._index[key] = idx
+        return True
+
     def reset_key(self, key):
         """把一个参数恢复为手册示例默认；返回是否确有点变化。"""
         if key not in PARAM_SPECS:

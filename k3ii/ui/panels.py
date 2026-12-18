@@ -66,6 +66,9 @@ class FloatMonitorPanel:
         top.title(self.TITLE)
         top.configure(bg=bg)
         top.protocol("WM_DELETE_WINDOW", self._on_wm_close)
+        _kp = getattr(self.app, "_on_keypress", None)      # v25：面板焦点时也响应宿主快捷键
+        if callable(_kp):
+            top.bind("<KeyPress>", _kp, add="+")
         bar = tk.Frame(top, bg=bg)
         bar.pack(fill="x", padx=8, pady=(6, 2))
         self.pin_btn = tk.Button(bar, text="", command=self._on_pin)
@@ -146,18 +149,18 @@ class FloatMonitorPanel:
                 pass
 
     def size_hint(self):
-        """排布用占位尺寸：Tk req 尺寸 + 标题栏/边框余量（Windows 外框约 8×32；给 12×40）。"""
+        """排布用占位尺寸：Tk req + 外框/标题栏余量（实测 CUA 外框 = req + 2 宽 / 32 高）。"""
         if self.top is not None:
             try:
                 self.top.update_idletasks()
                 w, h = int(self.top.winfo_reqwidth()), int(self.top.winfo_reqheight())
                 if w > 1 and h > 1:
-                    return (w + 12, h + 40)
+                    return (w + 2, h + 32)
             except Exception:
                 pass
         scale = self._read_state()[1]
         w, h = panel_base_size(self.WINDOW_ID, scale)
-        return (w + 12, h + 40)
+        return (w + 2, h + 32)
 
     # ---- 画面 ----------------------------------------------------
     def update_frame(self, path, caption, size):
@@ -313,6 +316,9 @@ class BodyPanel:
         top.title(self.TITLE)
         top.configure(bg=bg)
         top.protocol("WM_DELETE_WINDOW", self._on_wm_close)
+        _kp = getattr(self.app, "_on_keypress", None)      # v25：面板焦点时也响应宿主快捷键
+        if callable(_kp):
+            top.bind("<KeyPress>", _kp, add="+")
         bar = tk.Frame(top, bg=bg)
         bar.pack(fill="x", padx=8, pady=(6, 2))
         self.theme_btn = tk.Button(bar, text="", command=self._on_theme)
@@ -446,16 +452,16 @@ class BodyPanel:
                 pass
 
     def size_hint(self):
-        """排布用占位尺寸：Tk req 尺寸 + 标题栏/边框余量（约 12×40）。"""
+        """排布用占位尺寸：Tk req + 外框/标题栏余量（实测 CUA 外框 = req + 2 宽 / 32 高）。"""
         if self.top is not None:
             try:
                 self.top.update_idletasks()
                 w, h = int(self.top.winfo_reqwidth()), int(self.top.winfo_reqheight())
                 if w > 1 and h > 1:
-                    return (w + 12, h + 40)
+                    return (w + 2, h + 32)
             except Exception:
                 pass
-        return (640, 280)
+        return (642, 242)
 
     # ---- 数据更新 -------------------------------------------------
     def update_frame(self, path, caption, size):

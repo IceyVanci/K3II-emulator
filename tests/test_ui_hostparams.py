@@ -383,3 +383,66 @@ def test_tkapp_param_step_reset_syncs_dial_labels_without_tk(tmp_path):
     assert app._reset_host_params() is False and "已是手册示例值" in app.statuses[-1]
     # 16 项标签字典都在；分组对应。
     assert set(app._param_labels) == set(PARAM_ORDER)
+
+def test_host_params_set_value_and_realstatus_mode_hook(tmp_path):
+    hp = HostParams()
+    assert hp.set_value("exposure_mode", "Tv") is True and hp.value("exposure_mode") == "Tv"
+    assert hp.set_value("exposure_mode", "Tv") is False
+    assert hp.set_value("focus", "MF") is True and hp.value("focus") == "MF"
+    with pytest.raises(ValueError):
+        hp.set_value("exposure_mode", "NOPE")
+    with pytest.raises(ValueError):
+        hp.set_value("focus", None)
+    with pytest.raises(KeyError):
+        hp.set_value("nope", "x")
+    # 非法值不改变原状态
+    assert hp.value("exposure_mode") == "Tv" and hp.value("focus") == "MF"
+    src = R.RealStatusSource(tmp_path / "x.png")
+    assert src.set_host_param("exposure_mode", "Tv") is True
+    assert src.host_dials.target("front") == "shutter" and src.host_dials.target("rear") is None
+    assert src.host_params.changed_keys() == ("exposure_mode",)
+    assert src.set_host_param("exposure_mode", "Tv") is False
+    assert src.set_host_param("focus", "MF") is True
+    assert src.host_params.value("focus") == "MF"
+    assert src.set_host_param("focus", "AF.C") is True
+    assert src.capture()["info"]["host_params"]["focus"] == "AF.C"
+    with pytest.raises(ValueError):
+        src.set_host_param("focus", "BOGUS")
+    with pytest.raises(KeyError):
+        src.set_host_param("nope", "x")
+    assert src.reset_host_param("exposure_mode") is True
+    assert src.host_dials.target("front") == "shutter" and src.host_dials.target("rear") == "aperture"
+
+
+def test_tkapp_set_param_value_controls_sync_without_tk(tmp_path):
+    app, src = _fake_app(tmp_path)
+    class _Ctl:
+        def __init__(self):
+            self.refreshes = 0
+        def refresh(self):
+            self.refreshes += 1
+    ctl = _Ctl()
+    app._panels = {"controls": ctl}
+    assert app._set_param_value("focus", "MF") is True
+    assert app._param_labels["focus"].opts["text"] == "MF"
+    assert app._param_labels["focus"].opts["fg"] == "#ffd27f"
+    assert ctl.refreshes >= 1 and app.captures == [False]
+    assert "宿主参数：对焦方式 = MF" in app.statuses[-1] and "非固件参数" in app.statuses[-1]
+    n = len(app.captures); r0 = ctl.refreshes
+    assert app._set_param_value("focus", "MF") is False
+    assert len(app.captures) == n and ctl.refreshes == r0
+    # 模式 Tv：参数表 + 拨轮目标/读数同步；控制窗被刷新；状态栏说明默认表。
+    assert app._set_param_value("exposure_mode", "Tv") is True
+    assert app._param_labels["exposure_mode"].opts["text"] == "Tv"
+    assert app._dial_target_labels["front"].opts["text"] == "快门速度"
+    assert app._dial_target_labels["rear"].opts["text"] == "（未指派）"
+    assert app._dial_value_labels["front"].opts["text"] == "1/4000"
+    assert app._dial_value_labels["rear"].opts["text"] == "—"
+    assert "拨轮目标已按本模式 E-Dial 默认表套用" in app.statuses[-1]
+    assert ctl.refreshes > r0
+    # 非法值：False + 状态栏；原值不变、不 capture。
+    n = len(app.captures)
+    assert app._set_param_value("focus", "NOPE") is False
+    assert "参数设置失败" in app.statuses[-1]
+    assert src.host_params.value("focus") == "MF" and len(app.captures) == n
+

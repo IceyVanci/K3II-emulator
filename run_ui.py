@@ -11,6 +11,7 @@
     python run_ui.py --realscreen    # 手册示意屏（路线 A）：四屏 + Playback 组；11 键 2 行；v23 常驻按键说明 + 独立虚拟前/后拨轮 + 16 项/5 组参数台（宿主演示）
     python run_ui.py --realscreen --float-monitor   # v24.0：另开独立『浮动屏幕（宿主镜像）』窗（1×/2×、Pin、抓一帧；镜像主窗示意屏，非固件画面）
     python run_ui.py --realscreen --body-window     # v24.0：另开独立『机身窗』（三面矢量机体 + 屏/肩屏宿主镜像 + dark/studio 主题；点击仅映射 MENU/AF/S1）
+    python run_ui.py --realscreen --controls-window # v25.0：另开独立『控制窗』（模式拨盘 8 模式 + 对焦方式 3 按钮 + 快捷操作 + 快捷键说明；宿主 Controls）
 
 窗口内容：
   * 屏幕画布：优先显示**固件自己上传的一帧**；拿不到就退到状态面板（并写明「固件尚未绘制」）；
@@ -112,6 +113,8 @@ def main(argv=None):
                     help="v24.0：启动后另开独立『浮动屏幕（宿主镜像）』窗口（镜像主窗当前宿主示意屏；1×/2×整数放大、Pin 置顶、抓一帧；非固件像素/非真取景）")
     ap.add_argument("--body-window", action="store_true",
                     help="v24.0：启动后另开独立『机身窗』（三面矢量机体正/背/顶 + 屏/肩屏宿主镜像 + dark/studio 主题；点击仅映射 back.menu→MENU / back.af→AF / front.release→S1；非固件/非贴图）")
+    ap.add_argument("--controls-window", action="store_true",
+                    help="v25.0：启动后另开独立『控制窗』（宿主 Controls：曝光模式拨盘 P/Sv/Tv/Av/TAv/M/B/X + 对焦方式 AF.S/AF.C/MF + 快捷操作 + 快捷键提示；只改宿主示意值/不做真实 AF/AE）")
     ap.add_argument("--fwtext", action="store_true",
                     help="屏幕区改用固件自己的字库渲染器画状态（B2 档：固件字库渲染 · 宿主触发（非自然调度））")
     ap.add_argument("--fwmenu", action="store_true",
@@ -199,6 +202,8 @@ def main(argv=None):
         app.open_panel("float")          # v24.0：独立浮动屏幕/EVF 镜像窗（宿主镜像）
     if getattr(args, "body_window", False):
         app.open_panel("body")           # v24.0：独立机身窗（三面矢量 + 屏/肩屏宿主镜像）
+    if getattr(args, "controls_window", False):
+        app.open_panel("controls")       # v25.0：独立控制窗（模式拨盘/对焦按钮/快捷操作/快捷键）
     mode = "检查点模式"
     if args.body:
         mode += "＋机身外壳（%s 主题）" % args.theme

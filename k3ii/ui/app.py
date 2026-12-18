@@ -16,6 +16,7 @@ import time
 import tkinter as tk
 
 from .input import DIRECT_KEY_MODES
+from .keybindings import KeyBindings
 from .keylabels import KEY_LABELS, KEY_ORDER, MATRIX_LABELS
 from .layout import fit_inside, format_status, grid_rects, hit_test, subsample_factor
 from .screen import KIND_IMAGE
@@ -86,12 +87,15 @@ class TkApp:
         self._panel_buttons = {}
         self._last_capture = None
         self._arrange_job = None
+        self.keybindings = KeyBindings()          # v25.0 宿主快捷键表（F5–F8 / [ ] , . / Ctrl+R）
 
         self.root = tk.Tk()
         self.root.title(title)
         self.root.configure(bg=background)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.bind("<Configure>", self._on_root_configure, add="+")   # v24：主窗移动/定型时跟随重排面板
+        if callable(getattr(self.screen, "host_param_rows", None)):
+            self.root.bind("<KeyPress>", self._on_keypress, add="+")       # v25：仅 realscreen 宿主快捷键
         self._build(background)
         self._worker = threading.Thread(target=self._worker_loop, daemon=True,
                                         name="k3ii-ui-worker")
@@ -115,7 +119,7 @@ class TkApp:
         # v24.0：realscreen（有宿主参数台的源）→ 独立面板开关按钮；其它模式保持 v22 工具栏不变。
         self._panel_buttons = {}
         if callable(getattr(self.screen, "host_param_rows", None)):
-            for key in ("float", "body"):
+            for key in ("float", "body", "controls"):
                 btn = tk.Button(bar, text=WINDOW_LABELS[key],
                                 command=lambda k=key: self.toggle_panel(k))
                 btn.pack(side="left", padx=(6, 0))
@@ -524,6 +528,7 @@ class TkApp:
             cv = canvases.get(row["dial"])
             if cv is not None:
                 self._draw_dial_knob(cv, row)
+        self._refresh_controls_panel()
 
     def _draw_dial_knob(self, canvas, row):
         """在 Canvas 上画一只轮盘：外环 + 11 刻度 + 指针（由 row['angle'] 给）+ 中心 前/后 字。"""
@@ -811,7 +816,71 @@ class TkApp:
             self.capture(clean=False)
         return True
 
-    # ---- v24.0：独立窗口面板（浮动屏幕/机身窗；宿主 Tk；对标 GFX 的窗口显示）----
+    # ---- v25.0：控制窗联动 + 宿主键盘快捷键 ----
+    def _set_param_value(self, key, value):
+        """参数台/控制窗：把宿主参数直接设为某值（模式拨盘/对焦按钮）；只重画示意值并刷新表/拨轮/控制窗。"""
+        fn = getattr(self.screen, "set_host_param", None)
+        if not callable(fn):
+            return False
+        try:
+            changed = fn(key, value)
+        except Exception as exc:
+            self._set_status("参数设置失败：%s" % exc, sticky=2.0)
+            return False
+        if not changed:
+            return False
+        self._refresh_param_labels()
+        self._refresh_dial_labels()
+        self._refresh_controls_panel()
+        row = next((r for r in self.screen.host_param_rows() if r["key"] == key), None)
+        if row is not None:
+            extra = "；拨轮目标已按本模式 E-Dial 默认表套用（宿主简化）" if key == "exposure_mode" else ""
+            self._set_status("宿主参数：%s = %s（仅 Status/Live View 示意重绘，非固件参数）%s"
+                             % (row["label"], row["value"], extra), sticky=2.5)
+        if getattr(self.screen, "cheap", False):
+            self.capture(clean=False)
+        return True
+
+    def _refresh_controls_panel(self):
+        panel = (getattr(self, "_panels", None) or {}).get("controls")
+        fn = getattr(panel, "refresh", None)
+        if callable(fn):
+            try:
+                fn()
+            except Exception:
+                pass
+
+    def _on_keypress(self, event):
+        """主窗/面板 Toplevel 的 <KeyPress>：按 KeyBindings 归一 chord→action→_run_shortcut。"""
+        kb = getattr(self, "keybindings", None)
+        if kb is None:
+            return None
+        action = kb.action_for(getattr(event, "keysym", ""), getattr(event, "state", 0))
+        if action is None:
+            return None
+        try:
+            return self._run_shortcut(action)
+        except Exception as exc:
+            self._set_status("快捷键失败（%s）：%s" % (action, exc), sticky=2.0)
+            return False
+
+    def _run_shortcut(self, action):
+        """执行宿主快捷键动作（只驱动宿主功能；不向固件发键）。"""
+        if action == "capture":
+            self.capture(clean=False)
+            return True
+        panel_by_action = {"toggle_float": "float", "toggle_body": "body", "toggle_controls": "controls"}
+        if action in panel_by_action:
+            self.toggle_panel(panel_by_action[action])
+            return True
+        if action == "reset_params":
+            return bool(self._reset_host_params())
+        if action in ("front_ccw", "front_cw", "rear_ccw", "rear_cw"):
+            dial, direction = action.split("_", 1)
+            return bool(self._turn_dial(dial, 1 if direction == "cw" else -1))
+        return None
+
+    # ---- v24.0：独立窗口面板（浮动屏幕/机身窗/控制窗；宿主 Tk；对标 GFX 的窗口显示）----
     def _on_root_configure(self, event=None):
         """主窗 Configure（首次定型/移动/缩放）→ 防抖后重排已开面板；没有开面板则啥也不做。"""
         if getattr(self, "_closed", False):
@@ -856,6 +925,10 @@ class TkApp:
         if key == "body":
             from .panels import BodyPanel
             panels[key] = BodyPanel(self)
+            return panels[key]
+        if key == "controls":
+            from .controls_panel import ControlsPanel
+            panels[key] = ControlsPanel(self)
             return panels[key]
         return None
 
@@ -947,7 +1020,7 @@ class TkApp:
             except Exception:
                 continue
             items.append((key, int(w), int(h)))
-        pos = arrange_positions(anchor, items, screen=screen)
+        pos = arrange_positions(anchor, items, screen=screen, gap=8, margin=4)   # 三面板+留白按 1440 高屏紧排
         for key, (x, y) in pos.items():
             try:
                 panels[key].move(x, y)

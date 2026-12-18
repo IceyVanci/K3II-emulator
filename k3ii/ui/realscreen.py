@@ -83,7 +83,8 @@ REALSCREEN_KEY_LEGEND = (
     "4WL 左 / 4WR 右：Control Panel 页切 A / Live View / C 布局；Playback 浮层移高亮、Histogram 切 Brightness↔RGB、Detailed Still 翻页。  4WOK：Playback 浮层确认。\n"
     "AF / S1 半按 / S2 全按 / KEY90(MENU)：直读键；在 realscreen 示意页无页面动作（AF 未接、S1/S2 快门键、MENU 仅固件键）。  KEY91：仅 Playback Detailed 页切 Still/Movies 示例（宿主）。\n"
     "注意：屏幕上的弧线仍是手册图元（装饰，不可点）；请用下方「虚拟前/后拨轮」与「参数调节（宿主演示）」：拨轮目标各自 ◀/▶ 循环 16 项，滚轮/横向拖动旋转，轮心=重置所控参数。\n"
-    "曝光模式：拨轮目标按手册 A4 E-Dial Programming 默认表自动套用（宿主简化：P 前快门/后光圈；Sv 后 ISO；Tv 前快门；Av 后光圈；TAv/M 前后；B/X 后光圈；M 绿键未做），可再手动改。"
+    "曝光模式：拨轮目标按手册 A4 E-Dial Programming 默认表自动套用（宿主简化：P 前快门/后光圈；Sv 后 ISO；Tv 前快门；Av 后光圈；TAv/M 前后；B/X 后光圈；M 绿键未做），可再手动改。\n"
+    "快捷键（宿主；主窗/面板有焦点时）：F5 抓一帧 · F6 浮动屏幕 · F7 机身窗 · F8 控制窗 · [ / ] 前拨轮 · , / . 后拨轮 · Ctrl+R 恢复手册示例（只驱动宿主功能，不向固件发键）。"
 )
 
 # ---- m49：Shooting Info Display selection（手册 印刷 p.13 / PDF p.15）----------------
@@ -1627,6 +1628,13 @@ class RealStatusSource:
         如 Tv 前→快门/后未指派；仍可手动 ◀/▶ 改；不是固件 E-Dial 设置）。
         """
         changed = self.host_params.step(key, delta)
+        if changed and key == "exposure_mode":
+            self.host_dials.apply_mode_defaults()
+        return changed
+
+    def set_host_param(self, key, value):
+        """把单个宿主参数直接设为某值（控制窗模式拨盘/对焦按钮）；exposure_mode changed 时同 adjust 钩子套默认表。"""
+        changed = self.host_params.set_value(key, value)
         if changed and key == "exposure_mode":
             self.host_dials.apply_mode_defaults()
         return changed
