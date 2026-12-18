@@ -96,7 +96,10 @@
 | 04:54–04:55 | README（607/593）、审计 item19、计划 §9、报告/入口/收口 v29；doc audit 162/162/0；consistency 一致 | 本轮实测 |
 | 04:55:17–05:02:37 | **全量 gate（607）**（job `pwsh-d172fb1d596f4d2b`，wrapper exit 0）→ `_analysis/m96_gate_full_607.txt`：**607 passed, 0 skipped, 1 warning in 404.25 s**（pytest 405.1 / verify_all 21.7 / verify_lv 12.3 / consistency 1.1）；四项 **440.1 s**；**AV 148** | `m96_gate_full_607.txt` |
 | 05:02–05:05 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（全部通过）；`run_demo --fast` exit 0；日志 `m96_verify_evening.txt`/`m96_selfcheck.txt`/`m96_demo_fast.txt` | 本轮实测 |
-| 05:05– | 填数并提交 v29.0；clean-clone v29；随后合入 v30.0（已 staging：自动整理开关 + 全部开/关 + prefs auto_arrange） | （下续） |
+| 05:05 | 提交 v29.0 = **`40f70bd`**（22 files changed, 472 insertions(+), 32 deletions(-)；tracked 3974） | git log |
+| 05:06–05:07 | **v29 clean-clone**（HEAD 40f70bd）：zip 8,608,263 B；初始 **3976 = tracked 3974 + 2**；collect **607**（1.89 s）；selfcheck 全部通过（3.5 s）；focused **117 passed**（7.0 s）；`--fast` **39.7 s**（四项 39.5 s；verify_all 23.2/verify_lv 15.4/consistency 1.0）；demo exit0（12.5 s） | `m96_clean_clone_v29_final.txt` |
+| 05:07–05:08 | **v30.0 自动整理开关 + 全部开/关** 合入/test：prefs auto_arrange、app `toggle_auto_arrange/open_all_panels/close_all_panels`、configure/open 延后门控、ControlsPanel `自动整理…`/`全部开/关` 按钮、`--no-auto-arrange`；新 `test_ui_window_actions.py` 3 + 更新 prefs/controls tests；隐藏 smoke `v30_window_actions_smoke.py` 通过（auto_btn 切换/落盘/Configure 门控；all_btn 收起 3 → 打开 3；状态/prefs）；真窗 v30 四窗 origin：controls 498×658（新按钮不溢出）、body 790×312、float 515×440、main 1036×1240；截图 `k3ii-v30-controls-window-origin.png` | 本轮实测 |
+| 05:08– | 提交 v29 clean 报告后继续 v30 文档/全量验证 | （下续） |
 
 ### v24.0 完成项（已编码）
 
