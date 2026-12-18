@@ -3,7 +3,7 @@
 
 来源（本机 `_analysis/refs/k-3-2.pdf`，不入 git；**页码双标：印刷页（PDF 页 = 印刷 + 2）**）：
   * 印刷 p.10（PDF p.12）「Monitor Display / Status Screen」：26 个字段 + 示意画面；
-  * 印刷 p.12（PDF p.14）「Control Panel」：28 个字段 + 3 套模式画面；**m73 画 A 模式（A mode）24/28 字段的近似版式**（1–22,27,28；23–26 属 C 模式未画）；
+  * 印刷 p.12（PDF p.14）「Control Panel」：28 个字段 + 3 套模式画面；**m73 A 模式（A mode）24/28 字段近似版式**（1–22,27,28；23–26 属 C 模式未画）；**m76 补 Live View 面板 24/28（#16/#17 不同）与 C 模式面板 20/28（不画 5,10–14,19,22）**；
   * 印刷 p.11（PDF p.13）「Live View（Standard Information Display）」：26 个字段 + 示意画面（m50）；
   * 印刷 p.9（PDF p.11）「Names and Functions of Working Parts」：按键正式名称。
   * 逐项对照见 `_analysis/m47_routea_manual_next.md` §3；m48（2026-12-17）据此把 28 项/26 项改成手册原文，
@@ -19,7 +19,7 @@
     #14/#23 不换位：页图编号引线称 #14 在左框、#23 在中央，但图内中央写着 SPOT（AE Metering 示例值）——
     编号与可见文字互相矛盾；本实现按可见内容归属（SPOT=AE Metering 放在右簇、AF 靶框在左框）。
     （m55 独立审查更正 #2/#26；m59 补 #3/#21/#24 后无只列名项。）
-    Control Panel 画面自 **m73** 起是**A 模式（A mode）24/28 字段的近似版式**（5 列×3 行 + header/值行/底行；23–26 属 C 模式未画；1–22,27,28 在屏；旧 4×7 索引格为历史）。
+    Control Panel 画面自 **m73** 起是**A 模式（A mode）24/28 字段近似版式**；**m76** 加 **Live View 面板**（24/28；与 A 同 rect 布局，仅 #16/#17 不同）与 **C 模式面板**（20/28；不画 5,10–14,19,22；无宽值行；#23 高亮推断）。三屏并集 28 字段，不是任一屏 28/28；旧 4×7 索引格为历史。
   * 数值（P / 1/4000 / F5.6 / ISO 12800 / +1.0 / 12345 / 2000 …）是**手册示例**（印刷 p.10/PDF p.12 画面），
     不是从机器状态读出的拍摄参数（模拟器的拍摄链路不可达）。
   * Live View（m50）**没有真实取景画面**：模拟器没有相机输入/成像链路；画面是带 "LIVE VIEW placeholder"
@@ -61,6 +61,17 @@ CAPTION_PANEL = (
     "背屏：K-3 II 控制面板（A 模式）· 按官方手册 印刷 p.12（PDF p.14）A 模式画面近似复刻"
     "（宿主绘制 · 24/28 字段；23–26 属 C 模式未画 · 数值为手册示例 · 非固件像素）"
 )
+# m76：手册 p.14 的另两套 Control Panel（同页三图；4WL/4WR 在 panel 页循环 = 宿主演示，不是真机切面板键）
+CAPTION_PANEL_LV = (
+    "背屏：K-3 II 控制面板（Live View 拍摄面板）· 按官方手册 印刷 p.12（PDF p.14）Live View 面板近似复刻"
+    "（宿主绘制 · 24/28 字段；23–26 未画 · 4WL/4WR 切变体为宿主演示 · 数值为手册示例 · 非固件像素）"
+)
+CAPTION_PANEL_C = (
+    "背屏：K-3 II 控制面板（C 模式）· 按官方手册 印刷 p.12（PDF p.14）C 模式面板近似复刻"
+    "（宿主绘制 · 20/28 字段；不画 5/10–14/19/22 · 4WL/4WR 切变体为宿主演示 · 数值为手册示例 · 非固件像素）"
+)
+PANEL_VARIANTS = ("A", "LV", "C")
+PANEL_CAPTIONS = {"A": CAPTION_PANEL, "LV": CAPTION_PANEL_LV, "C": CAPTION_PANEL_C}
 
 # ---- m49：Shooting Info Display selection（手册 印刷 p.13 / PDF p.15）----------------
 # 手册原文（txt 1002–1045）：
@@ -459,13 +470,34 @@ PANEL_A_FIELD_RECTS = {
     22: (382, 214, 470, 262), 27: (10, 266, 377, 304), 28: (382, 266, 470, 304),
 }
 
+# m76：另两套 Control Panel（手册 p.14）；A 屏 render_panel()/PANEL_A_* 保持不动。
+PANEL_LV_IDS = PANEL_A_IDS                       # 24/28：同 A（1–22,27,28；23–26 未画）
+PANEL_LV_OMITTED_IDS = PANEL_A_OMITTED_IDS
+PANEL_LV_SELECTED_ID = 5                         # ISO AUTO Setting 值行高亮（同 A）
+PANEL_LV_FIELD_RECTS = PANEL_A_FIELD_RECTS       # 与 A 同布局，仅 #16/#17 内容不同
+PANEL_C_IDS = (1, 2, 3, 4, 6, 7, 8, 9, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28)  # 20/28
+PANEL_C_OMITTED_IDS = (5, 10, 11, 12, 13, 14, 19, 22)      # 不在 C 画面
+PANEL_C_SELECTED_ID = 23                         # 推断：C 图首格曝光设置高亮（p.14 页图亮框）
+PANEL_C_FIELD_RECTS = {
+    1: (14, 6, 310, 30), 2: (14, 30, 310, 56), 3: (332, 6, 370, 56), 4: (372, 6, 469, 56),
+    23: (10, 64, 98, 112), 6: (103, 64, 191, 112), 7: (196, 64, 284, 112),
+    8: (289, 64, 377, 112), 9: (382, 64, 470, 112),
+    16: (10, 116, 98, 164), 17: (103, 116, 191, 164), 15: (196, 116, 284, 164),
+    24: (289, 116, 377, 164), 25: (382, 116, 470, 164),
+    18: (10, 168, 98, 216), 20: (103, 168, 191, 216), 26: (196, 168, 284, 216),
+    21: (289, 168, 377, 216),
+    27: (10, 266, 377, 304), 28: (382, 266, 470, 304),
+}
 
-def render_panel(width=W, height=H):
+
+def render_panel(width=W, height=H, variant="A"):
     """画 K-3 II Control Panel 的 **A 模式（A mode）**宿主近似复刻（m73；手册 印刷 p.12/PDF p.14 左上屏）。
 
     只画 A 模式的 24/28 个字段（1–22,27,28）；23–26 属 C 模式（不画）——不宣称 28/28 在屏。
     #5 ISO AUTO Setting 为选中高亮（TEXT 2px 边 + (40,40,40) 底）；#1/#2 是文本行不是高亮。
     坐标按 480×320 重排（页图扫描很小），图标为自绘近似；非像素级、非固件像素。
+    m76：`variant="LV"` 时只把 #16/#17 换成 Live View 面板内容（其余 22 格与 A 逐字节相同）；
+    默认 `"A"` 的调用/像素/文字调用序列完全不变。
     """
     im = Image.new("RGB", (width, height), BG)
     d = ImageDraw.Draw(im)
@@ -531,11 +563,15 @@ def render_panel(width=W, height=H):
     # 15：AF Assist Light（四芒星 + ON）
     _sparkle(d, 215, 184, 8, DIM)
     _text(d, (239, 185), "ON", 12, TEXT, anchor="lm")
-    # 16：AF Mode/Contrast AF（AF.S）
-    _text(d, (302, 185), "AF.S", 17, TEXT, anchor="lm")
-    # 17：Focusing area（黑底圆角框 + 中心白点）
-    d.rounded_rectangle((394, 173, 446, 199), radius=4, fill=(8, 8, 8))
-    d.rectangle((416, 182, 426, 192), fill=TEXT)
+    # 16/17：A 模式是 AF.S + 黑底靶框；LV 变体（m76）是人脸+取景角括 + PEAK/OFF 两行
+    if variant == "LV":
+        _panel_face_icon(d, 333, 186)
+        _text(d, (426, 170), "PEAK", 9, DIM, anchor="ma")
+        _text(d, (426, 183), "OFF", 12, TEXT, anchor="ma")
+    else:
+        _text(d, (302, 185), "AF.S", 17, TEXT, anchor="lm")
+        d.rounded_rectangle((394, 173, 446, 199), radius=4, fill=(8, 8, 8))
+        d.rectangle((416, 182, 426, 192), fill=TEXT)
     # 18：Memory Card Options（→ + 1/2 徽标）
     d.line((15, 235, 28, 235), fill=DIM, width=1)
     d.polygon([(28, 231), (32, 235), (28, 239)], fill=DIM)
@@ -562,6 +598,110 @@ def render_panel(width=W, height=H):
     # 28：Destination（A 图不可辨；借 C 模式箭头作推断占位）
     d.line((414, 285, 445, 285), fill=DIM, width=1)
     d.polygon([(445, 285), (436, 280), (436, 290)], fill=DIM)
+    return im
+
+
+def _panel_face_icon(d, cx, cy):
+    """m76：Control Panel LV/C 的 #16「人脸 + 四角取景括」近似图标（手册 p.14 剪影，非像素级）。"""
+    x0, y0, x1, y1 = cx - 27, cy - 16, cx + 27, cy + 16
+    arm = 8
+    for px, sx, py, sy in ((x0, 1, y0, 1), (x1, -1, y0, 1), (x0, 1, y1, -1), (x1, -1, y1, -1)):
+        d.line((px, py, px + sx * arm, py), fill=DIM, width=1)
+        d.line((px, py, px, py + sy * arm), fill=DIM, width=1)
+    d.ellipse((cx - 12, cy - 11, cx + 12, cy + 13), outline=DIM, width=1)
+    d.ellipse((cx - 6, cy - 4, cx - 4, cy - 2), fill=DIM)
+    d.ellipse((cx + 4, cy - 4, cx + 6, cy - 2), fill=DIM)
+    d.arc((cx - 7, cy - 1, cx + 7, cy + 11), 20, 160, fill=DIM, width=1)
+
+
+def render_panel_lv(width=W, height=H):
+    """画 Control Panel 的 **Live View 拍摄面板**（m76；24/28 字段；手册 印刷 p.12/PDF p.14 中图）。
+
+    与 A 同 rect 布局（1–22,27,28；23–26 未画），#5 ISO AUTO Setting 仍高亮；仅 #16/#17 改内容：
+    #16 由 "AF.S" 改人脸+取景角括图标（无文字）；#17 由黑底靶框改 PEAK/OFF 两行。图标为自绘近似。
+    """
+    return render_panel(width, height, variant="LV")   # 只有 #16/#17 分支不同；A 默认路径不动
+
+
+def render_panel_c(width=W, height=H):
+    """画 Control Panel 的 **C 模式面板**（m76；20/28 字段；手册 印刷 p.12/PDF p.14 下图）。
+
+    只画 1,2,3,4,6,7,8,9,15,16,17,18,20,21,23,24,25,26,27,28；不画 5,10–14,19,22。
+    无宽值行（3 行×5 列；第 3 行第 5 列空，无框）；#23 Exposure Setting 首格选中高亮（页图亮框推断）。
+    图标为自绘近似；数值为手册示例；非像素级、非固件像素。
+    """
+    im = Image.new("RGB", (width, height), BG)
+    d = ImageDraw.Draw(im)
+    for i, r in PANEL_C_FIELD_RECTS.items():
+        if i == PANEL_C_SELECTED_ID:
+            _box(d, r, radius=4, fill=(40, 40, 40), outline=TEXT, width=2)
+        else:
+            _box(d, r, radius=4, fill=PANEL, outline=EDGE)
+    # 1/2：Exposure Setting / Program AE；3：卡槽 1/2 + ▶；4：可拍/可录时间 1:23'45" ×2
+    _text(d, (16, 8), "Exposure Setting", 19)
+    _text(d, (16, 31), "Program AE", 19)
+    d.polygon([(332, 17), (344, 21), (332, 25)], fill=TEXT)
+    for yy, lab in ((8, "1"), (32, "2")):
+        d.rounded_rectangle((346, yy, 368, yy + 20), radius=2, outline=TEXT, width=1)
+        _text(d, (357, yy + 10), lab, 11, TEXT, anchor="mm")
+    _text(d, (466, 8), "1:23'45\"", 16, TEXT, anchor="ra")
+    _text(d, (466, 32), "1:23'45\"", 16, TEXT, anchor="ra")
+    # 23：Exposure Setting —— P + 摄影机图标（双圆盘+机身）+ ∨；首格选中高亮（推断）
+    d.ellipse((25, 78, 34, 87), outline=DIM, width=1)
+    d.ellipse((35, 78, 44, 87), outline=DIM, width=1)
+    d.rounded_rectangle((24, 89, 48, 104), radius=2, outline=DIM, width=1)
+    d.ellipse((33, 93, 39, 99), outline=DIM, width=1)
+    _text(d, (56, 88), "P", 22, TEXT, anchor="lm")
+    d.line([(82, 88), (86, 94), (90, 88)], fill=TEXT, width=2)
+    # 6：Highlight Correction（菱形 + AUTO）
+    d.line([(118, 77), (130, 88), (118, 99), (106, 88), (118, 77)], fill=DIM, width=1)
+    _text(d, (145, 88), "AUTO", 11, TEXT, anchor="lm")
+    # 7：Shadow Correction（圆拱 + AUTO）
+    d.arc((205, 76, 229, 106), 180, 360, fill=DIM, width=1)
+    d.line((205, 106, 229, 106), fill=DIM, width=1)
+    _text(d, (237, 88), "AUTO", 11, TEXT, anchor="lm")
+    # 8：Digital Filter（同心圆 + OFF）
+    d.ellipse((295, 79, 313, 97), outline=DIM, width=1)
+    d.ellipse((300, 84, 308, 92), outline=DIM, width=1)
+    _text(d, (319, 88), "OFF", 12, TEXT, anchor="lm")
+    # 9：HDR Capture（HDR / OFF 两行）
+    _text(d, (426, 77), "HDR", 9, DIM, anchor="ma")
+    _text(d, (426, 90), "OFF", 12, TEXT, anchor="ma")
+    # 16：AF Mode/Contrast AF —— 人脸 + 四角取景括（无文字）
+    _panel_face_icon(d, 54, 140)
+    # 17：Focusing area / Focus Peaking（PEAK / OFF 两行）
+    _text(d, (147, 128), "PEAK", 9, DIM, anchor="ma")
+    _text(d, (147, 141), "OFF", 12, TEXT, anchor="ma")
+    # 15：AF Assist Light（四芒星 + ON）
+    _sparkle(d, 215, 140, 8, DIM)
+    _text(d, (239, 140), "ON", 12, TEXT, anchor="lm")
+    # 24：Recording Sound Level（麦克风 + 10）；25：Playback Sound Volume（耳机 + 10）
+    d.rounded_rectangle((303, 128, 311, 141), radius=4, outline=DIM, width=1)
+    d.arc((299, 136, 315, 150), 0, 180, fill=DIM, width=1)
+    d.line((307, 150, 307, 154), fill=DIM, width=1)
+    d.line((300, 155, 314, 155), fill=DIM, width=1)
+    _text(d, (326, 140), "10", 17, TEXT, anchor="lm")
+    d.arc((395, 129, 421, 155), 180, 360, fill=DIM, width=1)
+    d.rounded_rectangle((395, 146, 403, 156), radius=2, outline=DIM, width=1)
+    d.rounded_rectangle((413, 146, 421, 156), radius=2, outline=DIM, width=1)
+    _text(d, (430, 140), "10", 17, TEXT, anchor="lm")
+    # 18：Memory Card Options（→ + 仅 1 枚徽标；C 图无 [2]）
+    d.line((15, 190, 28, 190), fill=DIM, width=1)
+    d.polygon([(28, 186), (32, 190), (28, 194)], fill=DIM)
+    d.rounded_rectangle((35, 174, 55, 193), radius=2, outline=TEXT, width=1)
+    _text(d, (45, 183), "1", 10, TEXT, anchor="mm")
+    # 20：JPEG Recorded Pixels...（FHD 圆角细框）；26：Framerate（30p）；21：SR ON
+    d.rounded_rectangle((114, 181, 172, 201), radius=2, outline=TEXT, width=1)
+    _text(d, (143, 191), "FHD", 17, TEXT, anchor="mm")
+    _text(d, (206, 192), "30p", 17, TEXT, anchor="lm")
+    _text(d, (300, 190), "SR", 13, TEXT, anchor="lm")
+    _text(d, (325, 191), "ON", 9, TEXT, anchor="lm")
+    # 27：date/time；28：Destination 飞机图标（C 图可见）
+    _text(d, (16, 279), "05/05/2015  10:30 AM", 20, TEXT, anchor="lm")
+    d.line((410, 286, 444, 286), fill=DIM, width=2)
+    d.polygon([(412, 286), (416, 278), (421, 286)], fill=DIM)
+    d.polygon([(427, 286), (432, 278), (437, 278), (434, 286)], fill=DIM)
+    d.polygon([(427, 286), (432, 294), (437, 294), (434, 286)], fill=DIM)
     return im
 
 
@@ -1251,6 +1391,9 @@ class RealStatusSource:
       浮层内 4WL/4WR 移高亮、4WOK 确认（0 pb_std / 1 pb_detail / 2 pb_hist / 3 pb_hist_rgb / 4 pb_none）；
       非浮层 4WL/4WR 在 Histogram 页切 Brightness↔RGB、在 Detailed 页翻 Still p1↔Page 2（m61）；PLAY 再按退出回进入前页；Live View 在 Playback 内忽略。
       回放画面全部是占位；数值是手册示例；直方图是示意柱；不是固件像素/不是真机截图。
+    m76：Control Panel 三变体 A/LV/C（A/LV 24/28、C 20/28）；只在 page=='panel' 时 4WL/4WR 循环（宿主演示，非真机切面板键），
+      4WR 前进/4WL 后退 A→LV→C→A；离开 panel（DISP/LIVE/PLAY）复位 A；status/select/liveview 上 4WL/4WR 仍 False；
+      Playback 内 4WL/4WR 语义不变。info 在 panel 页带 panel_variant / fields_drawn / fields_total / variant_key。
     cheap=True：只靠 PIL 画图，不碰机器；不读机内状态。
     """
     kind = "image"
@@ -1278,6 +1421,7 @@ class RealStatusSource:
         self.png_path = png_path
         self.page = "status"
         self.caption = CAPTION
+        self.panel_variant = "A"          # m76：A / LV / C（仅在 page=='panel' 时 4WL/4WR 循环；宿主演示）
         self._before_live = "status"
         self._before_playback = "status"
         self._pb_mode = "pb_std"
@@ -1289,7 +1433,12 @@ class RealStatusSource:
         if page == "status":
             im = render_status()
         elif page == "panel":
-            im = render_panel()
+            if self.panel_variant == "LV":
+                im = render_panel_lv()
+            elif self.panel_variant == "C":
+                im = render_panel_c()
+            else:
+                im = render_panel()
         elif page == "select":
             im = render_info_select()
         elif page == "liveview":
@@ -1316,6 +1465,13 @@ class RealStatusSource:
         if page == "select":
             info["options"] = list(INFO_SELECT_VIEWFINDER)
             info["select_implemented"] = False
+        elif page == "panel":
+            # m76：Control Panel 三变体（宿主演示；4WL/4WR 在 panel 页循环 A→LV→C→A）
+            v = self.panel_variant
+            info["panel_variant"] = v
+            info["fields_drawn"] = {"A": len(PANEL_A_IDS), "LV": len(PANEL_LV_IDS), "C": len(PANEL_C_IDS)}[v]
+            info["fields_total"] = len(PANEL_ITEMS)
+            info["variant_key"] = "4WL/4WR (host demo)"
         elif page == "liveview":
             info["fields"] = len(LIVEVIEW_ITEMS)
             info["live_view_placeholder"] = True
@@ -1432,23 +1588,42 @@ class RealStatusSource:
         if name == "PLAY":
             if self.page.startswith("pb_"):
                 self.page = self._before_playback
+                if self.page == "panel":
+                    self.panel_variant = "A"             # m76：从 Playback 回 panel 复位 A
                 self.caption = self.CAPTIONS[self.page]
                 self._pb_detail_kind = "still"           # m65：离开 Playback 不留 movie 残留
                 return True
+            if self.page == "panel":
+                self.panel_variant = "A"                 # m76：离开 panel 进 Playback 复位 A
             return self._enter_playback(self.page)
         if self.page.startswith("pb_"):
             return self._handle_playback_key(name)
+        # m76：Control Panel 三变体（仅 page=="panel"；4WR 前进 4WL 后退 A→LV→C→A；宿主演示，非真机切面板键）
+        if self.page == "panel" and name in ("4WL", "4WR"):
+            i = PANEL_VARIANTS.index(self.panel_variant)
+            step = 1 if name == "4WR" else -1
+            self.panel_variant = PANEL_VARIANTS[(i + step) % len(PANEL_VARIANTS)]
+            self.caption = PANEL_CAPTIONS[self.panel_variant]
+            return True
         if name == "LIVE":
             if self.page == "liveview":
                 self.page = self._before_live
+                if self.page == "panel":
+                    self.panel_variant = "A"             # m76：回 panel 复位 A
             else:
+                if self.page == "panel":
+                    self.panel_variant = "A"             # m76：离开 panel 复位 A
                 self._before_live = self.page
                 self.page = "liveview"
             self.caption = self.CAPTIONS[self.page]
             return True
         if name == "KEY8F" and self.page != "liveview":
             i = self.PAGE_ORDER.index(self.page)
+            if self.page == "panel":
+                self.panel_variant = "A"                 # m76：离开 panel 复位 A
             self.page = self.PAGE_ORDER[(i + 1) % len(self.PAGE_ORDER)]
+            if self.page == "panel":
+                self.panel_variant = "A"                 # m76：进入 panel 必为 A
             self.caption = self.CAPTIONS[self.page]
             return True
         return False

@@ -401,6 +401,82 @@ PANEL_A_TEXT_GOLDEN = (  # m74：31 次 _text 调用（顺序/字段归属/坐�
     (27, "05/05/2015  10:30 AM", (16, 279), 20, "TEXT", "lm"),
 )
 
+PANEL_LV_INK_FLOORS = {1: 400, 2: 400, 3: 70, 4: 200, 5: 500, 6: 70, 7: 70, 8: 60, 9: 70, 10: 80,
+                      11: 80, 12: 80, 13: 40, 14: 80, 15: 60, 16: 60, 17: 70, 18: 70,
+                      19: 100, 20: 100, 21: 60, 22: 80, 27: 500, 28: 30}
+PANEL_C_INK_FLOORS = {1: 400, 2: 300, 3: 70, 4: 250, 23: 110, 6: 70, 7: 75, 8: 60, 9: 70,
+                      16: 60, 17: 70, 15: 60, 24: 70, 25: 80, 18: 45, 20: 140,
+                      26: 80, 21: 60, 27: 500, 28: 75}
+PANEL_C_RECTS_GOLDEN = {
+    1: (14, 6, 310, 30), 2: (14, 30, 310, 56), 3: (332, 6, 370, 56), 4: (372, 6, 469, 56),
+    23: (10, 64, 98, 112), 6: (103, 64, 191, 112), 7: (196, 64, 284, 112),
+    8: (289, 64, 377, 112), 9: (382, 64, 470, 112),
+    16: (10, 116, 98, 164), 17: (103, 116, 191, 164), 15: (196, 116, 284, 164),
+    24: (289, 116, 377, 164), 25: (382, 116, 470, 164),
+    18: (10, 168, 98, 216), 20: (103, 168, 191, 216), 26: (196, 168, 284, 216),
+    21: (289, 168, 377, 216),
+    27: (10, 266, 377, 304), 28: (382, 266, 470, 304),
+}
+PANEL_LV_TEXT_GOLDEN = (  # 32 次 _text 调用：A 去掉 #16 AF.S，换成 #17 PEAK/OFF（#16/#17 内容不同）
+    (1, "ISO AUTO Setting", (16, 8), 19, "TEXT", "la"),
+    (2, "Adjustment Range", (16, 31), 19, "TEXT", "la"),
+    (3, "1", (357, 18), 11, "TEXT", "mm"),
+    (3, "2", (357, 42), 11, "TEXT", "mm"),
+    (4, "12345", (466, 8), 16, "TEXT", "ra"),
+    (4, "12345", (466, 32), 16, "TEXT", "ra"),
+    (5, "ISO", (18, 68), 7, "DIM", "la"),
+    (5, "AUTO", (18, 80), 7, "DIM", "la"),
+    (5, "100-3200", (60, 85), 27, "TEXT", "lm"),
+    (6, "AUTO", (331, 84), 11, "TEXT", "lm"),
+    (7, "AUTO", (423, 84), 11, "TEXT", "lm"),
+    (8, "OFF", (41, 134), 12, "TEXT", "lm"),
+    (9, "HDR", (147, 118), 9, "DIM", "ma"),
+    (9, "OFF", (147, 131), 12, "TEXT", "ma"),
+    (10, "OFF", (228, 134), 12, "TEXT", "lm"),
+    (11, "ISONR", (333, 118), 9, "DIM", "ma"),
+    (11, "AUTO", (333, 131), 9, "TEXT", "ma"),
+    (12, "NR", (412, 120), 9, "DIM", "lm"),
+    (12, "AUTO", (412, 135), 9, "TEXT", "lm"),
+    (13, "OFF", (41, 185), 12, "TEXT", "lm"),
+    (14, "OFF", (133, 185), 12, "TEXT", "lm"),
+    (15, "ON", (239, 185), 12, "TEXT", "lm"),
+    (17, "PEAK", (426, 170), 9, "DIM", "ma"),
+    (17, "OFF", (426, 183), 12, "TEXT", "ma"),
+    (18, "1", (45, 229), 10, "TEXT", "mm"),
+    (18, "2", (45, 250), 10, "TEXT", "mm"),
+    (19, "JPEG", (112, 236), 17, "TEXT", "lm"),
+    (20, "L", (205, 227), 26, "TEXT", "lm"),
+    (21, "SR", (300, 236), 13, "TEXT", "lm"),
+    (21, "ON", (325, 237), 9, "TEXT", "lm"),
+    (22, "OFF", (420, 237), 12, "TEXT", "lm"),
+    (27, "05/05/2015  10:30 AM", (16, 279), 20, "TEXT", "lm"),
+)
+PANEL_C_TEXT_GOLDEN = (  # 23 次 _text 调用（C：20/28 字段；16 人脸/28 飞机无文字）
+    (1, "Exposure Setting", (16, 8), 19, "TEXT", "la"),
+    (2, "Program AE", (16, 31), 19, "TEXT", "la"),
+    (3, "1", (357, 18), 11, "TEXT", "mm"),
+    (3, "2", (357, 42), 11, "TEXT", "mm"),
+    (4, "1:23'45\"", (466, 8), 16, "TEXT", "ra"),
+    (4, "1:23'45\"", (466, 32), 16, "TEXT", "ra"),
+    (23, "P", (56, 88), 22, "TEXT", "lm"),
+    (6, "AUTO", (145, 88), 11, "TEXT", "lm"),
+    (7, "AUTO", (237, 88), 11, "TEXT", "lm"),
+    (8, "OFF", (319, 88), 12, "TEXT", "lm"),
+    (9, "HDR", (426, 77), 9, "DIM", "ma"),
+    (9, "OFF", (426, 90), 12, "TEXT", "ma"),
+    (17, "PEAK", (147, 128), 9, "DIM", "ma"),
+    (17, "OFF", (147, 141), 12, "TEXT", "ma"),
+    (15, "ON", (239, 140), 12, "TEXT", "lm"),
+    (24, "10", (326, 140), 17, "TEXT", "lm"),
+    (25, "10", (430, 140), 17, "TEXT", "lm"),
+    (18, "1", (45, 183), 10, "TEXT", "mm"),
+    (20, "FHD", (143, 191), 17, "TEXT", "mm"),
+    (26, "30p", (206, 192), 17, "TEXT", "lm"),
+    (21, "SR", (300, 190), 13, "TEXT", "lm"),
+    (21, "ON", (325, 191), 9, "TEXT", "lm"),
+    (27, "05/05/2015  10:30 AM", (16, 279), 20, "TEXT", "lm"),
+)
+
 def test_panel_a_mode_layout_and_ink_guards(monkeypatch):
     """m73/m74：Control Panel A 模式 24/28 字段版式/边界/24 ink guard/#5 高亮/31 次文字归属与 bbox 适框（手册 印刷 p.12/PDF p.14）。"""
     from k3ii.ui.realscreen import (render_panel, PANEL_A_IDS, PANEL_A_OMITTED_IDS,
@@ -475,6 +551,180 @@ def test_panel_a_mode_layout_and_ink_guards(monkeypatch):
     assert "A 模式" in CAPTION_PANEL and "近似复刻" in CAPTION_PANEL
     assert "24/28" in CAPTION_PANEL and "23–26" in CAPTION_PANEL
     assert "字段索引格" not in CAPTION_PANEL and "非手册版面" not in CAPTION_PANEL
+
+
+def _capture_panel_render(monkeypatch, render_fn):
+    """m76：捕获一次 panel 渲染的全部 _text 调用（xy/s/size/fill/anchor/bbox），渲染后恢复。"""
+    from k3ii.ui import realscreen as _R
+    seen = []
+    orig = _R._text
+    def spy(d, xy, s, size=14, fill=_R.TEXT, anchor="la"):
+        _s = str(s)
+        bb = tuple(d.textbbox(tuple(xy), _s, font=_R._font(size), anchor=anchor))
+        seen.append({"xy": tuple(xy), "s": _s, "size": size,
+                     "fill": tuple(fill), "anchor": anchor, "bbox": bb})
+        return orig(d, xy, s, size, fill, anchor)
+    monkeypatch.setattr(_R, "_text", spy)
+    im = render_fn()
+    monkeypatch.setattr(_R, "_text", orig)
+    return im, seen
+
+
+def _assert_text_golden(seen, golden, rects):
+    """逐条验证 (field_id, 文字, 坐标, 字号, 色调, 锚点)；bbox 必须落在所属 field rect 内。"""
+    from k3ii.ui.realscreen import TEXT, DIM
+    tones = {"TEXT": tuple(TEXT), "DIM": tuple(DIM)}
+    assert len(seen) == len(golden), (len(seen), len(golden))
+    for n, (rec, (fid, want, xy, size, tone, anchor)) in enumerate(zip(seen, golden), 1):
+        assert rec["s"] == want and rec["xy"] == xy and rec["size"] == size and rec["anchor"] == anchor, (n, rec)
+        assert rec["fill"] == tones[tone], (n, rec, tone)
+        x0, y0, x1, y1 = rects[fid]
+        bx0, by0, bx1, by1 = rec["bbox"]
+        assert x0 <= bx0 < bx1 <= x1 and y0 <= by0 < by1 <= y1, (n, fid, rec["bbox"], rects[fid])
+
+
+def test_panel_lv_mode_layout_text_and_ink_guards(monkeypatch):
+    """m76：Live View 拍摄面板 24/28 字段——同 A 布局，仅 #16 人脸/角括、#17 PEAK/OFF；32 文字/bbox/ink goldens。"""
+    import hashlib, io
+    from k3ii.ui.realscreen import (render_panel, render_panel_lv, PANEL_LV_IDS, PANEL_LV_OMITTED_IDS,
+                                    PANEL_LV_SELECTED_ID, PANEL_LV_FIELD_RECTS, CAPTION_PANEL_LV,
+                                    PANEL_A_IDS, TEXT, EDGE, _font)
+    if not isinstance(getattr(_font(7), "path", None), str):
+        import pytest
+        pytest.skip("无 Windows 字体（fallback）；LV 24/28 版式未验证")
+    assert PANEL_LV_IDS == PANEL_A_IDS == tuple(range(1, 23)) + (27, 28) and len(PANEL_LV_IDS) == 24
+    assert PANEL_LV_OMITTED_IDS == (23, 24, 25, 26) and PANEL_LV_SELECTED_ID == 5
+    assert PANEL_LV_FIELD_RECTS == PANEL_A_RECTS_GOLDEN   # 与 A 同布局独立 golden
+    im, seen = _capture_panel_render(monkeypatch, render_panel_lv)
+    assert im.size == (480, 320) and im.mode == "RGB"
+    assert im.tobytes() == render_panel_lv().tobytes()
+    assert im.tobytes() != render_panel().tobytes()
+    _assert_text_golden(seen, PANEL_LV_TEXT_GOLDEN, PANEL_LV_FIELD_RECTS)
+    assert {r[0] for r in PANEL_LV_TEXT_GOLDEN} == set(PANEL_LV_IDS) - {16, 28}
+    texts = [r["s"] for r in seen]
+    assert "AF.S" not in texts and "PEAK" in texts and "OFF" in texts
+    _b = io.BytesIO(); im.save(_b, "PNG")
+    assert hashlib.sha256(_b.getvalue()).hexdigest()[:12] == "dcf0486b6de0"
+
+    def ink(box):
+        return sum(c for c, col in im.crop(box).getcolors(1 << 20) if max(col) >= 60)
+    for band in ((0, 0, 10, 320), (471, 0, 480, 320), (0, 0, 480, 4), (0, 305, 480, 320)):
+        assert ink(band) == 0, (band, ink(band))
+    for i in PANEL_LV_IDS:
+        x0, y0, x1, y1 = PANEL_LV_FIELD_RECTS[i]
+        got = ink((x0 + 3, y0 + 3, x1 - 3, y1 - 3))
+        assert got >= PANEL_LV_INK_FLOORS[i], (i, got, PANEL_LV_INK_FLOORS[i])
+    assert im.getpixel((147, 64)) == tuple(TEXT)   # #5 仍选中高亮
+    assert im.getpixel((333, 64)) == tuple(EDGE)   # #6 普通顶边
+    assert "Live View" in CAPTION_PANEL_LV and "24/28" in CAPTION_PANEL_LV
+    assert "4WL/4WR" in CAPTION_PANEL_LV and "宿主演示" in CAPTION_PANEL_LV
+
+
+def test_panel_c_mode_layout_text_and_ink_guards(monkeypatch):
+    """m76：C 模式面板 20/28 字段——3 行×5 列（第 3 行第 5 格空），无宽值行，#23 选中；23 文字/20 ink goldens。"""
+    import hashlib, io
+    from PIL import Image, ImageDraw
+    from k3ii.ui.realscreen import (render_panel, render_panel_lv, render_panel_c, PANEL_C_IDS,
+                                    PANEL_C_OMITTED_IDS, PANEL_C_SELECTED_ID, PANEL_C_FIELD_RECTS,
+                                    CAPTION_PANEL_C, BG, TEXT, EDGE, PANEL, _font)
+    if not isinstance(getattr(_font(7), "path", None), str):
+        import pytest
+        pytest.skip("无 Windows 字体（fallback）；C 20/28 版式未验证")
+    assert PANEL_C_IDS == (1, 2, 3, 4, 6, 7, 8, 9, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28)
+    assert PANEL_C_OMITTED_IDS == (5, 10, 11, 12, 13, 14, 19, 22)
+    assert len(PANEL_C_IDS) == 20 and len(PANEL_C_OMITTED_IDS) == 8
+    assert set(PANEL_C_IDS) | set(PANEL_C_OMITTED_IDS) == set(range(1, 29))
+    assert not (set(PANEL_C_IDS) & set(PANEL_C_OMITTED_IDS))
+    assert PANEL_C_SELECTED_ID == 23
+    assert PANEL_C_FIELD_RECTS == PANEL_C_RECTS_GOLDEN
+    im, seen = _capture_panel_render(monkeypatch, render_panel_c)
+    assert im.size == (480, 320) and im.mode == "RGB"
+    assert im.tobytes() == render_panel_c().tobytes()
+    assert im.tobytes() not in (render_panel().tobytes(), render_panel_lv().tobytes())
+    _assert_text_golden(seen, PANEL_C_TEXT_GOLDEN, PANEL_C_FIELD_RECTS)
+    assert {r[0] for r in PANEL_C_TEXT_GOLDEN} == set(PANEL_C_IDS) - {16, 28}
+    texts = [r["s"] for r in seen]
+    assert not ({"JPEG", "AF.S", "ISO AUTO Setting", "100-3200", "12345"} & set(texts))
+    assert {"Exposure Setting", "Program AE", "1:23'45\"", "P", "FHD", "30p", "PEAK"} <= set(texts)
+    _b = io.BytesIO(); im.save(_b, "PNG")
+    assert hashlib.sha256(_b.getvalue()).hexdigest()[:12] == "acf18b8f0e38"
+
+    def ink(box):
+        return sum(c for c, col in im.crop(box).getcolors(1 << 20) if max(col) >= 60)
+    for band in ((0, 0, 10, 320), (471, 0, 480, 320), (0, 0, 480, 4), (0, 305, 480, 320)):
+        assert ink(band) == 0, (band, ink(band))
+    # C 第 3 行第 5 列（382..470,168..216）与 216..266 空白带：不得有 ink；所有非 BG 像素都在 20 个 field rect 并集内
+    assert ink((382, 168, 470, 216)) == 0
+    assert ink((10, 218, 470, 264)) == 0
+    mask = Image.new("L", im.size, 0)
+    md = ImageDraw.Draw(mask)
+    for r in PANEL_C_FIELD_RECTS.values():
+        md.rectangle(r, fill=255)
+    pix, msk = im.load(), mask.load()
+    leaked = sum(1 for yy in range(320) for xx in range(480)
+                 if not msk[xx, yy] and pix[xx, yy] != tuple(BG))
+    assert leaked == 0, leaked
+    for i in PANEL_C_IDS:
+        x0, y0, x1, y1 = PANEL_C_FIELD_RECTS[i]
+        got = ink((x0 + 3, y0 + 3, x1 - 3, y1 - 3))
+        assert got >= PANEL_C_INK_FLOORS[i], (i, got, PANEL_C_INK_FLOORS[i])
+    assert im.getpixel((54, 64)) == tuple(TEXT) and im.getpixel((54, 66)) == (40, 40, 40)   # #23 选中高亮
+    assert im.getpixel((147, 64)) == tuple(EDGE) and im.getpixel((147, 66)) == tuple(PANEL)  # #6 普通
+    assert "C 模式" in CAPTION_PANEL_C and "20/28" in CAPTION_PANEL_C
+    assert "4WL/4WR" in CAPTION_PANEL_C and "宿主演示" in CAPTION_PANEL_C
+
+
+def test_panel_variants_switch_reset_and_info(tmp_path):
+    """m76：仅 panel 页 4WL/4WR 循环 A→LV→C→A（宿主演示）；离开 panel 复位 A；DISP 三态/Playback 语义不变。"""
+    from k3ii.ui.realscreen import (RealStatusSource, PANEL_ITEMS, PANEL_A_IDS, PANEL_C_IDS,
+                                    CAPTION_PANEL, CAPTION_PANEL_LV, CAPTION_PANEL_C,
+                                    CAPTION_SELECT, CAPTION_LIVEVIEW, CAPTION_PB_STD)
+    src = RealStatusSource(tmp_path / "x.png")
+    def info():
+        return src.capture()["info"]
+    assert src.page == "status" and src.panel_variant == "A"
+    for k in ("4WL", "4WR"):
+        assert src.handle_key(k) is False and src.page == "status"
+    assert src.handle_key("KEY8F") is True
+    assert src.page == "panel" and src.panel_variant == "A" and src.caption == CAPTION_PANEL
+    i = info()
+    assert i["page"] == "panel" and i["panel_variant"] == "A" and i["fields_drawn"] == 24
+    assert i["fields_total"] == len(PANEL_ITEMS) == 28 and i["variant_key"] == "4WL/4WR (host demo)"
+    assert i["example_values"] is True and i["source"] == "manual 印刷 p.12 (PDF p.14)"
+    # 4WR 前进：A→LV→C→A
+    assert src.handle_key("4WR") is True and src.panel_variant == "LV" and src.caption == CAPTION_PANEL_LV
+    assert info()["panel_variant"] == "LV" and info()["fields_drawn"] == 24
+    assert src.handle_key("4WR") is True and src.panel_variant == "C" and src.caption == CAPTION_PANEL_C
+    assert info()["panel_variant"] == "C" and info()["fields_drawn"] == 20
+    assert src.handle_key("4WR") is True and src.panel_variant == "A" and src.caption == CAPTION_PANEL
+    # 4WL 后退：A→C→LV→A
+    assert src.handle_key("4WL") is True and src.panel_variant == "C" and src.caption == CAPTION_PANEL_C
+    assert src.handle_key("4WL") is True and src.panel_variant == "LV" and src.caption == CAPTION_PANEL_LV
+    assert src.handle_key("4WL") is True and src.panel_variant == "A" and src.caption == CAPTION_PANEL
+    # status/select/liveview 上 4WL/4WR 不动作；panel 上其它键不误切
+    for k in ("KEY90", "KEY91", "4WOK", "AF", "S1", "S2"):
+        assert src.handle_key(k) is False and src.page == "panel" and src.panel_variant == "A"
+    # 离开 panel：DISP → select：caption/variant 复位
+    assert src.handle_key("4WR") is True and src.panel_variant == "LV"
+    assert src.handle_key("KEY8F") is True and src.page == "select" and src.caption == CAPTION_SELECT
+    assert src.panel_variant == "A"
+    assert src.handle_key("4WL") is False and src.handle_key("4WR") is False and src.page == "select"
+    assert src.handle_key("KEY8F") is True and src.page == "status"   # select → status
+    assert src.handle_key("KEY8F") is True and src.page == "panel" and src.panel_variant == "A"
+    # LIVE 从 panel C 离开→liveview，回 panel 为 A
+    assert src.handle_key("4WR") and src.handle_key("4WR") and src.panel_variant == "C"
+    assert src.handle_key("LIVE") is True and src.page == "liveview" and src.caption == CAPTION_LIVEVIEW
+    assert src.panel_variant == "A" and src.handle_key("4WL") is False and src.handle_key("4WR") is False
+    assert src.handle_key("LIVE") is True and src.page == "panel" and src.panel_variant == "A"
+    assert src.caption == CAPTION_PANEL
+    # PLAY 从 panel C 离开→pb_std，回 panel 为 A（Playback 内 4WL/4WR 语义仍由旧测试覆盖）
+    assert src.handle_key("4WR") and src.handle_key("4WR") and src.panel_variant == "C"
+    assert src.handle_key("PLAY") is True and src.page == "pb_std" and src.caption == CAPTION_PB_STD
+    assert src.panel_variant == "A"
+    assert src.handle_key("PLAY") is True and src.page == "panel" and src.panel_variant == "A"
+    assert src.caption == CAPTION_PANEL
+    assert PANEL_A_IDS == tuple(range(1, 23)) + (27, 28) and len(PANEL_C_IDS) == 20
+
 
 
 def test_status_drawn_field_coverage_is_honest():
@@ -949,12 +1199,12 @@ def test_detailed_movie_overlay_cancel_restores_movie_caption(tmp_path):
 
 
 def test_playback_caption_matches_state_for_all_reachable_states(tmp_path):
-    """m65/M1 回归网：枚举 11 键下所有可达状态，caption 必须与 (page, detail_kind) 一致（修复前 60 个 movie 状态错）。"""
+    """m65/M1 + m76 回归网：枚举 11 键下所有可达状态，caption 必须与 (page, detail_kind, panel_variant) 一致（修复前 60 个 movie 状态错）。"""
     from collections import deque
-    from k3ii.ui.realscreen import (RealStatusSource, CAPTION_PB_DETAIL, CAPTION_PB_DETAIL_MOVIE)
+    from k3ii.ui.realscreen import (RealStatusSource, CAPTION_PB_DETAIL, CAPTION_PB_DETAIL_MOVIE, PANEL_CAPTIONS)
     from k3ii.ui.keylabels import REALSCREEN_KEY_ORDER
     attrs = ("page", "caption", "_before_live", "_before_playback", "_pb_mode",
-             "_pb_sel", "_pb_detail_part", "_pb_detail_kind")
+             "_pb_sel", "_pb_detail_part", "_pb_detail_kind", "panel_variant")
 
     def make(state):
         s = RealStatusSource(tmp_path / "x.png")
@@ -982,6 +1232,8 @@ def test_playback_caption_matches_state_for_all_reachable_states(tmp_path):
         page = st[0]
         if page == "pb_detail":
             want = CAPTION_PB_DETAIL_MOVIE if st[7] == "movie" else CAPTION_PB_DETAIL
+        elif page == "panel":
+            want = PANEL_CAPTIONS[st[8]]
         else:
             want = RealStatusSource.CAPTIONS[page]
         if st[1] != want:
