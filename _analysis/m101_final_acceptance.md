@@ -8,3 +8,6 @@
 - 90 s soak：pid21660 内存 200.70MB→200.72MB，CPU 2.89→11.31s，四窗 bounds 一致；截图 `docs/images/k3ii-v33-forest-soak-90s.png` sha `57DC0F20…51B8`。
 - 独立复核：m97 review v30（1 Major/4 Minor）；m99 addendum（2 Minor）；m101 final review v33（最终复核通过（无 Blocker/Major/Minor；2 Nit 已在收尾修订处理：F9 desc 补 forest；v33 门禁占位已填））。
 - 文档门禁（最后复跑）：__FINALDOCS__。
+
+- 收尾修订 HEAD `62c3977` 复跑 gate：620 passed / 346.98 s（pytest 347.6）；verify_all 19.3、verify_lv 10.2、consistency 0.7；四项 377.6 s；AV 148；exit0；`m101_gate_full_620.txt`。
+- 收尾后 verify_evening exit 0（06:17:44）；selfcheck exit 0（06:17:47）；demo exit 0（06:17:58）；日志 `m101_verify_evening.txt`/`m101_selfcheck.txt`/`m101_demo_fast.txt`。

@@ -161,7 +161,10 @@
 | 06:04–06:07 | 90 秒真实 UI 长稳（forest + auto 三面板+浮屏 4 窗）：t≈15s/85s bounds 一致（main 111,104,1036,1240；float 1161,10,515,440；body 1161,458,790,312；controls 1161,778,587,658）；pid21660 WorkingSet 200,695,808→200,724,480 B（+≈28KB），CPU 2.89→11.31s，无崩溃；截图 `docs/images/k3ii-v33-forest-soak-90s.png`（`57DC0F20…51B8`） | 本轮实测 |
 | 06:03–06:07 | 最终综合旅程 hidden smoke：forest+studio+back+auto=false+positions+2×pin 恢复；F11/标题、F9×5 forest、F10、关 body F11、F7 重开、all 收/开、auto 回 false、prefs/重启恢复；日志 `m101_final_journey_smoke.txt` | 本轮实测 |
 | 06:07–06:08 | **reviewer-v30 最终复核 v33**：通过，无 Blocker/Major/Minor；2 Nit（F9 desc 补 forest；v33 门禁占位）→ 收尾修；`_analysis/m101_review_v33_addendum.md` | 本轮实测 |
-| 06:08–06:10 | 收尾修：`keybindings` F9 desc 补 forest（+ 断言）；8 个旧收口 `__DOCGATE__` 占位清零；最终验收总览 `docs/PENTAX-K3II-最终验收-v24-v33-2026-12-19.md`/`_analysis/m101_final_acceptance.md`；README 链接；doc audit 162/162/0；consistency 一致；随后提交最终收尾并复跑全量 gate/verify/clean-clone | 待续 |
+| 06:08–06:10 | 收尾修：`keybindings` F9 desc 补 forest（+ 断言）；8 个旧收口 `__DOCGATE__` 占位清零；最终验收总览 `docs/PENTAX-K3II-最终验收-v24-v33-2026-12-19.md`/`_analysis/m101_final_acceptance.md`；README 链接；doc audit 162/162/0；consistency 一致；提交收尾 **`62c3977`** | git log |
+| 06:08:44–06:15:02 | **收尾后复跑全量 gate（620，HEAD 62c3977）**（job `pwsh-922e4cc2c87b4ce5`，wrapper exit 0）→ `_analysis/m101_gate_full_620.txt`：**620 passed, 0 skipped, 1 warning in 346.98 s**（pytest 347.6 / verify_all 19.3 / verify_lv 10.2 / consistency 0.7）；四项 **377.6 s**；**AV 148** | 本轮实测 |
+| 06:15–06:18 | 收尾后 **verify_evening exit 0**（06:17:44，9 段 16 项 OK）、**selfcheck exit 0**（06:17:47）、**demo exit 0**（06:17:58）；日志 `m101_*`；填验收；doc audit+consistency 复跑；提交验收记录；final clean-clone HEAD 下续 | 本轮实测 |
+| 06:18– | final clean-clone（HEAD 待提交结果）→ 之后保持只读确认/重复门禁，直到 11:30 收尾 | （下续） |
 
 ### v24.0 完成项（已编码）
 
