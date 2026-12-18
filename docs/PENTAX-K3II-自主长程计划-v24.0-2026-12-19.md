@@ -111,4 +111,8 @@
 ## 9. 执行记录（动态追加；以本机 Get-Date 为准）
 
 - 02:23–02:25 会话恢复：核对本机时间 02:23:05；工作树为 v23 未提交；旧窗已关闭；goal edit→rev2 后 resume→rev3（armed）；启动全量 gate（后台 job `pwsh-824d5734e2c541df`，日志 `_analysis/m83_gate_full_552.txt`）；recruiter reviewer-v23 复核。
-- （待续）
+- 02:24–02:50 **v23.0 收口完成**：复核 `reviewer-v23` 无 Blocker（M1/m1/m2/m3 修复+回归）；554 tests 终检 **554 passed / 384.70 s / 四项 417.4 s / AV 148**；verify_evening exit0 全过；selfcheck/demo exit0；clean-clone 3906=3904+2（collect 554/focused 64/fast 33.0s）；提交代码 `aeb9b14` + clean-clone 报告 `21776c3`（详细：[收口 v23.0](PENTAX-K3II-收口-v23.0-2026-12-19.md)）。
+- 02:50–03:03 **v24.0 M84–M86**：`window_layout.py`（WindowLayout/arrange_positions/overlapping_pairs）+ `panels.py`（FloatMonitorPanel/BodyPanel）+ app 面板管理/防抖跟随/close 销毁 + 工具栏按钮/`--float-monitor`/`--body-window`；修复首次外框重叠（+12×40 余量）实测三窗无叠（main 918×1199 @59,52；float 515×440 @995,83；body 658×312 @995,543）；测试 +18（window_layout 9 + panels 9）→ collect **572**（源 def 558）；隐藏 Tk smoke `.invoke()` 通过；截图 `docs/images/k3ii-v24-*.png`（3 张）。
+- 03:06:25–03:13:27 **v24.0 全量 gate**：**572 passed, 0 skipped, 1 warning in 386.54 s**（pytest 387.2 / verify_all 21.8 / verify_lv 11.6 / consistency 0.7）；四项 **421.3 s**；**AV 148**；exit 0（`_analysis/m84_gate_full_572.txt`）。
+- 03:13–03:1x v24.0 收口（verify_evening/selfcheck/demo/clean-clone/提交）；随后恢复 v25.0 WIP（Controls 窗/键盘快捷键/模式拨盘/对焦杆）。
+- （下续 v25.0+）

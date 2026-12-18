@@ -1,0 +1,36 @@
+# PENTAX K-3 II 模拟器 · 自主推进记录 v24.0（2026-12-19 凌晨→11:30 · 对标 GFX 的窗口显示功能）
+
+> 触发：用户 2026-12-19 02:23 指令（『根据方案继续推进…当前阶段性目标=对标GFX的窗口显示功能单独功能，不做图片后处理等复杂流程…准确获取本机时间，持续到11:30，不要早停』）；goal `goal-1618a6f4-6c72-4dc7-bd33-dab45bc43398`（rev3 armed；objective=v23 收口 + v24+ 窗口显示至 11:30）。
+> 计划：[自主长程计划 v24.0](PENTAX-K3II-自主长程计划-v24.0-2026-12-19.md)；v23：[收口 v23.0](PENTAX-K3II-收口-v23.0-2026-12-19.md)（代码 `aeb9b14`；clean-clone 报告提交 `21776c3`）。
+> 所有时刻为本机 `Get-Date` 实际输出（Asia/Shanghai）；本文件持续追加，直到 11:30 收尾。
+
+## 阶段 1：v24.0 独立窗口显示基础（02:50–03:0x）
+
+| 时刻 | 事件 | 证据 |
+|---|---|---|
+| 02:50:24 | v23 收口完成（HEAD `21776c3`，clean）；读取时间；开始 v24.0 | `Get-Date`；git log |
+| 02:50–02:53 | 设计并写 `k3ii/ui/window_layout.py`（纯逻辑 open/pin/scale + `arrange_positions` 右列/左列/下方/兜底 + `overlapping_pairs`）；`tests/test_ui_window_layout.py`（9 tests，先红后修：上移 clamp 期望、防压主窗拒绝）→ 9 passed | 本轮实测 |
+| 02:53–02:57 | `k3ii/ui/panels.py` `float_caption` + `FloatMonitorPanel`（Toplevel/Canvas、1×/2× zoom、Pin topmost、抓一帧、隐藏可重开、跟随帧/caption）；`app.py` 面板管理（window_layout/_panels/open/close/toggle/arrange/_on_capture/_on_root_configure 防抖/close destroy）；工具栏 +`浮动屏幕`；`run_ui --float-monitor`；`tests/test_ui_panels.py`；隐藏 Tk smoke 通过 | `v24_float_smoke.py`（refs） |
+| 02:54–02:57 | 真窗两窗（--float-monitor）CUA 截图与 `getWindows`：初始 float x=1077 与主窗外框重叠约 55px（Tk req 宽 798 比外框 865 小）；加 `<Configure>` 防抖重排 + 延迟 350ms 重排后修复：main x85 w865 → float x895?（二次改后）；随后 padding 修复 | CUA窗口bounds；隐藏 smoke |
+| 02:58–03:02 | **M86** `panels.body_window_caption` + `BodyPanel`（三面 `compose_parts` 640×210 / 49 图元、`back.lcd`+`back.eyecup` 镜像、`top.lcd` 肩屏、dark/studio 主题、点击 `hit_parts`→`key_for_body_part` 仅 back.menu/back.af/front.release、130ms 按压反馈）；app `_ensure_panel('body')`、工具栏 +`机身窗`、`_update_panels_state`（_on_state/_fire_shutter）、run_ui `--body-window`；`v24_body_smoke.py` 通过（按钮 invoke/主题/点击/重开/destroy） | 本轮实测 |
+| 03:00–03:03 | 修正面板 `size_hint` 计 Tk 标题栏/边框余量（+12×40）→ 三窗 CUA bounds：main 918×1199 @ (59,52) → right 977；float 515×440 @ (995,83)（gap 18，底 523）；body 658×312 @ (995,543)（gap 20）→ 无重叠；保存截图 `docs/images/k3ii-v24-main-with-float.png`（`DEB26832…`）、`k3ii-v24-float-monitor.png`（`EEB5C780…`）、`k3ii-v24-body-window.png`（`7954613A…`） | CUA getWindows/getScreenshot |
+| 03:03–03:04 | 新增单测：window_layout 9 + panels 9（含 fake root after 防抖、多面板排布、body 路由、update_state）；collect **572**（源 def 558）；focused **82 passed**；无字体子集（hostparams/hostdials/window_layout/panels）36 passed；报告 `_analysis/m84_m86_window_display.md` | 本轮实测 |
+| 03:04–03:06 | 文档：`m84_m86_window_display.md`、入口 v24.0、推进记录、README 572/558、doc audit 162/162/0、consistency 一致 | 本轮实测 |
+| 03:06:25–03:13:27 | **全量 gate（572）** 后台 job `pwsh-45a782955c414c75`（exit 0）→ `_analysis/m84_gate_full_572.txt`：**572 passed, 0 skipped, 1 warning in 386.54 s**（pytest 387.2 / verify_all 21.8 / verify_lv 11.6 / consistency 0.7）；四项 **421.3 s**；**AV 148** | `m84_gate_full_572.txt` |
+| 03:13–03:16 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`run_ui --selfcheck` exit 0（自检结果全部通过）；`run_demo --fast` exit 0；日志 `m84_verify_evening.txt`/`m84_selfcheck.txt`/`m84_demo_fast.txt` | 本轮实测 |
+| 03:16–03:17 | doc audit 162/162/0；consistency 一致（v24 入口/README=572）；WIP v25 临时移出到 `_analysis/refs/wip_v25`；提交 v24.0；提交后 clean-clone（见下续） | `m84_clean_clone_v24_final.md` |
+
+### v24.0 完成项（已编码）
+
+- M84 `window_layout.py`（纯逻辑；`WindowLayout` + `arrange_positions` + `overlapping_pairs`）+ TkApp 面板管理（open/close/toggle/arrange/configure防抖/主窗 close 清理）＋按钮（仅 realscreen；其它模式工具栏不变）。
+- M85 浮动屏幕窗：1×/2×、Pin、抓一帧、隐藏重开、跟帧/caption、缓存；`--float-monitor`。
+- M86 机身窗：三面矢量 + 屏/EVF/肩屏镜像 + dark/studio + 点击 3 个已证实映射 + 按压反馈；`--body-window`。
+- 测试：`tests/test_ui_window_layout.py` 9、`tests/test_ui_panels.py` 9；collect 554→**572**（源 def 540→558）；focused 82。
+- 截图/CUA 三窗证据；报告 `m84_m86_window_display.md`。
+
+### 边界 / 未做（v24.0 当前）
+
+- 全为宿主 Tk 窗口/宿主镜像/矢量示意；非固件像素/非真取景/非贴图；不写镜像/检查点/引擎。三面非六面，无主题包/语言。
+- controls 控制窗尚未实现（WindowLayout 预留；open_panel('controls') 提示未实现）；v25 计划。
+- 实输入：CUA 只读截图（未发送系统鼠标）；隐藏 Tk `.invoke()` 验证真实 Tk 按钮回调；外部真实输入证据见 v23 m80。
+- 全量 gate 572 / verify / clean-clone 待 v24.0 收口前跑（见下续）。

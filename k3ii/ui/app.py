@@ -19,6 +19,7 @@ from .input import DIRECT_KEY_MODES
 from .keylabels import KEY_LABELS, KEY_ORDER, MATRIX_LABELS
 from .layout import fit_inside, format_status, grid_rects, hit_test, subsample_factor
 from .screen import KIND_IMAGE
+from .window_layout import WindowLayout, WINDOW_LABELS, WINDOW_ORDER, arrange_positions
 
 # 机壳层（C1-2）：纯几何在 body.py，Tk 适配在 body_canvas.py。
 # 这两层都不认识模拟器，窗口只是把它们的图元画出来、把点击翻译成 part id。
@@ -79,11 +80,18 @@ class TkApp:
         self._dial_target_labels = {}
         self._dial_drag = {}
         self.param_notebook = None
+        # v24.0：独立窗口面板（浮动屏幕/机身窗/控制窗）的纯状态 + Tk 面板实例 + 最近抓帧缓存
+        self.window_layout = WindowLayout()
+        self._panels = {}
+        self._panel_buttons = {}
+        self._last_capture = None
+        self._arrange_job = None
 
         self.root = tk.Tk()
         self.root.title(title)
         self.root.configure(bg=background)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
+        self.root.bind("<Configure>", self._on_root_configure, add="+")   # v24：主窗移动/定型时跟随重排面板
         self._build(background)
         self._worker = threading.Thread(target=self._worker_loop, daemon=True,
                                         name="k3ii-ui-worker")
@@ -104,6 +112,14 @@ class TkApp:
         tk.Button(bar, text="自动", command=self.toggle_auto).pack(side="left", padx=(6, 0))
         if self.body_box:
             tk.Button(bar, text="主题", command=self.cycle_theme).pack(side="left", padx=(6, 0))
+        # v24.0：realscreen（有宿主参数台的源）→ 独立面板开关按钮；其它模式保持 v22 工具栏不变。
+        self._panel_buttons = {}
+        if callable(getattr(self.screen, "host_param_rows", None)):
+            for key in ("float", "body"):
+                btn = tk.Button(bar, text=WINDOW_LABELS[key],
+                                command=lambda k=key: self.toggle_panel(k))
+                btn.pack(side="left", padx=(6, 0))
+                self._panel_buttons[key] = btn
         self.status = tk.Label(bar, text=self._status_text, anchor="w", fg="#cccccc", bg=bg)
         self.status.pack(side="left", fill="x", expand=True, padx=(8, 0))
 
@@ -795,6 +811,179 @@ class TkApp:
             self.capture(clean=False)
         return True
 
+    # ---- v24.0：独立窗口面板（浮动屏幕/机身窗；宿主 Tk；对标 GFX 的窗口显示）----
+    def _on_root_configure(self, event=None):
+        """主窗 Configure（首次定型/移动/缩放）→ 防抖后重排已开面板；没有开面板则啥也不做。"""
+        if getattr(self, "_closed", False):
+            return
+        wl = getattr(self, "window_layout", None)
+        if wl is None or not wl.open_ids():
+            return
+        try:
+            old = getattr(self, "_arrange_job", None)
+            if old is not None:
+                self.root.after_cancel(old)
+            self._arrange_job = self.root.after(160, self._debounced_arrange)
+        except Exception:
+            pass
+
+    def _debounced_arrange(self):
+        self._arrange_job = None
+        if getattr(self, "_closed", False):
+            return {}
+        wl = getattr(self, "window_layout", None)
+        if wl is None or not wl.open_ids():
+            return {}
+        try:
+            return self.arrange_panels()
+        except Exception:
+            return {}
+
+    def _ensure_panel(self, key):
+        """延迟创建独立面板对象；不支持的 key 返回 None（不抛）。"""
+        if key not in WINDOW_ORDER:
+            return None
+        panels = getattr(self, "_panels", None)
+        if panels is None:
+            panels = {}
+            self._panels = panels
+        if key in panels:
+            return panels[key]
+        if key == "float":
+            from .panels import FloatMonitorPanel
+            panels[key] = FloatMonitorPanel(self)
+            return panels[key]
+        if key == "body":
+            from .panels import BodyPanel
+            panels[key] = BodyPanel(self)
+            return panels[key]
+        return None
+
+    def open_panel(self, key, arrange=True):
+        """打开（或已在则显示）一个独立窗口；返回是否由关→开。状态进 WindowLayout/窗口按钮。"""
+        if key not in WINDOW_ORDER:
+            return False
+        wl = getattr(self, "window_layout", None)
+        if wl is None:
+            return False
+        panel = self._ensure_panel(key)
+        if panel is None:
+            self._set_status("窗口：%s 尚未实现（宿主面板）" % WINDOW_LABELS.get(key, key), sticky=1.5)
+            return False
+        changed = wl.open(key)
+        panel.show()
+        info = getattr(self, "_last_capture", None)
+        if info and hasattr(panel, "update_frame"):
+            try:
+                panel.update_frame(info["path"], info["caption"], info["size"])
+            except Exception:
+                pass
+        state = getattr(self, "_last_state", None) or {}
+        if hasattr(panel, "update_state"):
+            try:
+                shot = self._shot_count if time.time() < getattr(self, "_shot_until", 0.0) else None
+                panel.update_state(state, shot=shot)
+            except Exception:
+                pass
+        if arrange:
+            self.arrange_panels()
+            # 首次 open 常发生在 mainloop 之前：等主窗真正映射/定型后再排一次（避免旧宽度导致贴太近）
+            try:
+                self.root.after(350, self.arrange_panels)
+            except Exception:
+                pass
+        if changed:
+            self._set_status("窗口：已打开「%s」（独立宿主窗口；非固件界面）" % WINDOW_LABELS[key], sticky=2.0)
+        return changed
+
+    def close_panel(self, key):
+        """隐藏独立窗口（不销毁，可重开）；返回是否由开→关。"""
+        if key not in WINDOW_ORDER:
+            return False
+        wl = getattr(self, "window_layout", None)
+        changed = wl.close(key) if wl is not None else False
+        panel = (getattr(self, "_panels", None) or {}).get(key)
+        if panel is not None:
+            try:
+                panel.hide()
+            except Exception:
+                pass
+        if changed:
+            self._set_status("窗口：已隐藏「%s」（可再从工具栏重开）" % WINDOW_LABELS[key], sticky=2.0)
+        return changed
+
+    def toggle_panel(self, key):
+        """面板按钮/菜单入口：已开→关，否则开；返回操作后的 open 状态。"""
+        wl = getattr(self, "window_layout", None)
+        if wl is None or key not in WINDOW_ORDER:
+            return False
+        if wl.is_open(key):
+            self.close_panel(key)
+            return False
+        return self.open_panel(key)
+
+    def arrange_panels(self):
+        """按主窗当前屏幕矩形排布已开面板（right / left / below / fallback）；返回 {id:(x,y)}。"""
+        wl = getattr(self, "window_layout", None)
+        panels = getattr(self, "_panels", None) or {}
+        if wl is None:
+            return {}
+        try:
+            self.root.update_idletasks()
+            anchor = (int(self.root.winfo_rootx()), int(self.root.winfo_rooty()),
+                      int(self.root.winfo_width()), int(self.root.winfo_height()))
+            screen = (int(self.root.winfo_screenwidth()), int(self.root.winfo_screenheight()))
+        except Exception:
+            return {}
+        items = []
+        for key in WINDOW_ORDER:
+            if not wl.is_open(key):
+                continue
+            panel = panels.get(key)
+            if panel is None:
+                continue
+            try:
+                w, h = panel.size_hint()
+            except Exception:
+                continue
+            items.append((key, int(w), int(h)))
+        pos = arrange_positions(anchor, items, screen=screen)
+        for key, (x, y) in pos.items():
+            try:
+                panels[key].move(x, y)
+            except Exception:
+                pass
+        return pos
+
+    def _update_panels_capture(self):
+        info = getattr(self, "_last_capture", None)
+        for panel in (getattr(self, "_panels", None) or {}).values():
+            fn = getattr(panel, "update_frame", None)
+            if callable(fn) and info:
+                try:
+                    fn(info["path"], info["caption"], info["size"])
+                except Exception:
+                    pass
+
+    def _update_panels_state(self, state, shot=None):
+        """状态轮询/快门后把状态推给需要它的面板（机身窗肩屏）；无面板则 no-op。"""
+        for panel in (getattr(self, "_panels", None) or {}).values():
+            fn = getattr(panel, "update_state", None)
+            if callable(fn):
+                try:
+                    fn(state, shot=shot)
+                except Exception:
+                    pass
+
+    def _destroy_panels(self):
+        for panel in list((getattr(self, "_panels", None) or {}).values()):
+            try:
+                panel.destroy()
+            except Exception:
+                pass
+        if hasattr(self, "_panels"):
+            self._panels = {}
+
     def _drain(self):
         """主线程：把 worker 的结果取出来执行（每 30 ms 一次）。"""
         while True:
@@ -868,6 +1057,7 @@ class TkApp:
                 self.caption_label.config(text=cap_text)
         self._refresh_help()      # v22：换页/换变体后按键说明的上下文同步
         self._refresh_dial_labels()   # v23：抓帧/换页后拨轮盘面与指针同步（只读示意屏）
+        self._last_capture = None
         if cap.get("kind") == KIND_IMAGE:
             path = cap.get("path")
             size = cap.get("size") or (0, 0)
@@ -880,6 +1070,8 @@ class TkApp:
                 self._photo = img      # 保持引用，否则 Tk 会把图回收
                 c.create_image(0, 0, anchor="nw", image=img)
                 self._mirror_into_body(img)
+                self._last_capture = {"path": path, "caption": cap_text,
+                                      "size": (int(size[0]), int(size[1]))}
                 note = cap.get("note") or ""
                 if time.time() >= self._sticky_until:
                     self._set_status("固件帧 %dx%d，整数抽样 1/%d%s"
@@ -887,6 +1079,7 @@ class TkApp:
                                         ("　｜　" + note) if note else ""))
             except Exception as exc:
                 self._set_status("显示图片失败：%s" % exc)
+            self._update_panels_capture()
             return
         for i, line in enumerate(cap.get("lines") or []):
             c.create_text(10, 10 + i * 16, anchor="nw", text=line, fill="#e0e0e0")
@@ -910,6 +1103,7 @@ class TkApp:
         # 肩屏上的 S 行保持 2 s：状态轮询每 400 ms 会重画肩屏，不记住截止时间就会被抹掉（踩过）
         self._shot_until = time.time() + 2.0
         self._draw_shoulder(st, shot=self._shot_count)
+        self._update_panels_state(st, shot=self._shot_count)
         # 先投递重画，再写状态栏：否则抓取回来的 on_capture 会把这条消息覆盖掉（踩过）
         if getattr(self.screen, "cheap", False):
             self.capture(clean=False)
@@ -1056,6 +1250,7 @@ class TkApp:
             self._set_status(format_status(st))
         shot = self._shot_count if time.time() < self._shot_until else None
         self._draw_shoulder(st, shot=shot)
+        self._update_panels_state(st, shot=shot)
 
     # ---- 生命周期 ------------------------------------------------
     def run(self):
@@ -1065,6 +1260,7 @@ class TkApp:
         if self._closed:
             return
         self._closed = True
+        self._destroy_panels()          # v24.0：主窗关闭时销毁所有独立面板（不留守 Toplevel）
         try:
             self._jobs.put((None, None))
         except Exception:
