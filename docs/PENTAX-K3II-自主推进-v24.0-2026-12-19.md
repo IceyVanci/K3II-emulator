@@ -69,7 +69,19 @@
 | 04:32 | 提交 v27.0 = **`5d9cbcc`**（14 files changed, 412 insertions(+), 21 deletions(-)；tracked 3954） | git log |
 | 04:33–04:34 | **v27 clean-clone**（HEAD 5d9cbcc）：zip 8,291,249 B；初始 **3956 = tracked 3954 + 2**；collect **596**（1.83 s）；selfcheck 全部通过（3.5 s）；focused **106 passed**（6.4 s）；`--fast` **40.0 s**（四项 39.8 s；verify_all 24.0/verify_lv 14.9/consistency 0.9）；demo exit0（13.6 s） | `m93_clean_clone_v27_final.txt` |
 | 04:33–04:34 | 并行合入 **v28.0 宿主窗口偏好**：拷入 `ui_prefs.py`（新）+ app/panels/run_ui + tests 2 个（+7）；prefs 相关 28 tests passed；隐藏 Tk smoke `v28_prefs_smoke.py` 通过（保存→重启恢复 daylight/studio/三面板/Pin/2×/960×640/body canvas studio；坏 JSON 安全默认+警告+状态栏）；真窗 `--prefs-file` 恢复 daylight+studio+四窗 CUA 截图 3 张；关闭窗口 | 本轮实测 |
-| 04:34– | 提交 v27 clean 报告后继续 v28 文档/全量验证 | （下续） |
+| 04:34 | 提交 v27 clean-clone 报告/填数 = **`c563f8b`** | git log |
+
+## 阶段 5：v28.0 宿主窗口偏好持久化（04:33–04:4x）
+
+| 时刻 | 事件 | 证据 |
+|---|---|---|
+| 04:23–04:34 | 离线 staging `wip_v28/ui_prefs.py`（schema/校验/原子读写）、app/panels/run_ui 补丁与 tests 2 个；v27 gate/clone 期间完成 | staging（ignored） |
+| 04:35–04:36 | 拷入 repo；prefs 相关 28 tests passed；隐藏 Tk smoke `v28_prefs_smoke.py` 通过（保存逐项落盘→重启恢复 daylight/studio/三面板/Pin/2×/960×640/body studio；坏 JSON 默认+警告）；真窗 `run_ui --realscreen --prefs-file _analysis/refs/v28_prefs_demo.json`（无其他 flags）恢复四窗：main(215,193,1036,1240)、float(1265,10,515,440)、body(1265,458,662,312)、controls(1265,778,450,658)，无叠；截图 3 张 `k3ii-v28-prefs-restored-*.png`；关闭窗口 | 本轮实测 |
+| 04:36–04:38 | 测试：collect **603**（源 def 589）；focused **113 passed**；无字体 **108 passed, 5 skipped**；报告 `m94_m95_v28_ui_prefs.md`、入口/收口 v28.0 写入 | 本轮实测 |
+| 04:38–04:39 | README（603/589）、审计 item18、计划 §9、报告/入口/收口 v28；doc audit 162/162/0；consistency 一致 | 本轮实测 |
+| 04:37:17–04:44:44 | **全量 gate（603）**（job `pwsh-8713ca96d8764c85`，wrapper exit 0）→ `_analysis/m94_gate_full_603.txt`：**603 passed, 0 skipped, 1 warning in 410.33 s**（pytest 411.2 / verify_all 22.6 / verify_lv 12.3 / consistency 1.0）；四项 **447.0 s**；**AV 148** | `m94_gate_full_603.txt` |
+| 04:45–04:48 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（全部通过）；`run_demo --fast` exit 0；日志 `m94_verify_evening.txt`/`m94_selfcheck.txt`/`m94_demo_fast.txt` | 本轮实测 |
+| 04:48– | 填数并提交 v28.0；clean-clone v28；随后合入 v29.0（已 staging：机身窗单面视图 all/front/back/top + F11 + prefs body_face） | （下续） |
 
 ### v24.0 完成项（已编码）
 

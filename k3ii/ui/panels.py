@@ -224,6 +224,12 @@ class FloatMonitorPanel:
         self._sync_controls()
         self._status("浮动屏幕：置顶 Pin %s（宿主窗口属性 -topmost；非固件）"
                      % ("开" if new else "关"), sticky=2.5)
+        _notify = getattr(self.app, "_save_ui_prefs", None)
+        if callable(_notify):
+            try:
+                _notify()
+            except Exception:
+                pass
         return new
 
     def _on_scale(self):
@@ -241,6 +247,12 @@ class FloatMonitorPanel:
             except Exception:
                 pass
         self._status("浮动屏幕：缩放 %d×（整数最近邻放大，非固件像素；仍为宿主镜像）" % new, sticky=2.5)
+        _notify = getattr(self.app, "_save_ui_prefs", None)
+        if callable(_notify):
+            try:
+                _notify()
+            except Exception:
+                pass
         return new
 
     def _on_capture_click(self):
@@ -522,8 +534,18 @@ class BodyPanel:
             return self.theme
         i = order.index(self.theme) if self.theme in order else -1
         self.theme = order[(i + 1) % len(order)]
+        try:
+            self.app.body_theme = self.theme       # v28：保持 app.body_theme 与机身窗主题一致（偏好快照用）
+        except Exception:
+            pass
         self._draw()
         self._status("机身窗：主题 → %s（三面矢量示意；非固件/非贴图）" % self.theme, sticky=2.5)
+        _notify = getattr(self.app, "_save_ui_prefs", None)
+        if callable(_notify):
+            try:
+                _notify()
+            except Exception:
+                pass
         return self.theme
 
     def _on_capture_click(self):

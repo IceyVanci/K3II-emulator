@@ -20,6 +20,7 @@ from .keybindings import KeyBindings
 from .keylabels import KEY_LABELS, KEY_ORDER, MATRIX_LABELS
 from .layout import fit_inside, format_status, grid_rects, hit_test, subsample_factor
 from .screen import KIND_IMAGE
+from .ui_prefs import load_prefs, prefs_to_layout_kwargs, save_prefs
 from .ui_theme import (DEFAULT_UI_THEME, UI_THEMES, apply_ui_theme_tree, next_ui_theme,
                        normalize_ui_theme, palette_for, theme_color_map, ui_theme_label)
 from .window_layout import WindowLayout, WINDOW_LABELS, WINDOW_ORDER, arrange_positions
@@ -40,7 +41,19 @@ class TkApp:
                  screen_box=(640, 200), key_box=(640, 96), poll_ms=400,
                  background="#141414", auto_capture=True,
                  body_box=None, body_theme="dark", auto_refresh_ms=0,
-                 key_order=None, ui_theme=DEFAULT_UI_THEME):
+                 key_order=None, ui_theme=DEFAULT_UI_THEME, ui_prefs_path=None):
+        # v28.0：可选宿主窗口偏好 JSON（启动读、变化/关闭写；只存宿主 UI 状态，不碰固件/镜像/检查点）
+        self.ui_prefs_path = str(ui_prefs_path) if ui_prefs_path not in (None, "") else None
+        self.ui_prefs_warnings = []
+        self._restoring_prefs = False
+        _prefs_loaded = None
+        if self.ui_prefs_path:
+            _pf, _pw, _ok = load_prefs(self.ui_prefs_path)
+            self.ui_prefs_warnings = list(_pw)
+            if _ok:
+                _prefs_loaded = _pf
+                ui_theme = _pf["ui_theme"]
+                body_theme = _pf["body_theme"]
         self.session = session
         self.bridge = bridge
         self.screen = screen
@@ -89,7 +102,11 @@ class TkApp:
         self._dial_drag = {}
         self.param_notebook = None
         # v24.0：独立窗口面板（浮动屏幕/机身窗/控制窗）的纯状态 + Tk 面板实例 + 最近抓帧缓存
-        self.window_layout = WindowLayout()
+        # v28.0：有偏好文件时用其中 open/Pin/scale 构造；面板在初始主题应用后恢复显示。
+        if _prefs_loaded is not None:
+            self.window_layout = WindowLayout(**prefs_to_layout_kwargs(_prefs_loaded))
+        else:
+            self.window_layout = WindowLayout()
         self._panels = {}
         self._panel_buttons = {}
         self._last_capture = None
@@ -105,6 +122,18 @@ class TkApp:
             self.root.bind("<KeyPress>", self._on_keypress, add="+")       # v25：仅 realscreen 宿主快捷键
         self._build(background)
         apply_ui_theme_tree(self.root, DEFAULT_UI_THEME, self.ui_theme)   # v26：初始主题（origin=恒等色 + ttk 样式）
+        if _prefs_loaded is not None and self.window_layout.open_ids():
+            self._restoring_prefs = True
+            for _key in self.window_layout.open_ids():
+                try:
+                    self.open_panel(_key, arrange=False)
+                except Exception:
+                    pass
+            self._restoring_prefs = False
+            try:
+                self.root.after(350, self.arrange_panels)
+            except Exception:
+                pass
         self._worker = threading.Thread(target=self._worker_loop, daemon=True,
                                         name="k3ii-ui-worker")
         self._worker.start()
@@ -114,6 +143,8 @@ class TkApp:
             self.capture()
         if self._auto_ms:
             self.root.after(self._auto_ms, self._auto_step)
+        if self.ui_prefs_warnings:
+            self._set_status("宿主窗口偏好有警告（已回退/忽略部分字段）：%s" % self.ui_prefs_warnings[0], sticky=3.0)
 
     def _c(self, origin_hex):
         """v26.0：按当前宿主 UI 主题，把 origin 色字面量换成对应主题色；未知色/非 hex 或未初始化（测试 fake）原样返回。"""
@@ -877,6 +908,7 @@ class TkApp:
         self._ui_theme_map = theme_color_map(DEFAULT_UI_THEME, new)
         self._bg = self._c("#141414")
         self._refresh_controls_panel()
+        self._save_ui_prefs()          # v28：主题变化即写偏好（若配置了 --prefs-file）
         self._set_status("宿主 UI 配色：%s（只换宿主窗口配色；不改示意屏像素/固件）" % ui_theme_label(new), sticky=2.5)
         return new
 
@@ -888,6 +920,35 @@ class TkApp:
         else:
             self._set_status("整理窗口：当前没有已开面板（先开浮动屏幕/机身窗/控制窗）", sticky=2.0)
         return pos
+    # ---- v28.0：宿主窗口偏好（可选 JSON；只存 UI 状态）----
+    def ui_prefs_snapshot(self):
+        """当前宿主窗口状态→规范 prefs dict（ui_theme/body_theme/三面板 open/float pinned+scale）。"""
+        wl = self.window_layout
+        return {
+            "version": 1,
+            "ui_theme": getattr(self, "ui_theme", DEFAULT_UI_THEME),
+            "body_theme": getattr(self, "body_theme", "dark"),
+            "panels": {
+                "float": {"open": bool(wl.is_open("float")), "pinned": bool(wl.is_pinned("float")),
+                          "scale": int(wl.scale("float"))},
+                "body": {"open": bool(wl.is_open("body"))},
+                "controls": {"open": bool(wl.is_open("controls"))},
+            },
+        }
+
+    def _save_ui_prefs(self):
+        """若配置 ui_prefs_path（且非启动恢复中）→ 原子写偏好；返回是否写入；不抛异常。"""
+        path = getattr(self, "ui_prefs_path", None)
+        if not path or getattr(self, "_restoring_prefs", False):
+            return False
+        try:
+            ok, warns = save_prefs(path, self.ui_prefs_snapshot())
+        except Exception:
+            return False
+        if warns:
+            self.ui_prefs_warnings = list(warns)
+        return bool(ok)
+
     def _refresh_controls_panel(self):
         panel = (getattr(self, "_panels", None) or {}).get("controls")
         fn = getattr(panel, "refresh", None)
@@ -1019,6 +1080,7 @@ class TkApp:
                 pass
         if changed:
             self._set_status("窗口：已打开「%s」（独立宿主窗口；非固件界面）" % WINDOW_LABELS[key], sticky=2.0)
+            self._save_ui_prefs()
         return changed
 
     def close_panel(self, key):
@@ -1035,6 +1097,7 @@ class TkApp:
                 pass
         if changed:
             self._set_status("窗口：已隐藏「%s」（可再从工具栏重开）" % WINDOW_LABELS[key], sticky=2.0)
+            self._save_ui_prefs()
         return changed
 
     def toggle_panel(self, key):
@@ -1395,6 +1458,7 @@ class TkApp:
     def close(self):
         if self._closed:
             return
+        self._save_ui_prefs()           # v28.0：配置了偏好文件时，关闭前落盘（宿主 UI 状态）
         self._closed = True
         self._destroy_panels()          # v24.0：主窗关闭时销毁所有独立面板（不留守 Toplevel）
         try:
