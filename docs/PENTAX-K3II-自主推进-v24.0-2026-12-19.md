@@ -134,7 +134,10 @@
 | 05:38:36–05:44:53 | **全量 gate（619）**（job `pwsh-25056659aabe46f2`，wrapper exit 0）→ `_analysis/m99_gate_full_619.txt`：**619 passed, 0 skipped, 1 warning in 345.73 s**（pytest 346.3 / verify_all 19.5 / verify_lv 10.4 / consistency 0.7）；四项 **377.0 s**；**AV 148** | `m99_gate_full_619.txt` |
 | 05:45–05:48 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（全部通过）；`run_demo --fast` exit 0；日志 `m99_verify_evening.txt`/`m99_selfcheck.txt`/`m99_demo_fast.txt` | 本轮实测 |
 | 05:47 | **reviewer-v30 v32 addendum**：1 Major+4 Minor 全确认已修；新 2 Minor（无 prefs 时『记住』成功文案不实；记住时整表替换丢不可见旧位置）+ Nit | `_analysis/m99_review_v32_addendum.md` |
-| 05:48– | 填数并提交 v32.0；clean-clone v32；随后合入 v33.0（已 staging：forest 主题 + 机身窗标题随面 + addendum 2 Minor 修复） | （下续） |
+| 05:48 | 提交 v32.0 = **`3c80a3d`**（21 files changed, 472 insertions(+), 28 deletions(-)；tracked 3994；含 addendum） | git log |
+| 05:48–05:49 | **v32 clean-clone**（HEAD 3c80a3d）：zip 8,815,712 B；初始 **3996 = tracked 3994 + 2**；collect **619**（1.38 s）；selfcheck 全部通过（2.9 s）；focused **129 passed**（5.6 s）；`--fast` **30.3 s**（四项 30.2 s；verify_all 19.3/verify_lv 10.2/consistency 0.7）；demo exit0（10.8 s） | `m99_clean_clone_v32_final.txt` |
+| 05:49–05:52 | 合入 **v33.0 WIP**：forest 第 5 套主题（palette/UI_THEMES/choices/tests）；机身窗标题随面（BODY_FACE_TITLES/body_window_title；all==v24 原文；set_face/F11 更新）；addendum 2 Minor 修复（记住窗口位置：无 prefs 时仅本次会话文案；merge 保留不可见旧位置）；+1 gating test（Float scale/Body set_face auto 控制）→ tests 619→**620**；hidden smoke `v33_theme_title_smoke.py` 通过（+4→forest bg #0e1712 accent #7ad39a；标题 三面→正面→背面→顶面→三面） | 本轮实测 |
+| 05:52– | 写 v32 clean 报告后提交；随后 v33 文档/README/审计、CUA forest 截图、gate | （下续） |
 
 ### v24.0 完成项（已编码）
 
