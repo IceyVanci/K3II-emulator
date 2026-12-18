@@ -10,6 +10,8 @@
 2× 只是整数像素放大（无插值、不生成新细节）；窗口本身是宿主功能，不是相机界面。
 """
 
+from .body_view import (BODY_FACE_CANVAS, BODY_FACE_LABELS, face_button_text, face_caption,
+                        next_body_face, normalize_body_face)
 from .window_layout import panel_base_size
 
 
@@ -294,6 +296,12 @@ class BodyPanel:
         self._last_capture = None
         self._press_job = None
         self._pos = None
+        self.face_btn = None
+        self.hint_label = None
+        try:
+            self.face = normalize_body_face(getattr(app, "body_face", "all"))
+        except Exception:
+            self.face = "all"
 
     @classmethod
     def _normalize_theme(cls, theme):
@@ -331,7 +339,7 @@ class BodyPanel:
         import tkinter as tk
         from .body import theme_tokens
         bg = getattr(self.app, "_bg", self._c("#141414"))
-        w, h = self.CANVAS_SIZE
+        w, h = BODY_FACE_CANVAS[self.face]     # v29：全部=640×210；单面按 BODY_FACE_CANVAS
         top = tk.Toplevel(self.app.root)
         top.title(self.TITLE)
         top.configure(bg=bg)
@@ -343,9 +351,12 @@ class BodyPanel:
         bar.pack(fill="x", padx=8, pady=(6, 2))
         self.theme_btn = tk.Button(bar, text="", command=self._on_theme)
         self.theme_btn.pack(side="left")
+        self.face_btn = tk.Button(bar, text="", command=self._on_face)
+        self.face_btn.pack(side="left", padx=(6, 0))
         tk.Button(bar, text="抓一帧", command=self._on_capture_click).pack(side="left", padx=(6, 0))
-        tk.Label(bar, text="点击映射仅 back.menu→MENU / back.af→AF / front.release→S1；其它部位不映射",
-                 fg=self._c("#888888"), bg=bg, font=("Microsoft YaHei UI", 8)).pack(side="left", padx=(8, 0))
+        self.hint_label = tk.Label(bar, text="点击映射仅 back.menu→MENU / back.af→AF / front.release→S1；其它部位不映射",
+                                   fg=self._c("#888888"), bg=bg, font=("Microsoft YaHei UI", 8))
+        self.hint_label.pack(side="left", padx=(8, 0))
         canvas_bg = theme_tokens(self.theme).get("canvas", "#111111")
         self.canvas = tk.Canvas(top, width=w, height=h, bg=canvas_bg, highlightthickness=0)
         self.canvas._ui_theme_skip = True     # body 主题画布（dark/studio）不随 UI 配色重着色
@@ -363,19 +374,40 @@ class BodyPanel:
         try:
             from .body import compose_parts, theme_tokens
             from .body_canvas import draw_body
-            self._parts = compose_parts((0, 0, self.CANVAS_SIZE[0], self.CANVAS_SIZE[1]), theme=self.theme)
+            w, h = BODY_FACE_CANVAS[self.face]
+            try:
+                self.canvas.configure(width=w, height=h)   # 全部=640×210；单面用 BODY_FACE_CANVAS
+            except Exception:
+                pass
+            if self.face == "all":
+                self._parts = compose_parts((0, 0, w, h), theme=self.theme)
+            else:
+                from .body import body_parts, scale_parts
+                pad = 6
+                self._parts = scale_parts(body_parts(self.face, theme=self.theme),
+                                          (pad, pad, w - 2 * pad, h - 2 * pad), keep_aspect=True)
             self.canvas.configure(bg=theme_tokens(self.theme).get("canvas", "#111111"))
             draw_body(self.canvas, self._parts, theme=self.theme)
         except Exception as exc:
             self._status("机身窗绘制失败：%s" % exc, sticky=2.0)
             return
-        self._draw_overlays()
         try:
-            text = body_window_caption(self.theme)
+            if self._last_capture is not None:
+                self.update_frame(*self._last_capture)   # v29：单面/主题变更后用同一帧重建镜像
+            else:
+                self._draw_overlays()
+            text = face_caption(self.theme, self.face)
             if self.caption_label is not None:
-                self.caption_label.config(text=text)
+                self.caption_label.config(text=text)   # 单面 caption 保持 620 wrap → 自然 1 行，窗高不增长（三面板仍可排）
+            if self.hint_label is not None:
+                if self.face == "all":
+                    self.hint_label.pack(side="left", padx=(8, 0))
+                else:
+                    self.hint_label.pack_forget()
             if self.theme_btn is not None:
                 self.theme_btn.config(text="主题：%s（点此切换）" % self.theme)
+            if self.face_btn is not None:
+                self.face_btn.config(text=face_button_text(self.face))
         except Exception:
             pass
 
@@ -460,7 +492,8 @@ class BodyPanel:
                 self.top.destroy()
             except Exception:
                 pass
-        self.top = None; self.canvas = None; self.theme_btn = None; self.caption_label = None
+        self.top = None; self.canvas = None; self.theme_btn = None; self.caption_label = None; self.face_btn = None
+        self.hint_label = None
         self._parts = []; self._raw_photo = None; self._mirror_photos = {}
         self.visible = False
 
@@ -547,6 +580,47 @@ class BodyPanel:
             except Exception:
                 pass
         return self.theme
+
+    def set_face(self, face, announce=True, save=True):
+        """v29：切换机身窗显示面（all/front/back/top），改画布尺寸/重画/重排/保存偏好。"""
+        self.face = normalize_body_face(face)
+        try:
+            self.app.body_face = self.face
+        except Exception:
+            pass
+        if self.top is not None and self.canvas is not None:
+            w, h = BODY_FACE_CANVAS[self.face]
+            try:
+                self.canvas.configure(width=w, height=h)
+            except Exception:
+                pass
+            self._draw()
+            try:
+                self.top.update_idletasks()
+            except Exception:
+                pass
+            arr = getattr(self.app, "arrange_panels", None)
+            if callable(arr):
+                try:
+                    arr()
+                except Exception:
+                    pass
+        if announce:
+            self._status("机身窗：显示面 → %s（宿主三面矢量；非六面/非贴图）" % BODY_FACE_LABELS[self.face], sticky=2.0)
+        if save:
+            _notify = getattr(self.app, "_save_ui_prefs", None)
+            if callable(_notify):
+                try:
+                    _notify()
+                except Exception:
+                    pass
+        return self.face
+
+    def cycle_face(self, step=1):
+        return self.set_face(next_body_face(self.face, step))
+
+    def _on_face(self):
+        return self.cycle_face(1)
 
     def _on_capture_click(self):
         fn = getattr(self.app, "capture", None)

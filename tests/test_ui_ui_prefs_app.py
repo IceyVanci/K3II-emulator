@@ -13,6 +13,7 @@ def _fresh_app(path=None):
     app.window_layout = WindowLayout()
     app.ui_theme = "origin"
     app.body_theme = "dark"
+    app.body_face = "all"
     app.ui_prefs_path = path
     app._restoring_prefs = False
     app.ui_prefs_warnings = []
@@ -28,9 +29,10 @@ def test_snapshot_default_and_mutations():
     app.window_layout.open("controls")
     app.ui_theme = "nordic"
     app.body_theme = "studio"
+    app.body_face = "back"
     snap = app.ui_prefs_snapshot()
     assert snap == {
-        "version": 1, "ui_theme": "nordic", "body_theme": "studio",
+        "version": 1, "ui_theme": "nordic", "body_theme": "studio", "body_face": "back",
         "panels": {"float": {"open": True, "pinned": True, "scale": 2},
                    "body": {"open": True}, "controls": {"open": True}},
     }
@@ -53,13 +55,13 @@ def test_save_ui_prefs_only_with_path_and_writes_roundtrip(tmp_path):
     app.ui_prefs_path = str(target)
     app.window_layout.open("float"); app.window_layout.open("controls")
     app.window_layout.set_scale("float", 2); app.window_layout.toggle_pin("float")
-    app.ui_theme = "daylight"; app.body_theme = "studio"
+    app.ui_theme = "daylight"; app.body_theme = "studio"; app.body_face = "top"
     assert app._save_ui_prefs() is True
     assert target.exists() and not target.with_name(target.name + ".tmp").exists()
     prefs, warns, loaded = load_prefs(target)
     assert loaded is True and warns == []
     assert prefs == app.ui_prefs_snapshot()
-    assert prefs["ui_theme"] == "daylight" and prefs["body_theme"] == "studio"
+    assert prefs["ui_theme"] == "daylight" and prefs["body_theme"] == "studio" and prefs["body_face"] == "top"
     assert prefs["panels"]["float"] == {"open": True, "pinned": True, "scale": 2}
     assert prefs["panels"]["body"]["open"] is False and prefs["panels"]["controls"]["open"] is True
     # 恢复启动中（_restoring_prefs=True）不重复写文件；之后变化再写时恢复
@@ -90,3 +92,26 @@ def test_run_ui_prefs_flag_and_wiring_text():
     # 既有 --ui-theme / --controls-window 文案不得被覆盖
     assert "--ui-theme" in text and "daylight" in text and "--controls-window" in text
     assert "ui_theme=getattr(args, \"ui_theme\", \"origin\")" in text
+
+def test_cycle_body_face_without_tk_and_panel():
+    app = _fresh_app()
+    app._panels = {}
+    app._statuses = []
+    app._set_status = lambda text, sticky=0.0: app._statuses.append(text)
+    # 无机身窗：改 app.body_face（all→front→back→top→all 环绕）并提示 F7；保存调用安全 no-op。
+    assert app._cycle_body_face(1) == "front" and app.body_face == "front"
+    assert "机身窗未开" in app._statuses[-1] and "F7" in app._statuses[-1]
+    assert app._cycle_body_face(1) == "back" and app.body_face == "back"
+    assert app._cycle_body_face(-1) == "front" and app.body_face == "front"
+    assert app._cycle_body_face(3) == "all" and app.body_face == "all"
+    # 有机身窗：交给 panel.cycle_face（实际重画/重排/保存由 panel 负责）。
+    class _P:
+        def __init__(self): self.calls = []
+        def cycle_face(self, step=1):
+            self.calls.append(step); return "back"
+    p = _P(); app._panels = {"body": p}
+    assert app._cycle_body_face(1) == "back" and p.calls == [1]
+    # 面名异常时 fallback（不抛）——仅兜底（无面板存储路径）。
+    app._panels = {}
+    app.body_face = "garbage"
+    assert app._cycle_body_face(1) == "front" and app.body_face == "front"

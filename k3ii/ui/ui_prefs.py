@@ -2,7 +2,7 @@
 """v28.0 宿主窗口偏好（纯逻辑：JSON 校验/读写；无 Tk、不碰模拟器）。
 
 只保存**宿主 UI 状态**：ui_theme（4 套宿主配色之一）、body_theme（body 主题 dark/studio）、
-三面板 open 状态、float 的 pinned/scale。**不保存**固件/镜像/检查点/宿主参数/屏幕像素。
+body_face（机身窗显示面 all/front/back/top）、三面板 open 状态、float 的 pinned/scale。**不保存**固件/镜像/检查点/宿主参数/屏幕像素。
 文件损坏/未知主题/字段类型错 → 回退默认并返回 warnings，不崩溃；写入用临时文件 + os.replace 原子替换。
 """
 
@@ -10,6 +10,7 @@ import json
 import os
 import pathlib
 
+from .body_view import BODY_FACE_ORDER, normalize_body_face
 from .ui_theme import DEFAULT_UI_THEME, UI_THEMES, normalize_ui_theme
 
 PREFS_VERSION = 1
@@ -23,6 +24,7 @@ def default_prefs():
         "version": PREFS_VERSION,
         "ui_theme": DEFAULT_UI_THEME,
         "body_theme": "dark",
+        "body_face": "all",
         "panels": {
             "float": {"open": False, "pinned": False, "scale": 1},
             "body": {"open": False},
@@ -54,6 +56,11 @@ def sanitize_prefs(raw, body_themes=BODY_THEMES):
             out["body_theme"] = b
         else:
             warnings.append("未知 body_theme=%r，回退 dark" % (b,))
+    if "body_face" in raw:
+        try:
+            out["body_face"] = normalize_body_face(raw.get("body_face"))
+        except Exception:
+            warnings.append("未知 body_face=%r，回退 all" % (raw.get("body_face"),))
     panels_raw = raw.get("panels", {})
     if not isinstance(panels_raw, dict):
         warnings.append("panels 不是对象，忽略面板状态")

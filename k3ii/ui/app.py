@@ -16,6 +16,7 @@ import time
 import tkinter as tk
 
 from .input import DIRECT_KEY_MODES
+from .body_view import BODY_FACE_LABELS, next_body_face, normalize_body_face
 from .keybindings import KeyBindings
 from .keylabels import KEY_LABELS, KEY_ORDER, MATRIX_LABELS
 from .layout import fit_inside, format_status, grid_rects, hit_test, subsample_factor
@@ -41,7 +42,7 @@ class TkApp:
                  screen_box=(640, 200), key_box=(640, 96), poll_ms=400,
                  background="#141414", auto_capture=True,
                  body_box=None, body_theme="dark", auto_refresh_ms=0,
-                 key_order=None, ui_theme=DEFAULT_UI_THEME, ui_prefs_path=None):
+                 key_order=None, ui_theme=DEFAULT_UI_THEME, ui_prefs_path=None, body_face="all"):
         # v28.0：可选宿主窗口偏好 JSON（启动读、变化/关闭写；只存宿主 UI 状态，不碰固件/镜像/检查点）
         self.ui_prefs_path = str(ui_prefs_path) if ui_prefs_path not in (None, "") else None
         self.ui_prefs_warnings = []
@@ -54,6 +55,7 @@ class TkApp:
                 _prefs_loaded = _pf
                 ui_theme = _pf["ui_theme"]
                 body_theme = _pf["body_theme"]
+                body_face = _pf.get("body_face", "all")
         self.session = session
         self.bridge = bridge
         self.screen = screen
@@ -82,6 +84,10 @@ class TkApp:
         self._last_state = {}           # 最近一次状态轮询的快照（快门联动要用）
         self.body_box = None if body_box is None else (int(body_box[0]), int(body_box[1]))
         self.body_theme = body_theme
+        try:
+            self.body_face = normalize_body_face(body_face)     # v29：机身窗显示面 all/front/back/top
+        except Exception:
+            self.body_face = "all"
         self._body_parts = []
         self.body_canvas = None
         # v26.0：宿主 UI 配色主题（origin/daylight/nordic/midnight）；默认 origin 保持既有外观
@@ -928,6 +934,7 @@ class TkApp:
             "version": 1,
             "ui_theme": getattr(self, "ui_theme", DEFAULT_UI_THEME),
             "body_theme": getattr(self, "body_theme", "dark"),
+            "body_face": getattr(self, "body_face", "all"),
             "panels": {
                 "float": {"open": bool(wl.is_open("float")), "pinned": bool(wl.is_pinned("float")),
                           "scale": int(wl.scale("float"))},
@@ -991,7 +998,27 @@ class TkApp:
         if action == "arrange_windows":
             self.arrange_windows()
             return True
+        if action == "cycle_body_face":
+            return bool(self._cycle_body_face(1))
         return None
+
+    def _cycle_body_face(self, step=1):
+        """v29：F11 循环机身窗显示面（全部→正→背→顶）；若机身窗开着交给 BodyPanel（重画/重排/保存），
+        未开则更新 app.body_face 并提示（F7 开机身窗后生效）。返回新面名。"""
+        panel = (getattr(self, "_panels", None) or {}).get("body")
+        if panel is not None and callable(getattr(panel, "cycle_face", None)):
+            try:
+                return panel.cycle_face(step)
+            except Exception:
+                pass
+        try:
+            new = next_body_face(getattr(self, "body_face", "all"), step)
+        except Exception:
+            new = next_body_face("all", step)
+        self.body_face = new
+        self._save_ui_prefs()
+        self._set_status("机身窗未开：显示面 → %s（F7 开机身窗后生效；宿主三面矢量）" % BODY_FACE_LABELS[new], sticky=2.0)
+        return new
 
     # ---- v24.0：独立窗口面板（浮动屏幕/机身窗/控制窗；宿主 Tk；对标 GFX 的窗口显示）----
     def _on_root_configure(self, event=None):

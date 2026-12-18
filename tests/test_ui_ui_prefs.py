@@ -14,7 +14,7 @@ from k3ii.ui.window_layout import WINDOW_ORDER
 
 def _custom():
     return {
-        "version": 1, "ui_theme": "daylight", "body_theme": "studio",
+        "version": 1, "ui_theme": "daylight", "body_theme": "studio", "body_face": "back",
         "panels": {"float": {"open": True, "pinned": True, "scale": 2},
                    "body": {"open": True}, "controls": {"open": False}},
     }
@@ -23,7 +23,7 @@ def _custom():
 def test_defaults_and_catalog_consistency():
     d = default_prefs()
     assert d == {
-        "version": PREFS_VERSION, "ui_theme": "origin", "body_theme": "dark",
+        "version": PREFS_VERSION, "ui_theme": "origin", "body_theme": "dark", "body_face": "all",
         "panels": {"float": {"open": False, "pinned": False, "scale": 1},
                    "body": {"open": False}, "controls": {"open": False}},
     }
@@ -41,7 +41,7 @@ def test_sanitize_valid_partial_and_invalid_values():
     assert w == [] and clean == _custom()
     # 缺省字段填默认；未知面板/top-level 键忽略。
     p, w = sanitize_prefs({"version": 1, "panels": {"body": {"open": True}, "nope": {"open": True}}, "extra": 1})
-    assert w == [] and p["ui_theme"] == "origin" and p["body_theme"] == "dark"
+    assert w == [] and p["ui_theme"] == "origin" and p["body_theme"] == "dark" and p["body_face"] == "all"
     assert p["panels"]["body"]["open"] is True and p["panels"]["float"] == {"open": False, "pinned": False, "scale": 1}
     assert "nope" not in p["panels"] and "extra" not in p
     # 非对象顶层 → 默认 + warning
@@ -56,6 +56,13 @@ def test_sanitize_valid_partial_and_invalid_values():
     p, w = sanitize_prefs({"version": 1, "ui_theme": "neon", "body_theme": "sepia", "panels": {"controls": {"open": True}}})
     assert p["ui_theme"] == "origin" and p["body_theme"] == "dark" and p["panels"]["controls"]["open"] is True
     assert len(w) == 2 and any("ui_theme" in x for x in w) and any("body_theme" in x for x in w)
+    # body_face（v29）：合法四值；非法回退 all + warning。
+    for f in ("all", "front", "back", "top"):
+        p, w = sanitize_prefs({"version": 1, "body_face": f})
+        assert p["body_face"] == f and w == []
+    for bad in ("left", "", "ALL", 3, None):
+        p, w = sanitize_prefs({"version": 1, "body_face": bad})
+        assert p["body_face"] == "all" and len(w) == 1 and "body_face" in w[0]
     # 自定义 body_themes 白名单
     p, w = sanitize_prefs({"body_theme": "studio"}, body_themes=("custom",))
     assert p["body_theme"] == "dark" and w

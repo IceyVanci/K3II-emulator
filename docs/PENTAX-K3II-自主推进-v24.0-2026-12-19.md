@@ -84,7 +84,19 @@
 | 04:48 | 提交 v28.0 = **`edc6b50`**（16 files changed, 655 insertions(+), 9 deletions(-)；tracked 3964） | git log |
 | 04:49–04:50 | **v28 clean-clone**（HEAD edc6b50）：zip 8,516,750 B；初始 **3966 = tracked 3964 + 2**；collect **603**（1.88 s）；selfcheck 全部通过（3.4 s）；focused **113 passed**（6.7 s）；`--fast` **36.6 s**（四项 36.4 s；verify_all 23.0/verify_lv 12.5/consistency 0.9）；demo exit0（15.3 s） | `m94_clean_clone_v28_final.txt` |
 | 04:49–04:52 | **v29.0 机身窗单面视图** 合入/测试：`body_view.py` 新（all/front/back/top、画布 640/360/420 同高 210、caption/按钮）；`BodyPanel` face 状态/面按钮/按面切画布+部件+镜像/肩屏；F11 快捷键(12 项)；`--body-face`；prefs 增 `body_face`；tests +4 新/更新；初测修 1 处测试前提；隐藏 smoke `v29_face_smoke.py` 通过（49→14/17/18 部件、lcd/evf/shoulder 按面、点击 front.release、F11、prefs 恢复 back）；真窗 prefs 三面截图：back 536×312（daylight+studio）、front 515×312（origin+dark）、top 499×312（midnight+dark）；单面窗高保持 312（不破坏三面板排布） | 本轮实测 |
-| 04:52– | 提交 v28 clean 报告后继续 v29 文档/全量验证 | （下续） |
+| 04:52 | 提交 v28 clean-clone 报告 = **`ab41909`** | git log |
+
+## 阶段 6：v29.0 机身窗单面视图（04:49–04:5x）
+
+| 时刻 | 事件 | 证据 |
+|---|---|---|
+| 04:37–04:49 | 离线 staging `wip_v29/body_view.py` + panels/app/keybindings/ui_prefs/run_ui 补丁与 tests；设计单面画布同高 210（360/420×210），单面隐藏 hint、caption 620 wrap 保持窗高 312（避免破坏三面板右列）；初版 360×320 因高度增长放弃 | staging |
+| 04:49–04:52 | 合入 repo：`test_ui_body_view` 等；初测修 1 个测试前提（有 fake panel 时不会走兜底）；隐藏 smoke `v29_face_smoke.py` 通过（all 49 parts/640×210/lcd1 evf1 shoulder2 → front 14/360×210/0/0/0 → back 17/1/1/0 → top 18/420×210/0/0/2 → all；F11；front.release→S1；无面板 F11；prefs back 恢复）；真窗 prefs：back 536×312（daylight+studio）main(345,193)、front 515×312（origin+dark）main(163,156)、top 499×312（midnight+dark）main(319,193)；v28 prefs（无 body_face→all）四窗：main(241,193,1036,1240)、float(1291,10,515,440)、body(1291,458,799,312)、controls(1291,778,452,658) 无叠；4 张截图 `k3ii-v29-body-*.png` | 本轮实测 |
+| 04:52–04:54 | 测试：collect **607**（源 def 593）；focused **117 passed**；无字体 **112 passed, 5 skipped**；报告 `m96_v29_body_faces.md`、入口/收口 v29.0 写入 | 本轮实测 |
+| 04:54–04:55 | README（607/593）、审计 item19、计划 §9、报告/入口/收口 v29；doc audit 162/162/0；consistency 一致 | 本轮实测 |
+| 04:55:17–05:02:37 | **全量 gate（607）**（job `pwsh-d172fb1d596f4d2b`，wrapper exit 0）→ `_analysis/m96_gate_full_607.txt`：**607 passed, 0 skipped, 1 warning in 404.25 s**（pytest 405.1 / verify_all 21.7 / verify_lv 12.3 / consistency 1.1）；四项 **440.1 s**；**AV 148** | `m96_gate_full_607.txt` |
+| 05:02–05:05 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（全部通过）；`run_demo --fast` exit 0；日志 `m96_verify_evening.txt`/`m96_selfcheck.txt`/`m96_demo_fast.txt` | 本轮实测 |
+| 05:05– | 填数并提交 v29.0；clean-clone v29；随后合入 v30.0（已 staging：自动整理开关 + 全部开/关 + prefs auto_arrange） | （下续） |
 
 ### v24.0 完成项（已编码）
 

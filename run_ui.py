@@ -14,6 +14,7 @@
     python run_ui.py --realscreen --controls-window # v25.0：另开独立『控制窗』（模式拨盘 8 模式 + 对焦方式 3 按钮 + 快捷操作 + 快捷键说明；宿主 Controls）
     python run_ui.py --realscreen --ui-theme daylight # v26.0：宿主窗口配色主题 origin/daylight/nordic/midnight（F9 循环；不改示意屏像素/固件）
     python run_ui.py --realscreen --prefs-file ui_prefs.json # v28.0：读取并保存宿主窗口偏好（UI 配色/body 主题/面板开关+Pin+缩放；只存宿主 UI 状态）
+    python run_ui.py --realscreen --body-face back      # v29.0：机身窗单面显示（all/front/back/top；F11 循环；F7 开机身窗）
 
 窗口内容：
   * 屏幕画布：优先显示**固件自己上传的一帧**；拿不到就退到状态面板（并写明「固件尚未绘制」）；
@@ -118,7 +119,9 @@ def main(argv=None):
     ap.add_argument("--controls-window", action="store_true",
                     help="v25.0：启动后另开独立『控制窗』（宿主 Controls：曝光模式拨盘 P/Sv/Tv/Av/TAv/M/B/X + 对焦方式 AF.S/AF.C/MF + 快捷操作 + 快捷键提示；只改宿主示意值/不做真实 AF/AE）")
     ap.add_argument("--prefs-file", metavar="PATH", default=None,
-                    help="v28.0：宿主窗口偏好 JSON 路径。提供时启动读取（ui_theme/body_theme/三面板 open/float Pin/1×2×），并在变化或关闭时原子写回；只存宿主 UI 状态（不存固件/镜像/检查点/宿主参数）。文件里的 ui_theme/body_theme 优先于 --ui-theme/--theme；损坏/未知值安全回退默认并给状态栏警告。默认不落盘。")
+                    help="v28.0：宿主窗口偏好 JSON 路径。提供时启动读取（ui_theme/body_theme/body_face/三面板 open/float Pin/1×2×），并在变化或关闭时原子写回；只存宿主 UI 状态（不存固件/镜像/检查点/宿主参数）。文件里的 ui_theme/body_theme 优先于 --ui-theme/--theme；损坏/未知值安全回退默认并给状态栏警告。默认不落盘。")
+    ap.add_argument("--body-face", choices=("all", "front", "back", "top"), default="all",
+                    help="v29.0：机身窗显示面（all 全部三面 / front 正面 / back 背面 / top 顶面）；单面为宿主三面矢量的单面查看，不是六面/贴图。运行中可在机身窗点『面：…』或按 F11 循环；--prefs-file 里的 body_face 优先。")
     ap.add_argument("--ui-theme", choices=("origin", "daylight", "nordic", "midnight"), default="origin",
                     help="v26.0：宿主窗口界面配色主题（origin 暗金默认 / daylight 暖纸浅色 / nordic 冷雾浅色 / midnight 深蓝青）；只换宿主 Tk 窗口配色，不改示意屏/镜像像素、不写固件；也可在主窗/面板按 F9 循环或在控制窗点『界面配色』")
     ap.add_argument("--fwtext", action="store_true",
@@ -204,7 +207,8 @@ def main(argv=None):
     app = TkApp(session, bridge, screen, auto_capture=not args.no_capture,
                 screen_box=screen_box, body_box=body_box, body_theme=args.theme,
                 auto_refresh_ms=1500 if args.auto else 0, ui_theme=getattr(args, "ui_theme", "origin"),
-                ui_prefs_path=getattr(args, "prefs_file", None), **app_kwargs)
+                ui_prefs_path=getattr(args, "prefs_file", None), body_face=getattr(args, "body_face", "all"),
+                **app_kwargs)
     if getattr(args, "float_monitor", False):
         app.open_panel("float")          # v24.0：独立浮动屏幕/EVF 镜像窗（宿主镜像）
     if getattr(args, "body_window", False):
