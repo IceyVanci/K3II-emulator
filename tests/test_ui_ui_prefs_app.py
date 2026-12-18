@@ -136,13 +136,25 @@ def test_remember_window_positions_reads_rootxy_and_saves(tmp_path):
     app._statuses = []
     app._set_status = lambda text, sticky=0.0: app._statuses.append(text)
     app._refresh_controls_panel = lambda: None
+    app._window_positions = {"body": [600, 300]}      # 上次记住、当前不可见：合并保留（addendum Minor B）
     out = app.remember_window_positions()
-    assert out == {"float": [120, 240], "controls": [900, 500]} and app._window_positions == out
+    assert out == {"float": [120, 240], "controls": [900, 500]}
+    assert app._window_positions == {"body": [600, 300], "float": [120, 240], "controls": [900, 500]}
     prefs, warns, loaded = load_prefs(tmp_path / "prefs.json")
-    assert loaded is True and warns == [] and prefs["positions"] == out
-    assert "已记住窗口位置：2 个面板" in app._statuses[-1]
+    assert loaded is True and warns == [] and prefs["positions"] == app._window_positions
+    assert "已记住窗口位置：2 个面板" in app._statuses[-1] and "写入偏好" in app._statuses[-1]
     # 全部隐藏 → 不改旧值、返回 {}、提示。
     for p in app._panels.values(): p.visible = False
     before = dict(app._window_positions)
     assert app.remember_window_positions() == {} and app._window_positions == before
     assert "没有可见的已开面板" in app._statuses[-1]
+    # 无 --prefs-file（写不落盘）→ 准确文案『仅本次会话…未配置/写入失败，重启不恢复』（addendum Minor A）。
+    app2 = _fresh_app(None)
+    app2._panels = {"float": _P(250, 260)}
+    app2._statuses = []
+    app2._set_status = lambda text, sticky=0.0: app2._statuses.append(text)
+    app2._refresh_controls_panel = lambda: None
+    assert app2.remember_window_positions() == {"float": [250, 260]}
+    assert app2._window_positions == {"float": [250, 260]}
+    assert "仅本次会话" in app2._statuses[-1] and "未配置 --prefs-file" in app2._statuses[-1]
+    assert "写入偏好" not in app2._statuses[-1] and "重启不恢复" in app2._statuses[-1]

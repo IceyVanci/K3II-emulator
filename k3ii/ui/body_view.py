@@ -9,6 +9,10 @@ BODY_FACE_ORDER = ("all", "front", "back", "top")
 BODY_FACE_LABELS = {"all": "全部（正/背/顶）", "front": "正面", "back": "背面", "top": "顶面"}
 BODY_FACE_BUTTON_TEXT = {"all": "面：全部（点此切换）", "front": "面：正面（点此切换）",
                          "back": "面：背面（点此切换）", "top": "面：顶面（点此切换）"}
+BODY_FACE_TITLES = {"all": "PENTAX K-3 II · 机身窗（宿主示意 · 三面）",
+                    "front": "PENTAX K-3 II · 机身窗（宿主示意 · 正面）",
+                    "back": "PENTAX K-3 II · 机身窗（宿主示意 · 背面）",
+                    "top": "PENTAX K-3 II · 机身窗（宿主示意 · 顶面）"}
 BODY_FACE_CANVAS = {"all": (640, 210), "front": (360, 210), "back": (360, 210), "top": (420, 210)}
 
 
@@ -23,6 +27,11 @@ def next_body_face(current, step=1):
     """按 BODY_FACE_ORDER 环绕全部→正→背→顶→全部。"""
     i = BODY_FACE_ORDER.index(normalize_body_face(current))
     return BODY_FACE_ORDER[(i + int(step)) % len(BODY_FACE_ORDER)]
+
+
+def body_window_title(face):
+    """v33：机身窗标题随显示面（all 保持 v24 的『三面』原文）。"""
+    return BODY_FACE_TITLES[normalize_body_face(face)]
 
 
 def face_button_text(face):

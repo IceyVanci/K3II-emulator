@@ -53,7 +53,7 @@ def test_cycle_ui_theme_remaps_tree_panels_and_refreshes(monkeypatch):
     assert app._refreshed == 1
     msg, sticky = app._statuses[-1]
     assert "daylight" in msg and "不改示意屏像素" in msg and "固件" in msg and sticky == 2.5
-    # daylight → nordic → midnight → origin 环绕，旧→新参数正确。
+    # daylight → nordic → midnight → forest → origin 环绕，旧→新参数正确。
     calls.clear()
     assert app.cycle_ui_theme(1) == "nordic" and calls[0][1:3] == ("daylight", "nordic")
     assert app._c("#141414") == "#e8eef4"
@@ -63,19 +63,23 @@ def test_cycle_ui_theme_remaps_tree_panels_and_refreshes(monkeypatch):
     assert app.cycle_ui_theme(2) == "midnight" and calls[0][1:3] == ("daylight", "midnight")
     assert app._c("#141414") == "#0b1220" and app._bg == "#0b1220"
     calls.clear()
-    assert app.cycle_ui_theme(1) == "origin" and calls[0][1:3] == ("midnight", "origin")
+    assert app.cycle_ui_theme(1) == "forest" and calls[0][1:3] == ("midnight", "forest")
+    assert app._c("#141414") == "#0e1712" and app._bg == "#0e1712"
+    calls.clear()
+    assert app.cycle_ui_theme(1) == "origin" and calls[0][1:3] == ("forest", "origin")
     assert app._c("#141414") == "#141414" and app._bg == "#141414"
-    # 步进为 0 或 4 的倍数：主题不变，不重着色、不刷状态栏。
+    # 步进为 0 或 5 的倍数：主题不变，不重着色、不刷状态栏。
     n_calls = len(calls); n_ref = app._refreshed; n_stat = len(app._statuses)
     assert app.cycle_ui_theme(0) == "origin"
     assert len(calls) == n_calls and app._refreshed == n_ref and len(app._statuses) == n_stat
-    assert app.cycle_ui_theme(4) == "origin" and len(calls) == n_calls
-    # 步进 5 等价 +1 origin→daylight。
-    assert app.cycle_ui_theme(5) == "daylight" and calls[-3][1:3] == ("origin", "daylight")
+    assert app.cycle_ui_theme(5) == "origin" and len(calls) == n_calls
+    # 步进 4 等价 -1：origin→forest；再用 +1 环绕回 origin。
+    assert app.cycle_ui_theme(4) == "forest" and calls[-3][1:3] == ("origin", "forest")
+    assert app.cycle_ui_theme(1) == "origin" and calls[-3][1:3] == ("forest", "origin")
 
 
 def test_ui_theme_catalog_names_consistent_with_ui_theme_module():
-    assert UI_THEMES == ("origin", "daylight", "nordic", "midnight")
+    assert UI_THEMES == ("origin", "daylight", "nordic", "midnight", "forest")
     for name in UI_THEMES:
         p = palette_for(name)
         assert p["bg"] and p["accent"] and p["fg"]

@@ -3,8 +3,8 @@
 
 import pytest
 
-from k3ii.ui.body_view import (BODY_FACE_CANVAS, BODY_FACE_LABELS, BODY_FACE_ORDER,
-                               face_button_text, face_caption, next_body_face, normalize_body_face)
+from k3ii.ui.body_view import (BODY_FACE_CANVAS, BODY_FACE_LABELS, BODY_FACE_ORDER, BODY_FACE_TITLES,
+                               body_window_title, face_button_text, face_caption, next_body_face, normalize_body_face)
 
 
 def test_face_catalog_and_cycles():
@@ -37,7 +37,14 @@ def test_face_catalog_and_cycles():
 
 
 def test_face_captions_and_all_equals_v24_caption():
-    from k3ii.ui.panels import body_window_caption
+    from k3ii.ui.panels import BodyPanel, body_window_caption
+    assert BODY_FACE_TITLES["all"] == BodyPanel.TITLE == "PENTAX K-3 II · 机身窗（宿主示意 · 三面）"
+    assert body_window_title("all") == BodyPanel.TITLE
+    for f, lab in (("front", "正面"), ("back", "背面"), ("top", "顶面")):
+        assert body_window_title(f) == "PENTAX K-3 II · 机身窗（宿主示意 · %s）" % lab
+        assert "宿主示意" in body_window_title(f) and body_window_title(f) != BodyPanel.TITLE
+    with pytest.raises(ValueError):
+        body_window_title("bottom")
     for theme in ("dark", "studio"):
         assert face_caption(theme, "all") == body_window_caption(theme) == face_caption(theme)
         a = face_caption(theme, "all")

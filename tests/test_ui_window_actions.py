@@ -2,6 +2,7 @@
 """v30.0：自动整理开关 + 全部开/关窗口动作（不建 Tk；fake root/panel）。"""
 
 import pathlib
+from types import SimpleNamespace
 
 from k3ii.ui.app import TkApp
 from k3ii.ui.ui_prefs import load_prefs
@@ -175,3 +176,34 @@ def test_cycle_body_face_closed_panel_uses_store_path():
     app.window_layout.open("body"); b.visible = True
     assert app._cycle_body_face(1) == "back" and b.calls[-1] == ("cycle", 1)
     assert app.body_face == "front" and len(app._statuses) == n_status
+
+def test_float_scale_and_body_set_face_arrange_are_gated_by_auto_arrange():
+    from k3ii.ui.panels import BodyPanel, FloatMonitorPanel
+    class _WL:
+        def cycle_scale(self, key): return 2
+    def _float(auto):
+        app = SimpleNamespace(auto_arrange=auto, calls=[], _set_status=lambda *a, **k: None)
+        app.arrange_panels = lambda: app.calls.append("arrange")
+        p = FloatMonitorPanel.__new__(FloatMonitorPanel)
+        p.app = app; p._layout = lambda: _WL(); p._sync_controls = lambda: None; p._last = None
+        return p, app
+    p, app = _float(False)
+    assert p._on_scale() == 2 and app.calls == []
+    p, app = _float(True)
+    assert p._on_scale() == 2 and app.calls == ["arrange"]
+    def _body(auto, visible):
+        app = SimpleNamespace(auto_arrange=auto, calls=[], body_face="all", _set_status=lambda *a, **k: None)
+        app.arrange_panels = lambda: app.calls.append("arrange")
+        p = BodyPanel.__new__(BodyPanel)
+        p.app = app; p.face = "all"; p.visible = visible
+        p.top = SimpleNamespace(title=lambda s: None, update_idletasks=lambda: None)
+        p.canvas = SimpleNamespace(configure=lambda **kw: None)
+        p._draw = lambda: None
+        p._status = lambda text, sticky=2.0: None
+        return p, app
+    p, app = _body(False, True)
+    assert p.set_face("front", announce=False, save=False) == "front" and app.calls == []
+    p, app = _body(True, True)
+    assert p.set_face("front", announce=False, save=False) == "front" and app.calls == ["arrange"]
+    p, app = _body(True, False)
+    assert p.set_face("front", announce=False, save=False) == "front" and app.calls == []

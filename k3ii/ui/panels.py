@@ -10,7 +10,7 @@
 2× 只是整数像素放大（无插值、不生成新细节）；窗口本身是宿主功能，不是相机界面。
 """
 
-from .body_view import (BODY_FACE_CANVAS, BODY_FACE_LABELS, face_button_text, face_caption,
+from .body_view import (BODY_FACE_CANVAS, BODY_FACE_LABELS, body_window_title, face_button_text, face_caption,
                         next_body_face, normalize_body_face)
 from .window_layout import panel_base_size
 
@@ -341,7 +341,7 @@ class BodyPanel:
         bg = getattr(self.app, "_bg", self._c("#141414"))
         w, h = BODY_FACE_CANVAS[self.face]     # v29：全部=640×210；单面按 BODY_FACE_CANVAS
         top = tk.Toplevel(self.app.root)
-        top.title(self.TITLE)
+        top.title(body_window_title(self.face))          # v33：标题随显示面（all 时 == self.TITLE）
         top.configure(bg=bg)
         top.protocol("WM_DELETE_WINDOW", self._on_wm_close)
         _kp = getattr(self.app, "_on_keypress", None)      # v25：面板焦点时也响应宿主快捷键
@@ -584,6 +584,11 @@ class BodyPanel:
     def set_face(self, face, announce=True, save=True):
         """v29：切换机身窗显示面（all/front/back/top），改画布尺寸/重画/重排/保存偏好。"""
         self.face = normalize_body_face(face)
+        if self.top is not None:
+            try:
+                self.top.title(body_window_title(self.face))     # v33：窗口标题随面
+            except Exception:
+                pass
         try:
             self.app.body_face = self.face
         except Exception:

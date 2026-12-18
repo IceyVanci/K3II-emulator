@@ -96,7 +96,7 @@ class TkApp:
         self.auto_arrange = bool(True if auto_arrange is None else auto_arrange)  # v30/v32：None→True；显式 bool 优先 prefs
         self._body_parts = []
         self.body_canvas = None
-        # v26.0：宿主 UI 配色主题（origin/daylight/nordic/midnight）；默认 origin 保持既有外观
+        # v26.0/v33.0：宿主 UI 配色主题（origin/daylight/nordic/midnight/forest）；默认 origin 保持既有外观
         self.ui_theme = normalize_ui_theme(ui_theme)
         self.ui_palette = palette_for(self.ui_theme)
         self._ui_theme_map = theme_color_map(DEFAULT_UI_THEME, self.ui_theme)
@@ -902,7 +902,7 @@ class TkApp:
 
     # ---- v26.0：宿主 UI 配色主题 + 整理窗口 ----
     def cycle_ui_theme(self, step=1):
-        """按 UI_THEMES 顺序切换宿主界面配色（origin→daylight→nordic→midnight）；重着色现有主窗/面板树，
+        """按 UI_THEMES 顺序切换宿主界面配色（origin→daylight→nordic→midnight→forest）；重着色现有主窗/面板树，
         不改 PIL 示意屏/镜像像素、不写固件；刷新控制窗按钮/状态栏。返回新主题名。"""
         old = self.ui_theme
         new = next_ui_theme(old, step)
@@ -1014,9 +1014,14 @@ class TkApp:
         if not out:
             self._set_status("记住窗口位置：当前没有可见的已开面板", sticky=1.8)
             return {}
-        self._window_positions = out
-        self._save_ui_prefs()
-        self._set_status("已记住窗口位置：%d 个面板（写入偏好 positions；自动整理关时重启/重开恢复）" % len(out), sticky=2.2)
+        cur = dict(getattr(self, "_window_positions", None) or {})
+        cur.update(out)                    # v33：合并而非整表替换——保留当前不可见面板此前记住的位置
+        self._window_positions = cur
+        saved = bool(self._save_ui_prefs())
+        if saved:
+            self._set_status("已记住窗口位置：%d 个面板（写入偏好 positions；自动整理关时重启/重开恢复）" % len(out), sticky=2.2)
+        else:
+            self._set_status("已记住窗口位置：%d 个面板（仅本次会话；未配置 --prefs-file 或写入失败，重启不恢复）" % len(out), sticky=2.2)
         self._refresh_controls_panel()
         return out
 

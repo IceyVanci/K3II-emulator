@@ -12,7 +12,7 @@
     python run_ui.py --realscreen --float-monitor   # v24.0：另开独立『浮动屏幕（宿主镜像）』窗（1×/2×、Pin、抓一帧；镜像主窗示意屏，非固件画面）
     python run_ui.py --realscreen --body-window     # v24.0：另开独立『机身窗』（三面矢量机体 + 屏/肩屏宿主镜像 + dark/studio 主题；点击仅映射 MENU/AF/S1）
     python run_ui.py --realscreen --controls-window # v25.0：另开独立『控制窗』（模式拨盘 8 模式 + 对焦方式 3 按钮 + 快捷操作 + 快捷键说明；宿主 Controls）
-    python run_ui.py --realscreen --ui-theme daylight # v26.0：宿主窗口配色主题 origin/daylight/nordic/midnight（F9 循环；不改示意屏像素/固件）
+    python run_ui.py --realscreen --ui-theme daylight # v26.0/v33.0：宿主窗口配色主题 origin/daylight/nordic/midnight/forest（F9 循环；不改示意屏像素/固件）
     python run_ui.py --realscreen --prefs-file ui_prefs.json # v28.0：读取并保存宿主窗口偏好（UI 配色/body 主题/面板开关+Pin+缩放；只存宿主 UI 状态）
     python run_ui.py --realscreen --body-face back      # v29.0：机身窗单面显示（all/front/back/top；F11 循环；F7 开机身窗）
     python run_ui.py --realscreen --no-auto-arrange    # v30.0/v32.0：关自动整理（显式 flag 优先 prefs；主窗移动/开面板不自动重排；手动整理窗口仍可）
@@ -125,8 +125,8 @@ def main(argv=None):
                     help="v28.0：宿主窗口偏好 JSON 路径。提供时启动读取（ui_theme/body_theme/body_face/auto_arrange/三面板 open/float Pin/1×2×），并在变化或关闭时原子写回；只存宿主 UI 状态（不存固件/镜像/检查点/宿主参数）。文件里的 ui_theme/body_theme 优先于 --ui-theme/--theme；损坏/未知值安全回退默认并给状态栏警告。默认不落盘。")
     ap.add_argument("--body-face", choices=("all", "front", "back", "top"), default="all",
                     help="v29.0：机身窗显示面（all 全部三面 / front 正面 / back 背面 / top 顶面）；单面为宿主三面矢量的单面查看，不是六面/贴图。运行中可在机身窗点『面：…』或按 F11 循环；--prefs-file 里的 body_face 优先。")
-    ap.add_argument("--ui-theme", choices=("origin", "daylight", "nordic", "midnight"), default="origin",
-                    help="v26.0：宿主窗口界面配色主题（origin 暗金默认 / daylight 暖纸浅色 / nordic 冷雾浅色 / midnight 深蓝青）；只换宿主 Tk 窗口配色，不改示意屏/镜像像素、不写固件；也可在主窗/面板按 F9 循环或在控制窗点『界面配色』")
+    ap.add_argument("--ui-theme", choices=("origin", "daylight", "nordic", "midnight", "forest"), default="origin",
+                    help="v26.0/v33.0：宿主窗口界面配色主题（origin 暗金默认 / daylight 暖纸浅色 / nordic 冷雾浅色 / midnight 深蓝青 / forest 森绿暗色）；只换宿主 Tk 窗口配色，不改示意屏/镜像像素、不写固件；也可在主窗/面板按 F9 循环或在控制窗点『界面配色』")
     ap.add_argument("--fwtext", action="store_true",
                     help="屏幕区改用固件自己的字库渲染器画状态（B2 档：固件字库渲染 · 宿主触发（非自然调度））")
     ap.add_argument("--fwmenu", action="store_true",

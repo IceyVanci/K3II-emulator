@@ -143,7 +143,7 @@ def test_run_ui_has_float_monitor_flag_and_text():
     assert "--controls-window" in text and 'app.open_panel("controls")' in text
     assert "控制窗" in text and "对焦方式" in text and "快捷键" in text
     # v26.0：--ui-theme 候选 + TkApp(ui_theme=...) 透传。
-    assert "--ui-theme" in text and "daylight" in text and "nordic" in text and "midnight" in text
+    assert "--ui-theme" in text and "daylight" in text and "nordic" in text and "midnight" in text and "forest" in text
     assert 'ui_theme=getattr(args, "ui_theme", "origin")' in text
     # realscreen 仍保留要求，且 v23 文案未被覆盖。
     assert "--realscreen" in text and "RealStatusSource" in text

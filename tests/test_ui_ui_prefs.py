@@ -32,7 +32,7 @@ def test_defaults_and_catalog_consistency():
     assert PREFS_VERSION == 1
     assert PANEL_IDS == WINDOW_ORDER == ("float", "body", "controls")
     assert BODY_THEMES == tuple(body_mod.theme_names()) == ("dark", "studio")
-    assert set(UI_THEMES) == {"origin", "daylight", "nordic", "midnight"}
+    assert set(UI_THEMES) == {"origin", "daylight", "nordic", "midnight", "forest"}
     # 返回新对象：改结果不污染默认
     d["panels"]["float"]["scale"] = 2
     assert default_prefs()["panels"]["float"]["scale"] == 1

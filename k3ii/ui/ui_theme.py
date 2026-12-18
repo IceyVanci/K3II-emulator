@@ -4,7 +4,7 @@
 范围：只改**宿主 Tk 窗口**的配色（背景/面板/文字/强调色/表盘/控件）；不改 PIL 示意屏/宿主镜像像素、
 不改固件/镜像/检查点，不做图像后处理。默认 `origin` 的像素输出（PIL 渲染）逐字节不变。
 
-4 套宿主配色：origin（暗金，默认外观）/ daylight（暖纸浅色）/ nordic（冷雾浅色）/ midnight（深蓝青）。
+5 套宿主配色：origin（暗金，默认外观）/ daylight（暖纸浅色）/ nordic（冷雾浅色）/ midnight（深蓝青）/ forest（森绿暗色，v33）。
 palette 以 origin 里的颜色字面量为键：`_c(origin_hex)` 取当前主题对应色；切换时遍历 Tk 树按旧→新
 映射重着色（含 Canvas 图元 fill/outline），body 矢量画布保留身体主题（标 `_ui_theme_skip`）。
 """
@@ -44,14 +44,23 @@ PALETTES = {
         "shoulder": "#9fdcc0", "fg": "#dbe7f3", "help": "#e2edf7", "ink_soft": "#eaf3fc",
         "warn": "#ff7b7b", "accent": "#5bc8e8", "fg_hi": "#f4faff",
     },
+    "forest": {
+        "bg": "#0e1712", "canvas_deep": "#050b08", "dial_bg": "#0b1510", "ink": "#08120d",
+        "dial_inner": "#142119", "dial_hub": "#1b2a20", "raised": "#1e2d24", "edge": "#2c4134",
+        "edge2": "#3f5a48", "line": "#56735f", "muted": "#7d9c84", "hint": "#86a28e",
+        "dim": "#a3bfa9", "soft": "#b9d0bf", "status": "#c7dccb", "fg_soft": "#d2e4d5",
+        "shoulder": "#b8e8b0", "fg": "#dbe9dd", "help": "#e1efe3", "ink_soft": "#e8f4ea",
+        "warn": "#ff8b82", "accent": "#7ad39a", "fg_hi": "#f3fff5",
+    },
 }
 
-UI_THEMES = ("origin", "daylight", "nordic", "midnight")
+UI_THEMES = ("origin", "daylight", "nordic", "midnight", "forest")
 UI_THEME_LABELS = {
     "origin": "origin 暗金（默认）",
     "daylight": "daylight 暖纸浅色",
     "nordic": "nordic 冷雾浅色",
     "midnight": "midnight 深蓝青",
+    "forest": "forest 森绿暗色",
 }
 DEFAULT_UI_THEME = "origin"
 

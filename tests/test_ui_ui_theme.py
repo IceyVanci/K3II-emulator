@@ -11,13 +11,14 @@ from k3ii.ui.ui_theme import (DEFAULT_UI_THEME, ORIGIN_TOKENS, PALETTES, UI_THEM
 
 
 def test_theme_catalog_palettes_origin_identity_and_tokens():
-    assert UI_THEMES == ("origin", "daylight", "nordic", "midnight")
+    assert UI_THEMES == ("origin", "daylight", "nordic", "midnight", "forest")
     assert DEFAULT_UI_THEME == "origin"
     assert set(UI_THEME_LABELS) == set(UI_THEMES)
     assert UI_THEME_LABELS["origin"].startswith("origin") and "默认" in UI_THEME_LABELS["origin"]
     assert UI_THEME_LABELS["daylight"].startswith("daylight") and "浅色" in UI_THEME_LABELS["daylight"]
     assert UI_THEME_LABELS["nordic"].startswith("nordic") and "浅色" in UI_THEME_LABELS["nordic"]
     assert UI_THEME_LABELS["midnight"].startswith("midnight") and "深" in UI_THEME_LABELS["midnight"]
+    assert UI_THEME_LABELS["forest"].startswith("forest") and "森绿" in UI_THEME_LABELS["forest"]
     # origin 是全部颜色字面量的恒等映射；PALETTES 全部 token 齐全且 hex 合法唯一。
     assert palette_for("origin") == ORIGIN_TOKENS == PALETTES["origin"]
     assert len(set(ORIGIN_TOKENS.values())) == len(ORIGIN_TOKENS) == 23
@@ -49,10 +50,12 @@ def test_normalize_next_and_labels():
     assert next_ui_theme("origin") == "daylight"
     assert next_ui_theme("daylight") == "nordic"
     assert next_ui_theme("nordic") == "midnight"
-    assert next_ui_theme("midnight") == "origin"
-    assert next_ui_theme("origin", -1) == "midnight"
-    assert next_ui_theme("nordic", 6) == "origin"     # 2+6=8 mod 4 = 0
-    assert next_ui_theme("nordic", 4) == "nordic"
+    assert next_ui_theme("midnight") == "forest"
+    assert next_ui_theme("forest") == "origin"
+    assert next_ui_theme("origin", -1) == "forest"
+    assert next_ui_theme("nordic", 6) == "midnight"     # 2+6=8 mod 5 = 3
+    assert next_ui_theme("nordic", 5) == "nordic"
+    assert next_ui_theme("nordic", 2) == "forest" == next_ui_theme("nordic", 7)
     assert ui_theme_label("origin") == UI_THEME_LABELS["origin"]
     with pytest.raises(ValueError):
         next_ui_theme("nope")

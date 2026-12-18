@@ -137,7 +137,19 @@
 | 05:48 | 提交 v32.0 = **`3c80a3d`**（21 files changed, 472 insertions(+), 28 deletions(-)；tracked 3994；含 addendum） | git log |
 | 05:48–05:49 | **v32 clean-clone**（HEAD 3c80a3d）：zip 8,815,712 B；初始 **3996 = tracked 3994 + 2**；collect **619**（1.38 s）；selfcheck 全部通过（2.9 s）；focused **129 passed**（5.6 s）；`--fast` **30.3 s**（四项 30.2 s；verify_all 19.3/verify_lv 10.2/consistency 0.7）；demo exit0（10.8 s） | `m99_clean_clone_v32_final.txt` |
 | 05:49–05:52 | 合入 **v33.0 WIP**：forest 第 5 套主题（palette/UI_THEMES/choices/tests）；机身窗标题随面（BODY_FACE_TITLES/body_window_title；all==v24 原文；set_face/F11 更新）；addendum 2 Minor 修复（记住窗口位置：无 prefs 时仅本次会话文案；merge 保留不可见旧位置）；+1 gating test（Float scale/Body set_face auto 控制）→ tests 619→**620**；hidden smoke `v33_theme_title_smoke.py` 通过（+4→forest bg #0e1712 accent #7ad39a；标题 三面→正面→背面→顶面→三面） | 本轮实测 |
-| 05:52– | 写 v32 clean 报告后提交；随后 v33 文档/README/审计、CUA forest 截图、gate | （下续） |
+| 05:50 | 提交 v32 clean-clone 报告 = **`30c0b2e`** | git log |
+
+## 阶段 10：v33.0 forest 主题 + 机身窗标题随面 + addendum 修复（05:49–05:5x）
+
+| 时刻 | 事件 | 证据 |
+|---|---|---|
+| 05:49–05:50 | 合入 v33：`ui_theme` forest（23 token；UI_THEMES 5；label）；run_ui choices/doc；body_view BODY_FACE_TITLES/body_window_title；panels `top.title` 随面；addendum fix A（remember 文案分支）B（merge 旧位置）；gating 单测 +1；相关 40 passed 后修 1 处测试断言（nordic+2==forest）；tests collect **620**（源 def 606），focused **130**，无字体 **125+5** | 本轮实测 |
+| 05:50–05:51 | 隐藏 smoke `v33_theme_title_smoke.py` 通过：+4→forest bg #0e1712 accent #7ad39a 状态；+1→origin；标题 三面→正面→背面→顶面→三面 | 本轮实测 |
+| 05:50–05:51 | 真窗 CUA `--ui-theme forest --body-window --body-face back`：main(33,26,1036,1240)、body(1083,57,526,312)、body title `…（宿主示意 · 背面）`；截图 `k3ii-v33-forest-main.png`（`7A78D38E…B1B8`）、`k3ii-v33-forest-body-back-title.png`（`1CF33AD5…4AF`） | 本轮实测 |
+| 05:51–05:55 | v33 文档：报告 `m100_v33_forest_title.md`、入口/收口 v33.0、README（620/606）/审计 item23/计划 §9；doc audit 162/162/0；consistency 一致 | 本轮实测 |
+| 05:52:20–05:58:37 | **全量 gate（620）**（job `pwsh-ef6cd2661184401c`，wrapper exit 0）→ `_analysis/m100_gate_full_620.txt`：**620 passed, 0 skipped, 1 warning in 345.68 s**（pytest 346.3 / verify_all 19.2 / verify_lv 10.5 / consistency 0.7）；四项 **376.7 s**；**AV 148** | `m100_gate_full_620.txt` |
+| 05:59–06:01 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（全部通过）；`run_demo --fast` exit 0；日志 `m100_verify_evening.txt`/`m100_selfcheck.txt`/`m100_demo_fast.txt` | 本轮实测 |
+| 06:01– | 填数并提交 v33.0；clean-clone v33；随后进入最终阶段（综合旅程 smoke/长稳/最终复核） | （下续） |
 
 ### v24.0 完成项（已编码）
 
