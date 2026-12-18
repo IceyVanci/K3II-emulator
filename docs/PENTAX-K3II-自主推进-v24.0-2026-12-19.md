@@ -52,7 +52,9 @@
 | 04:03–04:05 | README（593/579）、审计 item16、计划 §9、报告/入口/收口；doc audit 162/162/0；consistency 一致（593/579） | 本轮实测 |
 | 04:05:08–04:14:27 | **全量 gate（593）**（wrapper job `pwsh-d85d10a905134131`，exit 0）→ `_analysis/m90_gate_full_593.txt`：**593 passed, 0 skipped, 1 warning in 521.78 s**（pytest 522.6 / verify_all 22.6 / verify_lv 12.3 / consistency 1.0）；四项 **558.5 s**；**AV 148** | `m90_gate_full_593.txt` |
 | 04:14–04:17 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（自检结果全部通过）；`run_demo --fast` exit 0；日志 `m90_verify_evening.txt`/`m90_selfcheck.txt`/`m90_demo_fast.txt` | 本轮实测 |
-| 04:17– | 填数并提交 v26.0（代码+测试+文档+8 截图）；clean-clone v26；随后 v27.0（Control Panel 宿主联动） | （下续） |
+| 04:17 | 提交 v26.0 = **`1cff3b7`**（27 files changed, 832 insertions(+), 54 deletions(-)；tracked 3945） | git log |
+| 04:18–04:19 | **v26 clean-clone**（HEAD 1cff3b7）：zip 8,201,886 B；**3947 = tracked 3945 + 2**；collect **593**（1.82 s）；selfcheck 全部通过（3.5 s）；focused **103 passed**（5.9 s）；`--fast` **38.1 s**（四项 37.9 s；verify_all 23.3/verify_lv 13.4/consistency 1.3）；demo exit0（14.1 s）；日志 `m90_clean_clone_v26_final.txt` | 本轮实测 |
+| 04:18–04:20 | 并行开始 **v27.0 Control Panel 宿主联动**：拷入 staged `realscreen.py/hostparams.py/test_ui_panel_hostsync.py`；targeted 44 passed；4 张动态 panel PNG 生成并目视通过（A: HDR1/AF.C/RAW+；LV: HDR2/RAW+；C: TAv/Shutter & Aperture Priority/HDR 3；C M/Manual Exposure；文字不溢出）；隐藏 Tk smoke `v27_panel_smoke.py` 通过（app 抓帧→PNG→caption_label 更新/bytes 相等/reset 回默认）；提交 v26 clean 报告后继续 v27 文档/全量验证 | 本轮实测 |
 
 ### v24.0 完成项（已编码）
 
