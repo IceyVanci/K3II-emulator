@@ -43,7 +43,7 @@
 | verify_evening | **exit 0 / 全部通过**（9 段 16 项 OK；最终 03:15:55 本机） | `_analysis/m84_verify_evening.txt` |
 | selfcheck / demo | `--selfcheck` **exit 0、自检结果全部通过**（4 源 OK）；`run_demo.py --fast` **exit 0** | `_analysis/m84_selfcheck.txt`、`m84_demo_fast.txt` |
 | 文档门禁 | doc audit **162/162/0**；consistency 一致（入口/README=572；CFG 572/558） | 本轮实测 |
-| clean-clone | （提交后执行；结果见 `_analysis/m84_clean_clone_v24_final.md` 与下一次文档提交） | `_analysis/m84_clean_clone_v24_final.md` |
+| clean-clone | HEAD `2872bac`：**3918 = tracked 3916 + 2**；collect **572**；selfcheck 全部通过（exit 0，3.3 s）；focused **82 passed**（exit 0，5.7 s）；`--fast` **40.0 s** 四项 OK（pytest SKIP，39.9 s）；demo `--fast` exit 0；副本在 `F:\gfx100s-emulator\_audit_cleanclone_v24_final` | `_analysis/m84_clean_clone_v24_final.md` |
 
 ## 3. 诚实边界 / 未做
 

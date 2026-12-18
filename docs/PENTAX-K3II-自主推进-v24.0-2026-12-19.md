@@ -18,7 +18,9 @@
 | 03:04–03:06 | 文档：`m84_m86_window_display.md`、入口 v24.0、推进记录、README 572/558、doc audit 162/162/0、consistency 一致 | 本轮实测 |
 | 03:06:25–03:13:27 | **全量 gate（572）** 后台 job `pwsh-45a782955c414c75`（exit 0）→ `_analysis/m84_gate_full_572.txt`：**572 passed, 0 skipped, 1 warning in 386.54 s**（pytest 387.2 / verify_all 21.8 / verify_lv 11.6 / consistency 0.7）；四项 **421.3 s**；**AV 148** | `m84_gate_full_572.txt` |
 | 03:13–03:16 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`run_ui --selfcheck` exit 0（自检结果全部通过）；`run_demo --fast` exit 0；日志 `m84_verify_evening.txt`/`m84_selfcheck.txt`/`m84_demo_fast.txt` | 本轮实测 |
-| 03:16–03:17 | doc audit 162/162/0；consistency 一致（v24 入口/README=572）；WIP v25 临时移出到 `_analysis/refs/wip_v25`；提交 v24.0；提交后 clean-clone（见下续） | `m84_clean_clone_v24_final.md` |
+| 03:16–03:17 | doc audit 162/162/0；consistency 一致（v24 入口/README=572）；WIP v25 临时移出到 `_analysis/refs/wip_v25`；提交 v24.0 = **`2872bac`**（16 files changed, 1628 insertions） | git log |
+| 03:17–03:18 | **v24 clean-clone**（HEAD 2872bac）：zip 7,310,620 B；**3918 = tracked 3916 + 2**；collect 572；selfcheck OK；focused **82 passed**（5.7 s）；`--fast` 40.0 s 四项 OK；demo exit0；日志 `m84_clean_clone_v24_final.txt` | `m84_clean_clone_v24_final.md` |
+| 03:18– | 提交 clean-clone 报告/填数；恢复 v25 WIP 继续（Controls 窗/模式拨盘/对焦杆/快捷键） | （下续） |
 
 ### v24.0 完成项（已编码）
 
