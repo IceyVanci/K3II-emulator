@@ -5,7 +5,7 @@
 不是相机按钮/固件键位。默认键位固定（可在纯 API 层 bind 覆盖；控制窗列出说明）。
 
 事件→和弦：ctrl_mask=0x4、shift_mask=0x1（Tk Windows 的 state；仅用于把 KeyPress 归一）。
-F5 抓一帧 / F6 浮动屏幕窗 / F7 机身窗 / F8 控制窗 / [ ] 前拨轮 / , . 后拨轮 / Ctrl+R 恢复手册示例。
+F5 抓一帧 / F6 浮动屏幕窗 / F7 机身窗 / F8 控制窗 / [ ] 前拨轮 / , . 后拨轮 / Ctrl+R 恢复手册示例 / F9 界面配色 / F10 整理窗口。
 """
 
 # 顺序 = 控制窗显示顺序；action/label/keysym+ctrl/shift 默认/显示串/说明
@@ -19,6 +19,8 @@ DEFAULT_ROWS = (
     ("rear_ccw", "后拨轮逆一格", "comma", False, False, ",", "后拨轮 -1 格"),
     ("rear_cw", "后拨轮顺一格", "period", False, False, ".", "后拨轮 +1 格"),
     ("reset_params", "恢复手册示例", "r", True, False, "Ctrl+R", "恢复 16 项手册示例 + 拨轮目标"),
+    ("cycle_ui_theme", "界面配色", "F9", False, False, "F9", "切换宿主界面配色主题（origin→daylight→nordic→midnight）"),
+    ("arrange_windows", "整理窗口", "F10", False, False, "F10", "重排已开独立面板（宿主窗口）"),
 )
 CTRL_MASK = 0x4
 SHIFT_MASK = 0x1
@@ -130,3 +132,8 @@ class KeyBindings:
 
     def shortcut_hint(self):
         return "快捷键（宿主）：" + " · ".join("%s %s" % (r["display"], r["label"]) for r in self._rows)
+
+    def compact_hint(self):
+        """控制窗用的紧凑快捷键行（避免 11 项全称折成多行把窗口撑高；完整表见 shortcut_hint）。"""
+        return ("快捷键（宿主）：F5 抓帧 · F6 浮屏 · F7 机身 · F8 控制 · [ ] 前拨轮 · , . 后拨轮 · "
+                "Ctrl+R 恢复 · F9 配色 · F10 整理")

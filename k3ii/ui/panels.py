@@ -41,6 +41,10 @@ class FloatMonitorPanel:
         self._pos = None
 
     # ---- 小工具 --------------------------------------------------
+    def _c(self, origin_hex):
+        fn = getattr(self.app, "_c", None)
+        return fn(origin_hex) if callable(fn) else origin_hex
+
     def _layout(self):
         return getattr(self.app, "window_layout", None)
 
@@ -61,7 +65,7 @@ class FloatMonitorPanel:
     # ---- 建窗 ----------------------------------------------------
     def _build(self):
         import tkinter as tk
-        bg = getattr(self.app, "_bg", "#141414")
+        bg = getattr(self.app, "_bg", self._c("#141414"))
         top = tk.Toplevel(self.app.root)
         top.title(self.TITLE)
         top.configure(bg=bg)
@@ -76,12 +80,12 @@ class FloatMonitorPanel:
         self.scale_btn = tk.Button(bar, text="", command=self._on_scale)
         self.scale_btn.pack(side="left", padx=(6, 0))
         tk.Button(bar, text="抓一帧", command=self._on_capture_click).pack(side="left", padx=(6, 0))
-        tk.Label(bar, text="独立窗 · 宿主镜像（非固件）", fg="#888888", bg=bg,
+        tk.Label(bar, text="独立窗 · 宿主镜像（非固件）", fg=self._c("#888888"), bg=bg,
                  font=("Microsoft YaHei UI", 8)).pack(side="left", padx=(8, 0))
-        self.canvas = tk.Canvas(top, width=480, height=320, bg="#000000", highlightthickness=0)
+        self.canvas = tk.Canvas(top, width=480, height=320, bg=self._c("#000000"), highlightthickness=0)
         self.canvas.pack(padx=8, pady=(2, 4))
         self.caption_label = tk.Label(top, text="（尚未抓帧）", anchor="w", justify="left",
-                                      fg="#cfcfcf", bg=bg, font=("Microsoft YaHei UI", 8),
+                                      fg=self._c("#cfcfcf"), bg=bg, font=("Microsoft YaHei UI", 8),
                                       wraplength=460)
         self.caption_label.pack(fill="x", padx=8, pady=(0, 6))
         self.top = top
@@ -186,7 +190,7 @@ class FloatMonitorPanel:
             self._last_error = str(exc)
             try:
                 self.canvas.delete("all")
-                self.canvas.create_text(8, 8, anchor="nw", fill="#ff8080",
+                self.canvas.create_text(8, 8, anchor="nw", fill=self._c("#ff8080"),
                                         text="浮动镜像加载失败：%s" % exc)
             except Exception:
                 pass
@@ -289,6 +293,10 @@ class BodyPanel:
         order = [n for n in cls.THEME_ORDER if n in names] or list(names)
         return theme if theme in order else order[0]
 
+    def _c(self, origin_hex):
+        fn = getattr(self.app, "_c", None)
+        return fn(origin_hex) if callable(fn) else origin_hex
+
     def _layout(self):
         return getattr(self.app, "window_layout", None)
 
@@ -310,7 +318,7 @@ class BodyPanel:
     def _build(self):
         import tkinter as tk
         from .body import theme_tokens
-        bg = getattr(self.app, "_bg", "#141414")
+        bg = getattr(self.app, "_bg", self._c("#141414"))
         w, h = self.CANVAS_SIZE
         top = tk.Toplevel(self.app.root)
         top.title(self.TITLE)
@@ -325,12 +333,13 @@ class BodyPanel:
         self.theme_btn.pack(side="left")
         tk.Button(bar, text="抓一帧", command=self._on_capture_click).pack(side="left", padx=(6, 0))
         tk.Label(bar, text="点击映射仅 back.menu→MENU / back.af→AF / front.release→S1；其它部位不映射",
-                 fg="#888888", bg=bg, font=("Microsoft YaHei UI", 8)).pack(side="left", padx=(8, 0))
+                 fg=self._c("#888888"), bg=bg, font=("Microsoft YaHei UI", 8)).pack(side="left", padx=(8, 0))
         canvas_bg = theme_tokens(self.theme).get("canvas", "#111111")
         self.canvas = tk.Canvas(top, width=w, height=h, bg=canvas_bg, highlightthickness=0)
+        self.canvas._ui_theme_skip = True     # body 主题画布（dark/studio）不随 UI 配色重着色
         self.canvas.pack(padx=8, pady=(2, 2))
         self.canvas.bind("<Button-1>", self._on_click)
-        self.caption_label = tk.Label(top, text="", anchor="w", justify="left", fg="#cfcfcf", bg=bg,
+        self.caption_label = tk.Label(top, text="", anchor="w", justify="left", fg=self._c("#cfcfcf"), bg=bg,
                                       font=("Microsoft YaHei UI", 8), wraplength=620)
         self.caption_label.pack(fill="x", padx=8, pady=(0, 6))
         self.top = top

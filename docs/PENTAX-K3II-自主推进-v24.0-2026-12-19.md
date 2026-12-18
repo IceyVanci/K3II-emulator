@@ -37,7 +37,22 @@
 | 03:43 | 提交 v25.0 代码+文档+截图 = **`6378556`**（24 files changed, 1221 insertions(+), 28 deletions(-)；tracked 3930） | git log |
 | 03:43–03:53 | 无并发干净重跑全量 gate（wrapper job `pwsh-bf72e8fa72a541e9`，exit 0，log `m87_gate_full_585b.txt`，UTF-8）：**585 passed, 0 skipped, 1 warning in 554.04 s**（pytest 554.9 / verify_all 31.7 / verify_lv 15.8 / consistency 1.7）；四项 **604.1 s**；AV 148；wrapper 03:53:49 结束（较首跑慢因同时做 v26 预备，不改变通过事实） | `m87_gate_full_585b.txt` |
 | 03:55–03:56 | **v25 clean-clone**（HEAD 6378556）：zip 7,581,070 B；**3932 = tracked 3930 + 2**；collect **585**；selfcheck 全部通过（3.8 s）；focused **95 passed**（9.4 s）；`--fast` **48.4 s**（四项 48.2 s；verify_all 30.7/verify_lv 16.6/consistency 0.9）；demo exit0（15.7 s）；日志 `m87_clean_clone_v25_final.txt`，报告 `m87_clean_clone_v25_final.md` | 本轮实测 |
-| 03:56– | 提交 v25 clean-clone 报告/填数；随后拷入 v26.0 暂存改动（UI 主题+整理窗口）跑测试/真窗截图 | （下续） |
+| 03:56–03:57 | 提交 v25 clean-clone 报告/填数 = **`4735e7d`**；v26 WIP 继续暂存 `refs/wip_v26` | git log |
+
+## 阶段 3：v26.0 宿主 UI 配色主题 + 整理窗口/自适应排布（03:57–04:0x）
+
+| 时刻 | 事件 | 证据 |
+|---|---|---|
+| 03:44–03:57 | 在 clean gate 运行期间于 `_analysis/refs/wip_v26/` 离线完成 v26 草稿：`ui_theme.py`（23 token × 4 主题，旧→新映射，Tk 树/Canvas/ttk 重着色）、app `_c/ui_theme/cycle_ui_theme/arrange_windows`、F9/F10、`--ui-theme`、ControlsPanel 配色按钮/整理按钮/紧凑提示、panels body canvas skip、测试草稿（theme 3+3、keybindings 更新、panels 自适应+2） | staging（ignored） |
+| 03:57–03:58 | 拷入 repo 跑 focused：先 101、修 `_c` 未初始化 fake 安全 + next(6) 测试期望 → 101 passed；隐藏 smoke `v26_theme_smoke.py` 通过（4 主题色值/回环/F9/F10/新面板/初始 midnight/body canvas 不变） | 本轮实测 |
+| 03:58–03:59 | 真窗 daylight 首启：主窗 1036×1240、控制窗 452×674（11 项全称提示多折一行）→ 右列总高 1442>1432 → 兜底散落左上（float x11/body x534/controls x1200 y4 与主窗重叠）；确定紧凑提示 + 排布自适应方案 | CUA getWindows |
+| 03:59–04:00 | 修：`KeyBindings.compact_hint`（控制窗用紧凑行，高 674→658）；`arrange_panels` 列内 gap 8→≥3/margin4→≥2 自适应；加 tests（tall 三面板 gap3 x1096 y4/447/762 bottom1436；fit y clamp 220）；focused 103 passed。重启 daylight：四窗 main(163,156,1036,1240)、float(1213,10,515,440)、body(1213,458,658,312)、controls(1213,778,450,658) → 无叠；截图 4 张 | CUA；本轮实测 |
+| 04:00–04:01 | 真窗 midnight 启动（main 137,130,1036,1240；x1187 列；无叠），截图 2 张；真窗 origin 默认启动（main 33,26,1036,1240；x1083 列；无叠），截图 2 张 → 共 8 张 `docs/images/k3ii-v26-*.png`；关闭窗口清 debug.log | CUA |
+| 04:01–04:03 | collect **593**（源 def 579）；focused **103 passed**；无字体 **98 passed, 5 skipped**；隐藏 smoke 通过；报告 `m90_m92_v26_ui_theme.md`、入口/收口 v26.0 写入 | 本轮实测 |
+| 04:03–04:05 | README（593/579）、审计 item16、计划 §9、报告/入口/收口；doc audit 162/162/0；consistency 一致（593/579） | 本轮实测 |
+| 04:05:08–04:14:27 | **全量 gate（593）**（wrapper job `pwsh-d85d10a905134131`，exit 0）→ `_analysis/m90_gate_full_593.txt`：**593 passed, 0 skipped, 1 warning in 521.78 s**（pytest 522.6 / verify_all 22.6 / verify_lv 12.3 / consistency 1.0）；四项 **558.5 s**；**AV 148** | `m90_gate_full_593.txt` |
+| 04:14–04:17 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（自检结果全部通过）；`run_demo --fast` exit 0；日志 `m90_verify_evening.txt`/`m90_selfcheck.txt`/`m90_demo_fast.txt` | 本轮实测 |
+| 04:17– | 填数并提交 v26.0（代码+测试+文档+8 截图）；clean-clone v26；随后 v27.0（Control Panel 宿主联动） | （下续） |
 
 ### v24.0 完成项（已编码）
 

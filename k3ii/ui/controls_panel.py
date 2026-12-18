@@ -29,10 +29,21 @@ class ControlsPanel:
         self.summary = None
         self.hint_label = None
         self.bound_label = None
+        self.ui_theme_btn = None
         self.focus_btns = {}
         self.visible = False
         self._pos = None
         self._last = None
+
+    def _c(self, origin_hex):
+        """v26.0：当前宿主 UI 配色下 origin 色对应的颜色（无 app._c 时原样；纯测试 fake 安全）。"""
+        fn = getattr(self.app, "_c", None)
+        if callable(fn):
+            try:
+                return fn(origin_hex)
+            except Exception:
+                pass
+        return origin_hex
 
     def _status(self, text, sticky=2.0):
         fn = getattr(self.app, "_set_status", None)
@@ -59,7 +70,7 @@ class ControlsPanel:
     # ---- 建窗 ----------------------------------------------------
     def _build(self):
         import tkinter as tk
-        bg = getattr(self.app, "_bg", "#141414")
+        bg = getattr(self.app, "_bg", self._c("#141414"))
         top = tk.Toplevel(self.app.root)
         top.title(self.TITLE)
         top.configure(bg=bg)
@@ -67,14 +78,14 @@ class ControlsPanel:
         _kp = getattr(self.app, "_on_keypress", None)      # v25：控制窗焦点时也响应宿主快捷键
         if callable(_kp):
             top.bind("<KeyPress>", _kp, add="+")
-        self.summary = tk.Label(top, text="", anchor="w", justify="left", fg="#ffd27f", bg=bg,
+        self.summary = tk.Label(top, text="", anchor="w", justify="left", fg=self._c("#ffd27f"), bg=bg,
                                 font=("Microsoft YaHei UI", 9, "bold"))
         self.summary.pack(fill="x", padx=10, pady=(8, 2))
         # 模式拨盘
         df = tk.LabelFrame(top, text="曝光模式拨盘（点击/滚轮/◀▶；改 exposure_mode 宿主示意）",
-                           fg="#ffd27f", bg=bg, font=("Microsoft YaHei UI", 9, "bold"), padx=4, pady=4)
+                           fg=self._c("#ffd27f"), bg=bg, font=("Microsoft YaHei UI", 9, "bold"), padx=4, pady=4)
         df.pack(fill="x", padx=8, pady=(4, 2))
-        self.canvas = tk.Canvas(df, width=DIAL_SIZE[0], height=DIAL_SIZE[1], bg="#101010",
+        self.canvas = tk.Canvas(df, width=DIAL_SIZE[0], height=DIAL_SIZE[1], bg=self._c("#101010"),
                                 highlightthickness=0, cursor="hand2")
         self.canvas.pack(pady=(2, 2))
         self.canvas.bind("<Button-1>", self._on_mode_click)
@@ -85,7 +96,7 @@ class ControlsPanel:
         tk.Button(brow, text="下一模式 ▶", command=lambda: self._cycle_mode(1)).pack(side="right")
         # 对焦方式
         ff = tk.LabelFrame(top, text="对焦方式（AF.S / AF.C / MF；宿主示意，不做真实对焦）",
-                           fg="#ffd27f", bg=bg, font=("Microsoft YaHei UI", 9, "bold"), padx=4, pady=4)
+                           fg=self._c("#ffd27f"), bg=bg, font=("Microsoft YaHei UI", 9, "bold"), padx=4, pady=4)
         ff.pack(fill="x", padx=8, pady=(4, 2))
         frow = tk.Frame(ff, bg=bg)
         frow.pack(fill="x")
@@ -95,21 +106,24 @@ class ControlsPanel:
             b.pack(side="left", padx=4, pady=3)
             self.focus_btns[v] = b
         # 快捷操作
-        qf = tk.LabelFrame(top, text="快捷操作（宿主）", fg="#ffd27f", bg=bg,
+        qf = tk.LabelFrame(top, text="快捷操作（宿主）", fg=self._c("#ffd27f"), bg=bg,
                            font=("Microsoft YaHei UI", 9, "bold"), padx=4, pady=4)
         qf.pack(fill="x", padx=8, pady=(4, 2))
         qrow1 = tk.Frame(qf, bg=bg); qrow1.pack(fill="x")
         qrow2 = tk.Frame(qf, bg=bg); qrow2.pack(fill="x")
         tk.Button(qrow1, text="抓一帧", command=self._act_capture).pack(side="left", padx=3, pady=2)
         tk.Button(qrow1, text="恢复手册示例（全部 16 项）", command=self._act_reset).pack(side="left", padx=3, pady=2)
+        tk.Button(qrow1, text="整理窗口", command=self._act_arrange).pack(side="left", padx=3, pady=2)
         tk.Button(qrow2, text="浮动屏幕窗 开/关", command=lambda: self._act_toggle("float")).pack(side="left", padx=3, pady=2)
         tk.Button(qrow2, text="机身窗 开/关", command=lambda: self._act_toggle("body")).pack(side="left", padx=3, pady=2)
+        self.ui_theme_btn = tk.Button(qrow2, text="", command=self._on_ui_theme)
+        self.ui_theme_btn.pack(side="left", padx=3, pady=2)
         # 快捷键提示 + 边界
-        self.hint_label = tk.Label(top, text="", anchor="w", justify="left", fg="#bbbbbb", bg=bg,
+        self.hint_label = tk.Label(top, text="", anchor="w", justify="left", fg=self._c("#bbbbbb"), bg=bg,
                                    font=("Microsoft YaHei UI", 8), wraplength=430)
         self.hint_label.pack(fill="x", padx=10, pady=(6, 0))
         self.bound_label = tk.Label(top, text="边界：控制窗只改宿主示意值（非固件/机内状态、不写检查点/镜像）；模式/对焦只重画 Status/Live View 示意，不做真实 AE/AF。",
-                                    anchor="w", justify="left", fg="#888888", bg=bg,
+                                    anchor="w", justify="left", fg=self._c("#888888"), bg=bg,
                                     font=("Microsoft YaHei UI", 8), wraplength=430)
         self.bound_label.pack(fill="x", padx=10, pady=(2, 8))
         self.top = top
@@ -136,16 +150,30 @@ class ControlsPanel:
         for v, b in self.focus_btns.items():
             active = (v == focus)
             try:
-                b.config(bg="#ffd27f" if active else "#262626", fg="#111111" if active else "#dddddd",
+                b.config(bg=self._c("#ffd27f") if active else self._c("#262626"), fg=self._c("#111111") if active else self._c("#dddddd"),
                          relief="sunken" if active else "raised",
-                         activebackground="#ffd27f" if active else "#333333",
-                         activeforeground="#111111" if active else "#dddddd")
+                         activebackground=self._c("#ffd27f") if active else self._c("#333333"),
+                         activeforeground=self._c("#111111") if active else self._c("#dddddd"))
             except Exception:
                 pass
         if self.hint_label is not None:
             kb = getattr(self.app, "keybindings", None)
-            hint = kb.shortcut_hint() if kb is not None else "快捷键：—"
-            self.hint_label.config(text=hint + "\n（快捷键在主窗/各宿主面板有焦点时生效；只驱动宿主功能）")
+            hint = "快捷键：—"
+            if kb is not None:
+                try:
+                    hint = kb.compact_hint() if callable(getattr(kb, "compact_hint", None)) else kb.shortcut_hint()
+                except Exception:
+                    try:
+                        hint = kb.shortcut_hint()
+                    except Exception:
+                        hint = "快捷键：—"
+            self.hint_label.config(text=hint + "\n（主窗/面板有焦点时；只驱动宿主功能）")
+        if self.ui_theme_btn is not None:
+            try:
+                theme = getattr(self.app, "ui_theme", "origin")
+                self.ui_theme_btn.config(text="界面配色：%s（点此切换）" % theme)
+            except Exception:
+                pass
 
     def _draw_dial(self, mode):
         c = self.canvas
@@ -154,19 +182,19 @@ class ControlsPanel:
         try:
             c.delete("all")
             cx, cy = DIAL_CENTER
-            c.create_oval(cx - 98, cy - 98, cx + 98, cy + 98, outline="#333333", width=1)
-            c.create_oval(cx - 34, cy - 34, cx + 34, cy + 34, fill="#181818", outline="#777777", width=2)
+            c.create_oval(cx - 98, cy - 98, cx + 98, cy + 98, outline=self._c("#333333"), width=1)
+            c.create_oval(cx - 34, cy - 34, cx + 34, cy + 34, fill=self._c("#181818"), outline=self._c("#777777"), width=2)
             idx = mode_index(mode) if mode is not None else None
             for i, (label, x, y, _ang) in enumerate(mode_dial_positions()):
                 active = (i == idx)
                 r = 21
                 c.create_oval(x - r, y - r, x + r, y + r,
-                              fill="#ffd27f" if active else "#262626",
-                              outline="#ffd27f" if active else "#555555", width=2 if active else 1)
-                c.create_text(x, y, text=label, fill="#111111" if active else "#dddddd",
+                              fill=self._c("#ffd27f") if active else self._c("#262626"),
+                              outline=self._c("#ffd27f") if active else self._c("#555555"), width=2 if active else 1)
+                c.create_text(x, y, text=label, fill=self._c("#111111") if active else self._c("#dddddd"),
                               font=("Consolas", 10, "bold"))
-            c.create_text(cx, cy - 10, text="曝光模式", fill="#888888", font=("Microsoft YaHei UI", 7))
-            c.create_text(cx, cy + 9, text=str(mode) if mode is not None else "—", fill="#ffffff",
+            c.create_text(cx, cy - 10, text="曝光模式", fill=self._c("#888888"), font=("Microsoft YaHei UI", 7))
+            c.create_text(cx, cy + 9, text=str(mode) if mode is not None else "—", fill=self._c("#ffffff"),
                           font=("Consolas", 16, "bold"))
         except Exception:
             pass
@@ -214,6 +242,25 @@ class ControlsPanel:
         changed = fn("focus", str(value))
         self.refresh()
         return bool(changed)
+
+    def _on_ui_theme(self):
+        """v26.0：切换宿主界面配色（app.cycle_ui_theme(1)）；只换宿主窗口配色，不改示意屏像素。"""
+        fn = getattr(self.app, "cycle_ui_theme", None)
+        if not callable(fn):
+            self._status("控制窗：当前 app 不支持 UI 配色切换", sticky=1.5)
+            return False
+        fn(1)
+        self.refresh()
+        return True
+
+    def _act_arrange(self):
+        """v26.0：按主窗/屏幕整理已开窗口（宿主窗口）。"""
+        fn = getattr(self.app, "arrange_windows", None)
+        if not callable(fn):
+            self._status("控制窗：当前 app 不支持整理窗口", sticky=1.5)
+            return False
+        fn()
+        return True
 
     def _act_capture(self):
         fn = getattr(self.app, "capture", None)
@@ -268,7 +315,7 @@ class ControlsPanel:
             except Exception:
                 pass
         self.top = None; self.canvas = None; self.summary = None; self.focus_btns = {}
-        self.hint_label = None; self.bound_label = None
+        self.hint_label = None; self.bound_label = None; self.ui_theme_btn = None
         self.visible = False
 
     def move(self, x, y):

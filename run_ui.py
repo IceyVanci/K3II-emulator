@@ -12,6 +12,7 @@
     python run_ui.py --realscreen --float-monitor   # v24.0：另开独立『浮动屏幕（宿主镜像）』窗（1×/2×、Pin、抓一帧；镜像主窗示意屏，非固件画面）
     python run_ui.py --realscreen --body-window     # v24.0：另开独立『机身窗』（三面矢量机体 + 屏/肩屏宿主镜像 + dark/studio 主题；点击仅映射 MENU/AF/S1）
     python run_ui.py --realscreen --controls-window # v25.0：另开独立『控制窗』（模式拨盘 8 模式 + 对焦方式 3 按钮 + 快捷操作 + 快捷键说明；宿主 Controls）
+    python run_ui.py --realscreen --ui-theme daylight # v26.0：宿主窗口配色主题 origin/daylight/nordic/midnight（F9 循环；不改示意屏像素/固件）
 
 窗口内容：
   * 屏幕画布：优先显示**固件自己上传的一帧**；拿不到就退到状态面板（并写明「固件尚未绘制」）；
@@ -115,6 +116,8 @@ def main(argv=None):
                     help="v24.0：启动后另开独立『机身窗』（三面矢量机体正/背/顶 + 屏/肩屏宿主镜像 + dark/studio 主题；点击仅映射 back.menu→MENU / back.af→AF / front.release→S1；非固件/非贴图）")
     ap.add_argument("--controls-window", action="store_true",
                     help="v25.0：启动后另开独立『控制窗』（宿主 Controls：曝光模式拨盘 P/Sv/Tv/Av/TAv/M/B/X + 对焦方式 AF.S/AF.C/MF + 快捷操作 + 快捷键提示；只改宿主示意值/不做真实 AF/AE）")
+    ap.add_argument("--ui-theme", choices=("origin", "daylight", "nordic", "midnight"), default="origin",
+                    help="v26.0：宿主窗口界面配色主题（origin 暗金默认 / daylight 暖纸浅色 / nordic 冷雾浅色 / midnight 深蓝青）；只换宿主 Tk 窗口配色，不改示意屏/镜像像素、不写固件；也可在主窗/面板按 F9 循环或在控制窗点『界面配色』")
     ap.add_argument("--fwtext", action="store_true",
                     help="屏幕区改用固件自己的字库渲染器画状态（B2 档：固件字库渲染 · 宿主触发（非自然调度））")
     ap.add_argument("--fwmenu", action="store_true",
@@ -197,7 +200,8 @@ def main(argv=None):
         app_kwargs = {"key_order": FWMENU_KEY_ORDER, "key_box": (640, 132)}
     app = TkApp(session, bridge, screen, auto_capture=not args.no_capture,
                 screen_box=screen_box, body_box=body_box, body_theme=args.theme,
-                auto_refresh_ms=1500 if args.auto else 0, **app_kwargs)
+                auto_refresh_ms=1500 if args.auto else 0, ui_theme=getattr(args, "ui_theme", "origin"),
+                **app_kwargs)
     if getattr(args, "float_monitor", False):
         app.open_panel("float")          # v24.0：独立浮动屏幕/EVF 镜像窗（宿主镜像）
     if getattr(args, "body_window", False):

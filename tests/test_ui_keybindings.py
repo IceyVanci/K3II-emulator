@@ -13,9 +13,9 @@ def test_default_rows_actions_chords_and_display():
     kb = KeyBindings()
     rows = kb.rows()
     assert [r["action"] for r in rows] == [r[0] for r in DEFAULT_ROWS]
-    assert len(rows) == len(DEFAULT_ROWS) == 9
+    assert len(rows) == len(DEFAULT_ROWS) == 11
     assert kb.actions() == tuple(r[0] for r in DEFAULT_ROWS)
-    assert len({r["chord"] for r in rows}) == 9
+    assert len({r["chord"] for r in rows}) == 11
     by = {r["action"]: r for r in rows}
     assert by["capture"]["display"] == "F5" and by["capture"]["chord"] == "F5"
     assert by["toggle_float"]["display"] == "F6" and by["toggle_body"]["display"] == "F7"
@@ -25,6 +25,9 @@ def test_default_rows_actions_chords_and_display():
     assert by["rear_ccw"]["display"] == "," and by["rear_ccw"]["chord"] == "comma"
     assert by["rear_cw"]["display"] == "." and by["rear_cw"]["chord"] == "period"
     assert by["reset_params"]["display"] == "Ctrl+R" and by["reset_params"]["chord"] == "Control-r"
+    assert by["cycle_ui_theme"]["display"] == "F9" and by["cycle_ui_theme"]["chord"] == "F9"
+    assert by["arrange_windows"]["display"] == "F10" and by["arrange_windows"]["chord"] == "F10"
+    assert by["cycle_ui_theme"]["label"] == "界面配色" and by["arrange_windows"]["label"] == "整理窗口"
     # rows 返回副本，改它不影响表
     rows[0]["display"] = "XXX"
     assert kb.rows()[0]["display"] == "F5"
@@ -56,9 +59,12 @@ def test_action_for_matches_default_shortcuts():
     assert kb.action_for("period", 0) == "rear_cw"
     assert kb.action_for("r", CTRL_MASK) == "reset_params"
     assert kb.action_for("R", CTRL_MASK | SHIFT_MASK) == "reset_params"
+    assert kb.action_for("F9", 0) == "cycle_ui_theme"
+    assert kb.action_for("F10", 0) == "arrange_windows"
     # 未绑定/修饰不符不触发。
     assert kb.action_for("r", 0) is None
     assert kb.action_for("F6", SHIFT_MASK) is None
+    assert kb.action_for("F9", SHIFT_MASK) is None and kb.action_for("F10", CTRL_MASK) is None
     assert kb.action_for("a", 0) is None and kb.action_for("", 0) is None
     assert kb.action_for_chord("F5") == "capture" and kb.action_for_chord("nope") is None
     assert kb.binding("capture") == "F5" and kb.chord_for_action("reset_params") == "Control-r"
@@ -85,6 +91,13 @@ def test_bind_reset_conflicts_and_hint():
     hint = kb.shortcut_hint()
     assert hint.startswith("快捷键（宿主）：")
     assert "g 抓一帧" in hint and "Ctrl+G 恢复手册示例" in hint and "F6 浮动屏幕窗" in hint
+    assert "F9 界面配色" in hint and "F10 整理窗口" in hint
+    ch = kb.compact_hint()
+    assert ch.startswith("快捷键（宿主）：")
+    for tok in ("F5 抓帧", "F6 浮屏", "F7 机身", "F8 控制", "[ ] 前拨轮", ", . 后拨轮", "Ctrl+R 恢复", "F9 配色", "F10 整理"):
+        assert tok in ch, tok
+    assert "F9 界面配色" not in ch        # 紧凑版（控制窗单行/双行提示用）
+    assert "F10 整理窗口" in hint           # 完整版
     assert kb.reset() is True
     assert kb.action_for("F5", 0) == "capture" and kb.action_for("g", 0) is None
     assert kb.binding("reset_params") == "Ctrl+R"
@@ -100,6 +113,8 @@ def test_tkapp_keypress_dispatch_without_tk():
     app.toggle_panel = lambda key: calls.append(("toggle", key)) or True
     app._turn_dial = lambda dial, delta: calls.append(("turn", dial, delta)) or True
     app._reset_host_params = lambda: calls.append(("reset",)) or True
+    app.cycle_ui_theme = lambda step=1: calls.append(("ui_theme", step)) or "daylight"
+    app.arrange_windows = lambda: calls.append(("arrange",)) or {}
 
     def press(ksym, state=0):
         return app._on_keypress(SimpleNamespace(keysym=ksym, state=state))
@@ -113,6 +128,8 @@ def test_tkapp_keypress_dispatch_without_tk():
     assert press("comma") is True and calls[-1] == ("turn", "rear", -1)
     assert press("period") is True and calls[-1] == ("turn", "rear", 1)
     assert press("r", CTRL_MASK) is True and calls[-1] == ("reset",)
+    assert press("F9") is True and calls[-1] == ("ui_theme", 1)
+    assert press("F10") is True and calls[-1] == ("arrange",)
     n = len(calls)
     assert press("x") is None and press("F5", SHIFT_MASK) is None and len(calls) == n
     assert press("r", 0) is None and len(calls) == n

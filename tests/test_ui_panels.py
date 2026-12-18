@@ -142,6 +142,9 @@ def test_run_ui_has_float_monitor_flag_and_text():
     # v25.0：--controls-window + 控制窗（模式拨盘/对焦/快捷键）。
     assert "--controls-window" in text and 'app.open_panel("controls")' in text
     assert "控制窗" in text and "对焦方式" in text and "快捷键" in text
+    # v26.0：--ui-theme 候选 + TkApp(ui_theme=...) 透传。
+    assert "--ui-theme" in text and "daylight" in text and "nordic" in text and "midnight" in text
+    assert 'ui_theme=getattr(args, "ui_theme", "origin")' in text
     # realscreen 仍保留要求，且 v23 文案未被覆盖。
     assert "--realscreen" in text and "RealStatusSource" in text
 
@@ -225,3 +228,40 @@ def test_multiple_panels_arrange_and_update_state_only_matching():
     assert app._panels["float"].pos == pos["float"] and fb.pos == pos["body"]
     app._panel_buttons = {}
 
+
+def test_arrange_panels_tightens_column_gap_for_tall_three_panel_stack():
+    # 三面板总高 1426：gap8 时 1442 > 1440-8=1432（曾落入兜底与主窗重叠）；自动收紧 gap→3 后 1432 恰好贴合。
+    app = _fake_app()
+    app._panels["float"].size = (480, 440)
+    fb = _FakePanel(); fb.size = (640, 312); app._panels["body"] = fb
+    fc = _FakePanel(); fc.size = (450, 674); app._panels["controls"] = fc
+    for k in ("float", "body", "controls"):
+        assert app.window_layout.open(k) is True
+    pos = app.arrange_panels()
+    assert set(pos) == {"float", "body", "controls"}
+    assert pos["float"][0] == pos["body"][0] == pos["controls"][0] == 1096    # 293+800+gap(3)
+    assert [pos[k][1] for k in ("float", "body", "controls")] == [4, 447, 762]
+    assert pos["float"][1] + 440 + 3 == pos["body"][1]
+    assert pos["body"][1] + 312 + 3 == pos["controls"][1]
+    assert pos["controls"][1] + 674 == 1436 <= 1440
+    assert app._panels["float"].pos == pos["float"] and fb.pos == pos["body"] and fc.pos == pos["controls"]
+    # 面板矩形互不重叠（只差 3px 间隙也不叠）。
+    from k3ii.ui.window_layout import overlapping_pairs
+    sizes = [("float", 480, 440), ("body", 640, 312), ("controls", 450, 674)]
+    assert overlapping_pairs(pos, sizes) == []
+
+
+def test_arrange_panels_keeps_gap_when_stack_fits():
+    app = _fake_app()
+    app._panels["float"].size = (480, 400)
+    fb = _FakePanel(); fb.size = (640, 280); app._panels["body"] = fb
+    fc = _FakePanel(); fc.size = (450, 520); app._panels["controls"] = fc
+    for k in ("float", "body", "controls"):
+        assert app.window_layout.open(k) is True
+    pos = app.arrange_panels()
+    # 总高 1200+16=1216 ≤ 1432：保持 gap=8 margin=4，x=293+800+8=1101；
+    # 列高 1216 从 anchor_y=234 起会到 1450 超屏底 → 整体上移 clamp 到 1440-4-1216=220。
+    assert pos["float"] == (1101, 220)
+    assert pos["body"] == (1101, 220 + 400 + 8)
+    assert pos["controls"] == (1101, 220 + 400 + 8 + 280 + 8)
+    assert pos["controls"][1] + 520 == 1436 <= 1440

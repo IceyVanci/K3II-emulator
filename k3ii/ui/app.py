@@ -20,6 +20,8 @@ from .keybindings import KeyBindings
 from .keylabels import KEY_LABELS, KEY_ORDER, MATRIX_LABELS
 from .layout import fit_inside, format_status, grid_rects, hit_test, subsample_factor
 from .screen import KIND_IMAGE
+from .ui_theme import (DEFAULT_UI_THEME, UI_THEMES, apply_ui_theme_tree, next_ui_theme,
+                       normalize_ui_theme, palette_for, theme_color_map, ui_theme_label)
 from .window_layout import WindowLayout, WINDOW_LABELS, WINDOW_ORDER, arrange_positions
 
 # 机壳层（C1-2）：纯几何在 body.py，Tk 适配在 body_canvas.py。
@@ -38,7 +40,7 @@ class TkApp:
                  screen_box=(640, 200), key_box=(640, 96), poll_ms=400,
                  background="#141414", auto_capture=True,
                  body_box=None, body_theme="dark", auto_refresh_ms=0,
-                 key_order=None):
+                 key_order=None, ui_theme=DEFAULT_UI_THEME):
         self.session = session
         self.bridge = bridge
         self.screen = screen
@@ -69,6 +71,11 @@ class TkApp:
         self.body_theme = body_theme
         self._body_parts = []
         self.body_canvas = None
+        # v26.0：宿主 UI 配色主题（origin/daylight/nordic/midnight）；默认 origin 保持既有外观
+        self.ui_theme = normalize_ui_theme(ui_theme)
+        self.ui_palette = palette_for(self.ui_theme)
+        self._ui_theme_map = theme_color_map(DEFAULT_UI_THEME, self.ui_theme)
+        background = self._c(background)
         self._bg = background
         self.help_frame = None
         self.help_title = None
@@ -97,6 +104,7 @@ class TkApp:
         if callable(getattr(self.screen, "host_param_rows", None)):
             self.root.bind("<KeyPress>", self._on_keypress, add="+")       # v25：仅 realscreen 宿主快捷键
         self._build(background)
+        apply_ui_theme_tree(self.root, DEFAULT_UI_THEME, self.ui_theme)   # v26：初始主题（origin=恒等色 + ttk 样式）
         self._worker = threading.Thread(target=self._worker_loop, daemon=True,
                                         name="k3ii-ui-worker")
         self._worker.start()
@@ -106,6 +114,11 @@ class TkApp:
             self.capture()
         if self._auto_ms:
             self.root.after(self._auto_ms, self._auto_step)
+
+    def _c(self, origin_hex):
+        """v26.0：按当前宿主 UI 主题，把 origin 色字面量换成对应主题色；未知色/非 hex 或未初始化（测试 fake）原样返回。"""
+        mapping = getattr(self, "_ui_theme_map", None) or {}
+        return mapping.get(str(origin_hex).lower(), origin_hex)
 
     # ---- 构建 ----------------------------------------------------
     def _build(self, bg):
@@ -124,6 +137,7 @@ class TkApp:
                                 command=lambda k=key: self.toggle_panel(k))
                 btn.pack(side="left", padx=(6, 0))
                 self._panel_buttons[key] = btn
+            tk.Button(bar, text="整理窗口", command=self.arrange_windows).pack(side="left", padx=(6, 0))
         self.status = tk.Label(bar, text=self._status_text, anchor="w", fg="#cccccc", bg=bg)
         self.status.pack(side="left", fill="x", expand=True, padx=(8, 0))
 
@@ -159,6 +173,7 @@ class TkApp:
         w, h = self.body_box
         self.body_canvas = tk.Canvas(self.root, width=w, height=h, bg=bg,
                                      highlightthickness=0)
+        self.body_canvas._ui_theme_skip = True      # 机身画布用 body 主题色，不随 UI 配色重着色
         self.body_canvas.pack(padx=8, pady=(8, 0))
         self.body_canvas.bind("<Button-1>", self._on_body_click)
         self.set_theme(self.body_theme)
@@ -381,7 +396,7 @@ class TkApp:
     def _draw_screen_hint(self, text):
         c = self.screen_canvas
         c.delete("all")
-        c.create_text(10, 10, anchor="nw", text=text, fill="#888888")
+        c.create_text(10, 10, anchor="nw", text=text, fill=self._c("#888888"))
 
     def _draw_keys(self):
         c = self.key_canvas
@@ -392,11 +407,11 @@ class TkApp:
         cols = min(len(order), len(KEY_ORDER))
         self._key_rects = grid_rects(len(order), area, columns=cols or 1, gap=6, pad=6)
         for name, (x, y, w, h) in zip(order, self._key_rects):
-            c.create_rectangle(x, y, x + w, y + h, fill="#262626", outline="#555555")
+            c.create_rectangle(x, y, x + w, y + h, fill=self._c("#262626"), outline=self._c("#555555"))
             # 2026-12-16：显示有证据的开关名（DISP/MENU/S1 半按/S2 全按…），内部键名不变；见 keylabels.py
             # m46：矩阵导航键（4WU/4WD/4WL/4WR/4WOK）显示在第二行，名字来自固件 CSwitchTestMode。
             text = KEY_LABELS.get(name, name) if name in KEY_LABELS else MATRIX_LABELS.get(name, name)
-            c.create_text(x + w // 2, y + h // 2, text=text, fill="#dddddd")
+            c.create_text(x + w // 2, y + h // 2, text=text, fill=self._c("#dddddd"))
 
     # ---- v22：窗口内常驻按键说明 + 宿主参数台 -----------------------------
     def _build_help(self, bg):
@@ -516,7 +531,7 @@ class TkApp:
             lab = labels.get(row["dial"])
             if lab is not None:
                 try:
-                    lab.config(text=row["value"], fg="#ffd27f" if row.get("changed") else "#ffffff")
+                    lab.config(text=row["value"], fg=self._c("#ffd27f") if row.get("changed") else self._c("#ffffff"))
                 except Exception:
                     pass
             tl = targets.get(row["dial"])
@@ -537,20 +552,20 @@ class TkApp:
             from .hostdials import dial_angle
             canvas.delete("all")
             cx = cy = 56
-            ink = "#ffd27f" if row.get("changed") else "#e6e6e6"
-            canvas.create_oval(8, 8, 104, 104, outline="#555555", width=2)
-            canvas.create_oval(23, 23, 89, 89, fill="#222222", outline="#777777", width=2)
+            ink = self._c("#ffd27f") if row.get("changed") else self._c("#e6e6e6")
+            canvas.create_oval(8, 8, 104, 104, outline=self._c("#555555"), width=2)
+            canvas.create_oval(23, 23, 89, 89, fill=self._c("#222222"), outline=self._c("#777777"), width=2)
             for i in range(11):
                 a = math.radians(dial_angle(i, 10))
                 canvas.create_line(cx + math.cos(a) * 38, cy + math.sin(a) * 38,
                                    cx + math.cos(a) * 45, cy + math.sin(a) * 45,
-                                   fill="#777777", width=1)
+                                   fill=self._c("#777777"), width=1)
             ang = math.radians(float(row.get("angle", dial_angle(0, 1))))
             canvas.create_line(cx + math.cos(ang) * 18, cy + math.sin(ang) * 18,
                                cx + math.cos(ang) * 35, cy + math.sin(ang) * 35, fill=ink, width=3)
             canvas.create_oval(cx + math.cos(ang) * 35 - 3, cy + math.sin(ang) * 35 - 3,
                                cx + math.cos(ang) * 35 + 3, cy + math.sin(ang) * 35 + 3, fill=ink, outline=ink)
-            canvas.create_text(cx, cy, text=row.get("short", "拨"), fill="#dddddd",
+            canvas.create_text(cx, cy, text=row.get("short", "拨"), fill=self._c("#dddddd"),
                                font=("Microsoft YaHei UI", 16, "bold"))
         except Exception:
             pass
@@ -772,7 +787,7 @@ class TkApp:
         for row in rows:
             lab = self._param_labels.get(row["key"])
             if lab is not None:
-                lab.config(text=row["value"], fg="#ffd27f" if row.get("changed") else "#ffffff")
+                lab.config(text=row["value"], fg=self._c("#ffd27f") if row.get("changed") else self._c("#ffffff"))
 
     def _step_param(self, key, delta):
         """参数台 −/+ 或滚轮：只调宿主示意值并重画（screen.adjust_host_param）；不碰固件。"""
@@ -841,6 +856,38 @@ class TkApp:
             self.capture(clean=False)
         return True
 
+    # ---- v26.0：宿主 UI 配色主题 + 整理窗口 ----
+    def cycle_ui_theme(self, step=1):
+        """按 UI_THEMES 顺序切换宿主界面配色（origin→daylight→nordic→midnight）；重着色现有主窗/面板树，
+        不改 PIL 示意屏/镜像像素、不写固件；刷新控制窗按钮/状态栏。返回新主题名。"""
+        old = self.ui_theme
+        new = next_ui_theme(old, step)
+        if new == old:
+            return old
+        apply_ui_theme_tree(self.root, old, new)
+        for panel in (getattr(self, "_panels", None) or {}).values():
+            top = getattr(panel, "top", None)
+            if top is not None:
+                try:
+                    apply_ui_theme_tree(top, old, new)
+                except Exception:
+                    pass
+        self.ui_theme = new
+        self.ui_palette = palette_for(new)
+        self._ui_theme_map = theme_color_map(DEFAULT_UI_THEME, new)
+        self._bg = self._c("#141414")
+        self._refresh_controls_panel()
+        self._set_status("宿主 UI 配色：%s（只换宿主窗口配色；不改示意屏像素/固件）" % ui_theme_label(new), sticky=2.5)
+        return new
+
+    def arrange_windows(self):
+        """v26.0：按主窗/屏幕重排已开独立面板；无面板给状态提示（宿主窗口，不持久化/不写固件）。"""
+        pos = self.arrange_panels()
+        if pos:
+            self._set_status("已整理窗口：%d 个宿主面板按主窗/屏幕重排（不写固件/不持久化）" % len(pos), sticky=2.0)
+        else:
+            self._set_status("整理窗口：当前没有已开面板（先开浮动屏幕/机身窗/控制窗）", sticky=2.0)
+        return pos
     def _refresh_controls_panel(self):
         panel = (getattr(self, "_panels", None) or {}).get("controls")
         fn = getattr(panel, "refresh", None)
@@ -878,6 +925,11 @@ class TkApp:
         if action in ("front_ccw", "front_cw", "rear_ccw", "rear_cw"):
             dial, direction = action.split("_", 1)
             return bool(self._turn_dial(dial, 1 if direction == "cw" else -1))
+        if action == "cycle_ui_theme":
+            return bool(self.cycle_ui_theme(1))
+        if action == "arrange_windows":
+            self.arrange_windows()
+            return True
         return None
 
     # ---- v24.0：独立窗口面板（浮动屏幕/机身窗/控制窗；宿主 Tk；对标 GFX 的窗口显示）----
@@ -1020,7 +1072,18 @@ class TkApp:
             except Exception:
                 continue
             items.append((key, int(w), int(h)))
-        pos = arrange_positions(anchor, items, screen=screen, gap=8, margin=4)   # 三面板+留白按 1440 高屏紧排
+        # 三面板+留白按 1440 高屏紧排；若总高只超几像素，先逐步收紧列内 gap（下限 3）/margin（下限 2），
+        # 仍放不下才交给 arrange_positions 的左侧/下方/兜底策略，避免无谓落到与主窗重叠的兜底网格。
+        gap, margin = 8, 4
+        n_panels = len(items)
+        if n_panels >= 2:
+            total_h = sum(h for _, _, h in items) + gap * (n_panels - 1)
+            while gap > 3 and total_h > screen[1] - 2 * margin:
+                gap -= 1
+                total_h -= (n_panels - 1)
+            while margin > 2 and total_h > screen[1] - 2 * margin:
+                margin -= 1
+        pos = arrange_positions(anchor, items, screen=screen, gap=gap, margin=margin)
         for key, (x, y) in pos.items():
             try:
                 panels[key].move(x, y)
@@ -1155,7 +1218,7 @@ class TkApp:
             self._update_panels_capture()
             return
         for i, line in enumerate(cap.get("lines") or []):
-            c.create_text(10, 10 + i * 16, anchor="nw", text=line, fill="#e0e0e0")
+            c.create_text(10, 10 + i * 16, anchor="nw", text=line, fill=self._c("#e0e0e0"))
         first = (cap.get("lines") or [""])[0]
         if time.time() >= self._sticky_until:
             self._set_status("降级为状态面板：%s" % first[:60])

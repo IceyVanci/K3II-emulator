@@ -32,12 +32,19 @@ class _FakeApp:
     def toggle_panel(self, key):
         self.calls.append(("toggle", key))
         return True
+    def cycle_ui_theme(self, step=1):
+        self.calls.append(("ui_theme", step))
+        return "daylight"
+    def arrange_windows(self):
+        self.calls.append(("arrange",))
+        return {}
 
 
 def _panel(app):
     p = ControlsPanel.__new__(ControlsPanel)
     p.app = app
     p.top = None; p.canvas = None; p.summary = None; p.hint_label = None; p.bound_label = None
+    p.ui_theme_btn = None
     p.focus_btns = {}; p.visible = False; p._pos = None; p._last = None
     return p
 
@@ -72,6 +79,9 @@ def test_controls_panel_mode_dial_focus_and_actions_without_tk():
     assert app.hp.value("focus") == "AF.S" and app.hp.value("exposure_mode") == "P"
     assert p._act_toggle("float") is True and app.calls[-1] == ("toggle", "float")
     assert p._act_toggle("body") is True and app.calls[-1] == ("toggle", "body")
+    # v26.0：整理窗口 / 切换界面配色（均走 app 方法）
+    assert p._act_arrange() is True and app.calls[-1] == ("arrange",)
+    assert p._on_ui_theme() is True and app.calls[-2:] == [("arrange",), ("ui_theme", 1)]
     # 没有 host_params 的源：不炸、不改、状态栏说明。
     class _NoHp:
         hp = None
@@ -88,6 +98,9 @@ def test_controls_panel_mode_dial_focus_and_actions_without_tk():
     assert p2._set_focus("AF.C") is True   # _set_focus 只检查 callable(_set_param_value)，fake 实现存在
     assert p2._choose_mode_index(2) is True and no.calls[-1] == ("exposure_mode", "Tv")
     assert p2._act_capture() is True
+    # 无 cycle_ui_theme / arrange_windows 的 app：安全 False + 状态栏说明。
+    assert p2._on_ui_theme() is False and "不支持 UI 配色" in no.statuses[-1]
+    assert p2._act_arrange() is False and "不支持整理窗口" in no.statuses[-1]
 
 
 def test_controls_panel_refresh_no_tk_is_safe():
