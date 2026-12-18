@@ -9,6 +9,7 @@
 按键画布用 layout.grid_rects 排布、hit_test 命中测试；屏幕画布用 layout.subsample_factor 做整数抽样。
 """
 
+import math
 import queue
 import threading
 import time
@@ -72,6 +73,12 @@ class TkApp:
         self.help_label = None
         self.param_frame = None
         self._param_labels = {}
+        self.dial_frame = None
+        self._dial_canvases = {}
+        self._dial_value_labels = {}
+        self._dial_target_labels = {}
+        self._dial_drag = {}
+        self.param_notebook = None
 
         self.root = tk.Tk()
         self.root.title(title)
@@ -123,6 +130,7 @@ class TkApp:
         self.key_canvas.bind("<Button-1>", self._on_key_click)
         self._draw_keys()
         self._build_help(bg)
+        self._build_dials(bg)
         self._build_params(bg)
 
     # ---- 机壳层（C1-2）--------------------------------------------
@@ -402,8 +410,271 @@ class TkApp:
         except Exception:
             pass
 
+    # ---- v23.0：独立虚拟前/后拨轮（宿主演示；纯逻辑在 hostdials.py，不碰固件）--------
+    def _build_dials(self, bg):
+        """仅当 screen 提供 host_dial_rows() 时建『虚拟前/后拨轮』区：两只各自独立的轮盘。"""
+        rows_fn = getattr(self.screen, "host_dial_rows", None)
+        if not callable(rows_fn):
+            return
+        try:
+            rows = rows_fn()
+        except Exception:
+            return
+        if not rows:
+            return
+        self._dial_canvases = {}
+        self._dial_value_labels = {}
+        self._dial_target_labels = {}
+        self._dial_drag = {}
+        self.dial_frame = tk.LabelFrame(
+            self.root,
+            text="虚拟前/后拨轮（宿主演示 · 各自目标可循环 · 滚轮/横向拖动旋转 · 点轮心=重置所控参数；不写固件/机内状态）",
+            fg="#ffd27f", bg=bg, font=("Microsoft YaHei UI", 9, "bold"), padx=6, pady=4)
+        self.dial_frame.pack(fill="x", padx=8, pady=(4, 0))
+        for idx, row in enumerate(rows):
+            dial = row["dial"]
+            cell = tk.Frame(self.dial_frame, bg=bg)
+            cell.grid(row=0, column=idx, sticky="nsew", padx=4)
+            self.dial_frame.grid_columnconfigure(idx, weight=1)
+            cv = tk.Canvas(cell, width=112, height=112, bg=bg, highlightthickness=0, cursor="hand2")
+            cv.pack(side="left")
+            cv.bind("<MouseWheel>", lambda e, d=dial: self._on_dial_wheel(d, e))
+            cv.bind("<ButtonPress-1>", lambda e, d=dial: self._dial_drag_start(d, e))
+            cv.bind("<B1-Motion>", lambda e, d=dial: self._dial_drag_move(d, e))
+            cv.bind("<ButtonRelease-1>", lambda e, d=dial: self._dial_drag_end(d, e))
+            self._dial_canvases[dial] = cv
+            side = tk.Frame(cell, bg=bg)
+            side.pack(side="left", fill="both", expand=True, padx=(4, 0))
+            tk.Label(side, text=row["label"] + " " + dial.upper(), anchor="w", fg="#ffffff", bg=bg,
+                     font=("Microsoft YaHei UI", 10, "bold")).pack(fill="x")
+            trow = tk.Frame(side, bg=bg)
+            trow.pack(fill="x", pady=(2, 0))
+            tk.Label(trow, text="目标", fg="#aaaaaa", bg=bg,
+                     font=("Microsoft YaHei UI", 8)).pack(side="left")
+            tk.Button(trow, text="◀", width=2,
+                      command=lambda d=dial: self._cycle_dial_target(d, -1)).pack(side="left")
+            tl = tk.Label(trow, text=row["target_label"], anchor="center", fg="#ffd27f", bg="#262626",
+                          font=("Microsoft YaHei UI", 9, "bold"), padx=3)
+            tl.pack(side="left", padx=2)
+            tk.Button(trow, text="▶", width=2,
+                      command=lambda d=dial: self._cycle_dial_target(d, 1)).pack(side="left")
+            self._dial_target_labels[dial] = tl
+            vrow = tk.Frame(side, bg=bg)
+            vrow.pack(fill="x", pady=(2, 0))
+            tk.Button(vrow, text="−", width=2,
+                      command=lambda d=dial: self._turn_dial(d, -1)).pack(side="left")
+            vl = tk.Label(vrow, text=row["value"], anchor="center", fg="#ffffff", bg="#262626",
+                          font=("Consolas", 12, "bold"), width=9, padx=4, pady=1)
+            vl.pack(side="left", padx=3)
+            tk.Button(vrow, text="+", width=2,
+                      command=lambda d=dial: self._turn_dial(d, 1)).pack(side="left")
+            vl.bind("<MouseWheel>", lambda e, d=dial: self._on_dial_wheel(d, e))
+            self._dial_value_labels[dial] = vl
+            tk.Label(side, text="滚轮 / 横向拖动 旋转 · 点轮心 = 重置所控参数", anchor="w",
+                     fg="#888888", bg=bg, font=("Microsoft YaHei UI", 7)).pack(fill="x", pady=(2, 0))
+        brow = tk.Frame(self.dial_frame, bg=bg)
+        brow.grid(row=1, column=0, columnspan=len(rows), sticky="e", padx=4, pady=(2, 0))
+        tk.Button(brow, text="套用 E-Dial 模式默认（按当前曝光模式）",
+                  command=self._apply_dial_mode_defaults).pack(side="left", padx=(0, 4))
+        tk.Button(brow, text="拨轮目标复位（前→快门速度，后→光圈）",
+                  command=self._reset_dial_targets).pack(side="left")
+        self._refresh_dial_labels()
+
+    def _refresh_dial_labels(self):
+        """刷新两只拨轮的值/目标标签 + 重画表盘指针（值或目标改变时都调；无拨轮则 no-op）。"""
+        rows_fn = getattr(self.screen, "host_dial_rows", None)
+        if not callable(rows_fn):
+            return
+        try:
+            rows = rows_fn()
+        except Exception:
+            return
+        labels = getattr(self, "_dial_value_labels", {}) or {}
+        targets = getattr(self, "_dial_target_labels", {}) or {}
+        canvases = getattr(self, "_dial_canvases", {}) or {}
+        for row in rows:
+            lab = labels.get(row["dial"])
+            if lab is not None:
+                try:
+                    lab.config(text=row["value"], fg="#ffd27f" if row.get("changed") else "#ffffff")
+                except Exception:
+                    pass
+            tl = targets.get(row["dial"])
+            if tl is not None:
+                try:
+                    tl.config(text=row["target_label"])
+                except Exception:
+                    pass
+            cv = canvases.get(row["dial"])
+            if cv is not None:
+                self._draw_dial_knob(cv, row)
+
+    def _draw_dial_knob(self, canvas, row):
+        """在 Canvas 上画一只轮盘：外环 + 11 刻度 + 指针（由 row['angle'] 给）+ 中心 前/后 字。"""
+        try:
+            import math
+            from .hostdials import dial_angle
+            canvas.delete("all")
+            cx = cy = 56
+            ink = "#ffd27f" if row.get("changed") else "#e6e6e6"
+            canvas.create_oval(8, 8, 104, 104, outline="#555555", width=2)
+            canvas.create_oval(23, 23, 89, 89, fill="#222222", outline="#777777", width=2)
+            for i in range(11):
+                a = math.radians(dial_angle(i, 10))
+                canvas.create_line(cx + math.cos(a) * 38, cy + math.sin(a) * 38,
+                                   cx + math.cos(a) * 45, cy + math.sin(a) * 45,
+                                   fill="#777777", width=1)
+            ang = math.radians(float(row.get("angle", dial_angle(0, 1))))
+            canvas.create_line(cx + math.cos(ang) * 18, cy + math.sin(ang) * 18,
+                               cx + math.cos(ang) * 35, cy + math.sin(ang) * 35, fill=ink, width=3)
+            canvas.create_oval(cx + math.cos(ang) * 35 - 3, cy + math.sin(ang) * 35 - 3,
+                               cx + math.cos(ang) * 35 + 3, cy + math.sin(ang) * 35 + 3, fill=ink, outline=ink)
+            canvas.create_text(cx, cy, text=row.get("short", "拨"), fill="#dddddd",
+                               font=("Microsoft YaHei UI", 16, "bold"))
+        except Exception:
+            pass
+
+    def _on_dial_wheel(self, dial, event):
+        return self._turn_dial(dial, 1 if getattr(event, "delta", 0) > 0 else -1)
+
+    def _dial_drag_start(self, dial, event):
+        self._dial_drag[dial] = {"x": int(getattr(event, "x", 0)), "y": int(getattr(event, "y", 0)),
+                                 "steps": 0, "moved": False}
+        return True
+
+    def _dial_drag_move(self, dial, event):
+        """横向拖动：每 16 px 一格（累计），调用 _turn_dial；纵向/小抖动只计 moved、不出格。"""
+        st = (getattr(self, "_dial_drag", {}) or {}).get(dial)
+        if st is None:
+            return False
+        dx = int(getattr(event, "x", st["x"])) - st["x"]
+        dy = int(getattr(event, "y", st["y"])) - st["y"]
+        if abs(dx) >= 4 or abs(dy) >= 4:
+            st["moved"] = True
+        want = int(dx / 16.0)
+        delta = want - st["steps"]
+        if delta:
+            st["steps"] = want
+            self._turn_dial(dial, delta)
+        return True
+
+    def _dial_drag_end(self, dial, event):
+        """松手：无位移且落在轮心命中圆（56,56）r=20 内 → 重置该拨轮所控参数；外环/纵向拖动不算。"""
+        from .hostdials import dial_center_hit
+        st = (getattr(self, "_dial_drag", {}) or {}).pop(dial, None)
+        if st is None:
+            return False
+        ex = int(getattr(event, "x", st["x"]))
+        ey = int(getattr(event, "y", st["y"]))
+        if not st["moved"] and st["steps"] == 0 and dial_center_hit(ex, ey):
+            return self._reset_dial_value(dial)
+        return False
+
+    def _turn_dial(self, dial, delta):
+        """拨轮旋转（滚轮 / 拖动 / −+ 按钮共用）：只 step 该拨轮自己的 target 参数；不碰固件。"""
+        fn = getattr(self.screen, "turn_host_dial", None)
+        if not callable(fn):
+            return False
+        try:
+            changed = fn(dial, delta)
+        except Exception as exc:
+            self._set_status("拨轮调节失败：%s" % exc, sticky=2.0)
+            return False
+        if not changed:
+            return False
+        self._refresh_dial_labels()
+        self._refresh_param_labels()
+        try:
+            row = next((r for r in self.screen.host_dial_rows() if r["dial"] == dial), None)
+        except Exception:
+            row = None
+        if row is not None:
+            self._set_status("宿主拨轮：%s → %s = %s（仅 Status/Live View 示意重绘，非固件参数）"
+                             % (row["label"], row["target_label"], row["value"]), sticky=2.5)
+        if getattr(self.screen, "cheap", False):
+            self.capture(clean=False)
+        return True
+
+    def _cycle_dial_target(self, dial, step):
+        """拨轮『目标』◀/▶：循环 16 个宿主参数 + 未指派（不改屏幕，转动后才生效）。"""
+        fn = getattr(self.screen, "cycle_host_dial_target", None)
+        if not callable(fn):
+            return None
+        try:
+            new = fn(dial, step)
+        except Exception as exc:
+            self._set_status("拨轮目标失败：%s" % exc, sticky=2.0)
+            return None
+        self._refresh_dial_labels()
+        try:
+            row = next((r for r in self.screen.host_dial_rows() if r["dial"] == dial), None)
+        except Exception:
+            row = None
+        if row is not None:
+            self._set_status("宿主拨轮：%s 目标 → %s（仅改宿主指派；转动后生效）"
+                             % (row["label"], row["target_label"]), sticky=2.5)
+        return new
+
+    def _reset_dial_value(self, dial):
+        """轮心点击：把该拨轮所控参数重置为手册示例（只清这个参数；不碰其它参数）。"""
+        fn = getattr(self.screen, "reset_host_dial_value", None)
+        if not callable(fn):
+            return False
+        try:
+            changed = fn(dial)
+        except Exception as exc:
+            self._set_status("拨轮重置失败：%s" % exc, sticky=2.0)
+            return False
+        if not changed:
+            self._set_status("该拨轮所控参数已是手册示例值", sticky=1.5)
+            return False
+        self._refresh_dial_labels()
+        self._refresh_param_labels()
+        self._set_status("宿主拨轮：已把所控参数恢复手册示例（仅界面示意，非固件参数）", sticky=2.5)
+        if getattr(self.screen, "cheap", False):
+            self.capture(clean=False)
+        return True
+
+    def _reset_dial_targets(self):
+        fn = getattr(self.screen, "reset_host_dial_targets", None)
+        if not callable(fn):
+            return False
+        try:
+            changed = fn()
+        except Exception as exc:
+            self._set_status("拨轮目标恢复失败：%s" % exc, sticky=2.0)
+            return False
+        self._refresh_dial_labels()
+        self._set_status("拨轮目标已恢复默认：前→快门速度，后→光圈（宿主演示）", sticky=2.5)
+        return changed
+
+    def _apply_dial_mode_defaults(self):
+        """按当前曝光模式套用 E-Dial 默认表（宿主简化；只改前/后目标，不改参数值，不 capture）。"""
+        fn = getattr(self.screen, "apply_host_dial_mode_defaults", None)
+        if not callable(fn):
+            return False
+        try:
+            changed = fn()
+        except Exception as exc:
+            self._set_status("套用 E-Dial 模式默认失败：%s" % exc, sticky=2.0)
+            return False
+        self._refresh_dial_labels()
+        try:
+            mode = self.screen.host_params.value("exposure_mode")
+            rows = self.screen.host_dial_rows()
+            fl = next(r["target_label"] for r in rows if r["dial"] == "front")
+            rl = next(r["target_label"] for r in rows if r["dial"] == "rear")
+        except Exception:
+            mode, fl, rl = "?", "?", "?"
+        if changed:
+            self._set_status("已按 E-Dial 默认表（宿主简化）套用 %s 模式：前→%s，后→%s"
+                             % (mode, fl, rl), sticky=2.5)
+        else:
+            self._set_status("拨轮目标已是 %s 模式的 E-Dial 默认（前→%s，后→%s）" % (mode, fl, rl), sticky=1.5)
+        return changed
+
     def _build_params(self, bg):
-        """仅当 screen 提供 host_param_rows() 时显示『参数调节（宿主演示）』台。"""
+        """仅当 screen 提供 host_param_rows() 时显示『参数调节（宿主演示）』台（v23：5 组 Notebook tabs）。"""
         rows_fn = getattr(self.screen, "host_param_rows", None)
         if not callable(rows_fn):
             return
@@ -413,15 +684,25 @@ class TkApp:
             return
         if not rows:
             return
+        groups_fn = getattr(self.screen, "host_param_groups", None)
+        groups = ()
+        if callable(groups_fn):
+            try:
+                groups = groups_fn()
+            except Exception:
+                groups = ()
+        if not groups:
+            groups = ((None, "全部参数", tuple(rows)),)
         self._param_labels = {}
         self.param_frame = tk.LabelFrame(
             self.root,
-            text="参数调节（宿主演示；点 −/+ 或滚轮；只重画本窗口 Status/Live View 示意值，不写入固件/机内状态）",
+            text="参数调节（宿主演示 · 16 项 / 5 组；−/+ 或滚轮；只重画本窗口 Status/Live View 示意值，不写入固件/机内状态）",
             fg="#ffd27f", bg=bg, font=("Microsoft YaHei UI", 9, "bold"), padx=6, pady=4)
         self.param_frame.pack(fill="x", padx=8, pady=(6, 6))
-        for idx, row in enumerate(rows):
-            cell = tk.Frame(self.param_frame, bg=bg)
-            cell.grid(row=idx // 2, column=idx % 2, sticky="w", padx=4, pady=2)
+
+        def _add_cell(parent, row, r, c):
+            cell = tk.Frame(parent, bg=bg)
+            cell.grid(row=r, column=c, sticky="w", padx=4, pady=2)
             tk.Label(cell, text=row["label"], width=8, anchor="w", fg="#dddddd", bg=bg,
                      font=("Microsoft YaHei UI", 9)).pack(side="left")
             tk.Button(cell, text="−", width=2,
@@ -433,8 +714,31 @@ class TkApp:
                       command=lambda k=row["key"]: self._step_param(k, 1)).pack(side="left")
             val.bind("<MouseWheel>", lambda e, k=row["key"]: self._step_param(k, 1 if getattr(e, "delta", 0) > 0 else -1))
             self._param_labels[row["key"]] = val
-        tk.Button(self.param_frame, text="恢复手册示例", command=self._reset_host_params).grid(
-            row=2, column=0, columnspan=2, sticky="e", padx=4, pady=(2, 0))
+
+        self.param_notebook = None
+        nb = None
+        try:
+            from tkinter import ttk
+            nb = ttk.Notebook(self.param_frame)
+            nb.pack(fill="x", padx=2, pady=(0, 2))
+            for _gid, glabel, grows in groups:
+                tab = tk.Frame(nb, bg=bg)
+                nb.add(tab, text="%s (%d)" % (glabel, len(grows)))
+                for i, row in enumerate(grows):
+                    _add_cell(tab, row, i // 2, i % 2)
+            self.param_notebook = nb
+        except Exception:
+            self.param_notebook = None
+            if nb is not None:                 # 建到一半失败：销毁半成品 Notebook 再平铺 fallback
+                try:
+                    nb.destroy()
+                except Exception:
+                    pass
+            for i, row in enumerate(rows):
+                _add_cell(self.param_frame, row, i // 2, i % 2)
+        tk.Button(self.param_frame, text="恢复手册示例（全部 %d 项）" % len(rows),
+                  command=self._reset_host_params).pack(anchor="e", padx=4, pady=(2, 0))
+
 
     def _refresh_param_labels(self):
         rows_fn = getattr(self.screen, "host_param_rows", None)
@@ -462,10 +766,12 @@ class TkApp:
         if not changed:
             return False
         self._refresh_param_labels()
+        self._refresh_dial_labels()
         row = next((r for r in self.screen.host_param_rows() if r["key"] == key), None)
         if row is not None:
-            self._set_status("宿主参数：%s = %s（仅 Status/Live View 示意重绘，非固件参数）"
-                             % (row["label"], row["value"]), sticky=2.5)
+            extra = "；拨轮目标已按本模式 E-Dial 默认表套用（宿主简化）" if key == "exposure_mode" else ""
+            self._set_status("宿主参数：%s = %s（仅 Status/Live View 示意重绘，非固件参数）%s"
+                             % (row["label"], row["value"], extra), sticky=2.5)
         if getattr(self.screen, "cheap", False):
             self.capture(clean=False)
         return True
@@ -480,10 +786,11 @@ class TkApp:
             self._set_status("恢复参数失败：%s" % exc, sticky=2.0)
             return False
         if not changed:
-            self._set_status("参数已是手册示例值", sticky=1.5)
+            self._set_status("参数与拨轮目标已是手册示例值", sticky=1.5)
             return False
         self._refresh_param_labels()
-        self._set_status("已恢复手册示例值：1/4000、F 5.6、ISO 12800、+1.0（仅界面示意，非固件参数）", sticky=2.5)
+        self._refresh_dial_labels()
+        self._set_status("已恢复手册示例值（16 项 + 拨轮目标；仅界面示意，非固件参数）", sticky=2.5)
         if getattr(self.screen, "cheap", False):
             self.capture(clean=False)
         return True
@@ -560,6 +867,7 @@ class TkApp:
             if self.caption_label.cget("text") != cap_text:
                 self.caption_label.config(text=cap_text)
         self._refresh_help()      # v22：换页/换变体后按键说明的上下文同步
+        self._refresh_dial_labels()   # v23：抓帧/换页后拨轮盘面与指针同步（只读示意屏）
         if cap.get("kind") == KIND_IMAGE:
             path = cap.get("path")
             size = cap.get("size") or (0, 0)

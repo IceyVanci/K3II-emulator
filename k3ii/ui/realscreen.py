@@ -45,7 +45,8 @@ import os
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .hostparams import HostParams
+from .hostparams import HostParams, PARAM_SPECS, STATUS_NOTE_FIELDS
+from .hostdials import HostDials, DIAL_ORDER
 
 W, H = 480, 320
 BG = (15, 15, 15)
@@ -81,7 +82,8 @@ REALSCREEN_KEY_LEGEND = (
     "LIVE：进/出 Live View 页（占位 HUD；宿主演示入口，不是真机 K 键）。  PLAY：进/出 Playback 组（宿主演示键，不是真机回放键）。\n"
     "4WL 左 / 4WR 右：Control Panel 页切 A / Live View / C 布局；Playback 浮层移高亮、Histogram 切 Brightness↔RGB、Detailed Still 翻页。  4WOK：Playback 浮层确认。\n"
     "AF / S1 半按 / S2 全按 / KEY90(MENU)：直读键；在 realscreen 示意页无页面动作（AF 未接、S1/S2 快门键、MENU 仅固件键）。  KEY91：仅 Playback Detailed 页切 Still/Movies 示例（宿主）。\n"
-    "注意：屏幕上的弧线/拨盘只是手册图元（装饰，不可点）；下方「参数调节（宿主演示）」可直接改曝光参数。"
+    "注意：屏幕上的弧线仍是手册图元（装饰，不可点）；请用下方「虚拟前/后拨轮」与「参数调节（宿主演示）」：拨轮目标各自 ◀/▶ 循环 16 项，滚轮/横向拖动旋转，轮心=重置所控参数。\n"
+    "曝光模式：拨轮目标按手册 A4 E-Dial Programming 默认表自动套用（宿主简化：P 前快门/后光圈；Sv 后 ISO；Tv 前快门；Av 后光圈；TAv/M 前后；B/X 后光圈；M 绿键未做），可再手动改。"
 )
 
 # ---- m49：Shooting Info Display selection（手册 印刷 p.13 / PDF p.15）----------------
@@ -113,6 +115,9 @@ LIVEVIEW_EXAMPLE = {
     "aperture": "F2.8", "iso": "1600", "iso_auto": "ISO AUTO", "capacity": "99999",
     "ev": "+1.7EV", "ev_bar": "±0EV", "format": "RAW",
 }
+# v23.0：白平衡长名在 LV 顶栏（x86..，star/filter 前）放不下时的短写；未列出的值原样。
+LIVEVIEW_WB_SHORT = {"DAYLIGHT": "DAY", "FL-DAY": "FL-D", "FL-WHITE": "FL-W",
+                      "FL-COOL": "FL-C", "FL-WARM": "FL-WW", "TUNGSTEN": "TUNG"}
 CAPTION_LIVEVIEW = (
     "背屏：Live View（Standard Information Display）· 按官方手册 印刷 p.11（PDF p.13）近似复刻"
     "（宿主绘制 · Live 画面为占位示意、非真实取景 · 数值为手册示例 · 非固件像素）"
@@ -277,6 +282,54 @@ def _text(d, xy, s, size=14, fill=TEXT, anchor="la"):
     d.text(xy, str(s), font=_font(size), fill=fill, anchor=anchor)
 
 
+# ---- v23.0：Status 顶部 host 注记（只对『无独立文本字段』的 7 项 changed 才画；默认不画）----
+def _host_note_text(ex):
+    """返回 changed 的宿主注记正文；全为默认值时返回空串（→ 默认像素不变）。"""
+    parts = []
+    for key, tag in STATUS_NOTE_FIELDS:
+        v = ex.get(key)
+        if v is None:
+            continue
+        if str(v) != PARAM_SPECS[key]["default"]:
+            parts.append("%s %s" % (tag, v))
+    return " · ".join(parts)
+
+
+def _wrap_host_note(d, font, full, sep, maxw):
+    words = full.split(sep)
+    lines, cur = [], ""
+    for w in words:
+        cand = w if not cur else cur + sep + w
+        try:
+            wpx = d.textlength(cand, font=font)
+        except Exception:
+            wpx = len(cand) * 4
+        if cur and wpx > maxw:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = cand
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def _draw_host_note(d, note, width=W):
+    """把 host 注记折行画在 Status 顶部空区（x 132.. 右侧留白，避开 filter pad / wifi）；无注记不画。
+
+    正常 Windows 字体：用 ` · ` 分隔，最多 2–3 行；无字体回退（位图较宽）时改用空格紧凑排版，
+    保证 7 项全 changed 也能在 3 行内放下（不截断字段）。"""
+    if not note:
+        return
+    font = _font(7)
+    maxw = max(80, width - 132 - 140)      # 右端留 ~8px，避开 wifi 弧线（x≈348 起）
+    lines = _wrap_host_note(d, font, "host demo · " + note, " · ", maxw)
+    if len(lines) > 3:
+        lines = _wrap_host_note(d, font, "host demo " + note.replace(" · ", " "), " ", maxw)
+    for i, line in enumerate(lines[:4]):
+        _text(d, (132, i * 9), line, 7, DIM)
+
+
 def _box(d, box, radius=6, fill=PANEL, outline=EDGE, width=1):
     d.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
 
@@ -364,11 +417,19 @@ def render_status(width=W, height=H, values=None):
     `_custom_image_icon`，x402..446/y188..223）；SPOT anchor 186→192 给徽章让位；#11 改对角分割方框 ± `_evcomp_icon`。
     `STATUS_LIST_ONLY = ()`（26/26 均有近似呈现）；#14/#23 不换位（页图编号引线与可见 SPOT 文字矛盾，按可见内容归属）。
     """
-    ex = STANDBY_EXAMPLE if not values else {**STANDBY_EXAMPLE, **values}
+    # v23.0：16 项宿主默认也从 PARAM_SPECS 填入（ex 只多出未改的默认键；默认画面字节不变）
+    ex = dict(STANDBY_EXAMPLE)
+    ex.update({k: PARAM_SPECS[k]["default"] for k in PARAM_SPECS})
+    if values:
+        ex.update(values)
     im = Image.new("RGB", (width, height), BG)
     d = ImageDraw.Draw(im)
     # --- 顶栏：曝光模式 / USER 模式 / 星标 / [Wi-Fi → GPS/LOG → SR ON → 电池]（m53 按手册顺序）
-    _text(d, (8, 0), "P", 30)
+    _mode = str(ex.get("exposure_mode", "P"))
+    if len(_mode) <= 1:
+        _text(d, (8, 0), _mode, 30)                 # 默认 P：与 v22 同一调用（字节不变）
+    else:
+        _text(d, (8, 4), _mode, 18)                 # Sv/Tv/Av/TAv 等多字符模式缩字号
     _text(d, (40, 5), "USER1", 9, DIM)
     _text(d, (40, 17), "HYPER", 9, DIM)
     _sparkle(d, 86, 18, 7)
@@ -439,6 +500,9 @@ def render_status(width=W, height=H, values=None):
     d.rounded_rectangle((394, 286, 414, 302), radius=2, outline=TEXT, width=1)
     d.line((398, 293, 410, 293), fill=TEXT, width=1)
     _text(d, (470, 300), ex["capacity"], 22, TEXT, anchor="ra")
+    _note = _host_note_text(ex)
+    if _note:
+        _draw_host_note(d, _note, width)
     return im
 
 
@@ -776,11 +840,17 @@ def render_liveview(width=W, height=H, values=None):
           anchor="mm")
     # 2) 顶部 HUD（1–11 的图形/值近似）
     d.rectangle((0, 0, width, 32), fill=(14, 16, 18))
-    _text(d, (8, 3), ex["exposure_mode"], 24, TEXT)
+    _lv_mode = str(ex.get("exposure_mode", "P"))
+    if len(_lv_mode) <= 1:
+        _text(d, (8, 3), _lv_mode, 24, TEXT)       # 默认 P：同一调用
+    else:
+        _text(d, (8, 7), _lv_mode, 16, TEXT)
     d.polygon([(44, 6), (36, 18), (42, 18), (38, 28), (50, 14), (44, 14)], fill=TEXT)   # Flash
     d.rectangle((58, 9, 74, 25), outline=TEXT, width=1)                                   # Drive
     d.rectangle((61, 6, 77, 22), outline=TEXT, width=1)
-    _text(d, (86, 8), ex["wb"], 12)
+    _lv_wb = str(ex.get("wb", "AWB"))
+    _lv_wb = LIVEVIEW_WB_SHORT.get(_lv_wb, _lv_wb)    # 长白平衡值缩成 LV 顶栏能放下的短值
+    _text(d, (86, 8), _lv_wb, 12)
     _sparkle(d, 122, 16, 7)                                                               # Custom Image
     _text(d, (136, 9), ex["filter"], 11, DIM)
     _wifi(d, 202, 16)
@@ -824,9 +894,22 @@ def render_liveview(width=W, height=H, values=None):
     _text(d, (96, 280), "AE-L", 10, DIM)
     _text(d, (128, 277), ex["shutter"], 16, TEXT)
     _text(d, (190, 277), ex["aperture"], 16, TEXT)
-    _text(d, (238, 277), ex["iso"], 16, TEXT)
-    _text(d, (280, 280), ex["iso_auto"], 7, DIM)
-    _text(d, (320, 278), ex["format"], 13, TEXT)
+    _lv_iso = str(ex.get("iso", "1600"))
+    _text(d, (238, 277), _lv_iso, 16, TEXT)
+    # v23：5 位 ISO（12800/25600）比默认 1600 宽，会把 ISO AUTO 压住 → 按实宽右移（默认仍 280，字节不变）
+    if _lv_iso == "1600":
+        _lv_auto_x = 280
+    else:
+        try:
+            _lv_auto_x = max(280, 238 + int(d.textlength(_lv_iso, font=_font(16))) + 4)
+        except Exception:
+            _lv_auto_x = 290
+    _text(d, (_lv_auto_x, 280), ex["iso_auto"], 7, DIM)
+    _lv_fmt = str(ex.get("format", "RAW"))
+    if _lv_fmt == "RAW":
+        _text(d, (320, 278), _lv_fmt, 13, TEXT)   # 默认：同一调用
+    else:
+        _text(d, (320, 281), _lv_fmt, 10, TEXT)   # JPEG / RAW+ 稍窄，避免压到卡槽框 (x=350)
     d.rounded_rectangle((350, 279, 364, 297), radius=2, outline=TEXT, width=1)
     _text(d, (357, 288), "1", 9, TEXT, anchor="mm")
     _text(d, (372, 279), ex["capacity"], 14, TEXT)
@@ -1436,6 +1519,7 @@ class RealStatusSource:
         self.caption = CAPTION
         self.panel_variant = "A"          # m76：A / LV / C（仅在 page=='panel' 时 4WL/4WR 循环；宿主演示）
         self.host_params = HostParams()    # v22：宿主参数演示（未调整时=各屏手册示例；只影响 Status/Live View 重绘）
+        self.host_dials = HostDials(self.host_params)   # v23：独立前/后虚拟拨轮（各自 target；宿主演示）
         self._before_live = "status"
         self._before_playback = "status"
         self._pb_mode = "pb_std"
@@ -1478,7 +1562,8 @@ class RealStatusSource:
         im.save(self.png_path)
         info = {"page": page, "example_values": True, "source": self.SOURCES[page],
                 "host_params": self.host_params.status_values(),
-                "host_param_overrides": list(self.host_params.changed_keys())}
+                "host_param_overrides": list(self.host_params.changed_keys()),
+                "host_dial_targets": {d: self.host_dials.target(d) for d in DIAL_ORDER}}
         if page == "select":
             info["options"] = list(INFO_SELECT_VIEWFINDER)
             info["select_implemented"] = False
@@ -1528,26 +1613,78 @@ class RealStatusSource:
 
     # ---- v22：宿主参数台 + 窗口按键说明（只读本示意屏状态；不碰固件）---------
     def host_param_rows(self):
-        """给 Tk 参数台的行：快门速度/光圈/ISO/曝光补偿；未调整时为手册示例默认。"""
+        """给 Tk 参数台的行：16 项（5 组）；未调整时为手册示例默认。"""
         return self.host_params.rows()
 
+    def host_param_groups(self):
+        """给 Tk 参数台分组的行：((group_id, 中文组名, rows 元组), ...)，5 组。"""
+        return self.host_params.group_rows()
+
     def adjust_host_param(self, key, delta):
-        """宿主参数步进（-1/+1）；返回是否变化。仅影响 Status/Info selection/Live View 的重绘示意值。"""
-        return self.host_params.step(key, delta)
+        """宿主参数步进（-1/+1）；返回是否变化。仅影响 Status/Info selection/Live View 的重绘示意值。
+
+        v23 M82：曝光模式 changed 时，拨轮目标自动套用该模式的 E-Dial 默认表（宿主简化；
+        如 Tv 前→快门/后未指派；仍可手动 ◀/▶ 改；不是固件 E-Dial 设置）。
+        """
+        changed = self.host_params.step(key, delta)
+        if changed and key == "exposure_mode":
+            self.host_dials.apply_mode_defaults()
+        return changed
+
+    def reset_host_param(self, key):
+        """把单个宿主参数恢复手册示例；reset exposure_mode 时把拨轮目标也套回 P 默认。返回是否变化。"""
+        changed = self.host_params.reset_key(key)
+        if changed and key == "exposure_mode":
+            self.host_dials.apply_mode_defaults("P")     # review m1：与 adjust 后置钩子一致
+        return changed
 
     def reset_host_params(self):
-        """清空全部宿主参数 override；返回是否确有过调整。"""
-        if not self.host_params.changed_keys():
-            return False
-        self.host_params.reset()
-        return True
+        """清空全部宿主参数 override，并把拨轮目标套回 P 默认；返回值或目标是否有任何变化。"""
+        changed = False
+        if self.host_params.changed_keys():
+            self.host_params.reset()
+            changed = True
+        if self.host_dials.apply_mode_defaults("P"):     # review m2：只改过目标也算复位
+            changed = True
+        return changed
+
+    # ---- v23：独立虚拟前/后拨轮（纯逻辑 hostdials.py；只读本示意屏状态，不碰固件）-------
+    def host_dial_rows(self):
+        """给 Tk 的两只拨轮行（dial/label/target/target_label/value/changed/index/count/angle）。"""
+        return self.host_dials.rows()
+
+    def turn_host_dial(self, dial, delta):
+        """转 dial 一格：step 该拨轮自己的 target 参数；若目标是 exposure_mode，changed 后按 E-Dial 默认表重套目标。"""
+        return self.host_dials.turn(dial, delta)
+
+    def cycle_host_dial_target(self, dial, step=1):
+        """拨轮目标在 16 参数 + 未指派里循环（宿主指派）；返回新 target。不改屏幕。"""
+        return self.host_dials.cycle_target(dial, step)
+
+    def assign_host_dial(self, dial, key):
+        """把 dial 的目标设为 key（16 参数之一或 None）；返回是否变化。不改屏幕。"""
+        return self.host_dials.assign(dial, key)
+
+    def reset_host_dial_target(self, dial):
+        return self.host_dials.reset_target(dial)
+
+    def reset_host_dial_targets(self):
+        return self.host_dials.reset_targets()
+
+    def apply_host_dial_mode_defaults(self):
+        """按当前曝光模式的 E-Dial 默认表（宿主简化）重套前/后目标；返回是否变化。"""
+        return self.host_dials.apply_mode_defaults()
+
+    def reset_host_dial_value(self, dial):
+        """轮心点击：把该拨轮 target 恢复手册示例；返回是否 changed。"""
+        return self.host_dials.reset_value(dial)
 
     def key_help_text(self):
         """v22：返回 (title, body) 供窗口常驻「按键说明」显示；按 page/panel_variant 给上下文 + 11 键图例。"""
         page = self.page
         if page == "status":
             title = "Status Screen（状态屏）"
-            ctx = "当前：状态屏（手册示例值；可用下方参数台改曝光参数）。DISP → Control Panel；LIVE → Live View 页；PLAY → Playback 组；4WL/4WR/4WOK 在状态屏无动作。"
+            ctx = "当前：状态屏（手册示例值；可用下方虚拟前/后拨轮或参数台改 16 项宿主参数）。DISP → Control Panel；LIVE → Live View 页；PLAY → Playback 组；4WL/4WR/4WOK 在状态屏无动作。"
         elif page == "panel":
             v = self.panel_variant
             if v == "LV":
