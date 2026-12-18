@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from k3ii.ui.controls_panel import ControlsPanel
 from k3ii.ui.controls_widgets import EXPOSURE_MODES, mode_dial_positions
 from k3ii.ui.hostparams import HostParams
+from k3ii.ui.window_layout import WindowLayout
 
 
 class _FakeApp:
@@ -15,6 +16,7 @@ class _FakeApp:
             {"dial": "front", "target_label": "快门速度"}, {"dial": "rear", "target_label": "光圈"}])
         self.calls = []
         self.statuses = []
+        self.window_layout = WindowLayout()
         self._dial_targets = {"front": "快门速度", "rear": "光圈"}
     def _set_status(self, text, sticky=0.0):
         self.statuses.append(text)
@@ -38,13 +40,22 @@ class _FakeApp:
     def arrange_windows(self):
         self.calls.append(("arrange",))
         return {}
+    def toggle_auto_arrange(self):
+        self.calls.append(("auto_arrange",))
+        return False
+    def open_all_panels(self):
+        self.calls.append(("open_all",))
+        return 2
+    def close_all_panels(self):
+        self.calls.append(("close_all",))
+        return 2
 
 
 def _panel(app):
     p = ControlsPanel.__new__(ControlsPanel)
     p.app = app
     p.top = None; p.canvas = None; p.summary = None; p.hint_label = None; p.bound_label = None
-    p.ui_theme_btn = None
+    p.ui_theme_btn = None; p.auto_btn = None; p.all_btn = None
     p.focus_btns = {}; p.visible = False; p._pos = None; p._last = None
     return p
 
@@ -115,3 +126,21 @@ def test_controls_panel_refresh_no_tk_is_safe():
     closed = []
     app.close_panel = lambda key: closed.append(key) or True
     p._on_wm_close(); assert closed == ["controls"]
+
+def test_controls_panel_auto_arrange_and_toggle_all_actions():
+    app = _FakeApp()
+    p = _panel(app)
+    assert p._on_auto_arrange() is True and app.calls[-1] == ("auto_arrange",)
+    # 无面板打开 → 打开全部；有面板 → 收起全部。
+    assert app.window_layout.open_ids() == ()
+    assert p._act_toggle_all() is True and app.calls[-1] == ("open_all",)
+    app.window_layout.open("float")
+    assert p._act_toggle_all() is True and app.calls[-1] == ("close_all",)
+    # 无能力的 fake app（_NoHp 同款）：安全 False + 状态栏。
+    class _No:
+        statuses = []
+        window_layout = None
+        def _set_status(self, text, sticky=0.0): self.statuses.append(text)
+    no = _No(); p2 = _panel(no)
+    assert p2._on_auto_arrange() is False and "不支持自动整理" in no.statuses[-1]
+    assert p2._act_toggle_all() is False and "不支持全部开/关" in no.statuses[-1]

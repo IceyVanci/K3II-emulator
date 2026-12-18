@@ -99,7 +99,19 @@
 | 05:05 | 提交 v29.0 = **`40f70bd`**（22 files changed, 472 insertions(+), 32 deletions(-)；tracked 3974） | git log |
 | 05:06–05:07 | **v29 clean-clone**（HEAD 40f70bd）：zip 8,608,263 B；初始 **3976 = tracked 3974 + 2**；collect **607**（1.89 s）；selfcheck 全部通过（3.5 s）；focused **117 passed**（7.0 s）；`--fast` **39.7 s**（四项 39.5 s；verify_all 23.2/verify_lv 15.4/consistency 1.0）；demo exit0（12.5 s） | `m96_clean_clone_v29_final.txt` |
 | 05:07–05:08 | **v30.0 自动整理开关 + 全部开/关** 合入/test：prefs auto_arrange、app `toggle_auto_arrange/open_all_panels/close_all_panels`、configure/open 延后门控、ControlsPanel `自动整理…`/`全部开/关` 按钮、`--no-auto-arrange`；新 `test_ui_window_actions.py` 3 + 更新 prefs/controls tests；隐藏 smoke `v30_window_actions_smoke.py` 通过（auto_btn 切换/落盘/Configure 门控；all_btn 收起 3 → 打开 3；状态/prefs）；真窗 v30 四窗 origin：controls 498×658（新按钮不溢出）、body 790×312、float 515×440、main 1036×1240；截图 `k3ii-v30-controls-window-origin.png` | 本轮实测 |
-| 05:08– | 提交 v29 clean 报告后继续 v30 文档/全量验证 | （下续） |
+| 05:07 | 提交 v29 clean-clone 报告 = **`6023e87`** | git log |
+
+## 阶段 7：v30.0 自动整理开关 + 全部开/关（05:07–05:1x）
+
+| 时刻 | 事件 | 证据 |
+|---|---|---|
+| 04:55–05:07 | 离线 staging `wip_v30`：ui_prefs auto_arrange；app toggle_auto_arrange/open_all_panels/close_all_panels + configure/open 门控；ControlsPanel auto_btn/all_btn；run_ui --no-auto-arrange；tests（test_ui_window_actions 3 + prefs/controls 更新） | staging |
+| 05:07–05:08 | 合入 repo；初测修 1 处测试起点（auto_arrange 需重置 True 再验证 True→False）→ 33 related passed；隐藏 smoke `v30_window_actions_smoke.py` 通过（auto_btn 切换/落盘/Configure 门控；all_btn 收 3→开 3；prefs/状态）；真窗 v30 四窗 origin：main(33,26,1036,1240)、float(1083,10,515,440)、body(1083,458,790,312)、controls(1083,778,498,658) 无叠；截图 `k3ii-v30-controls-window-origin.png` 498×658 | 本轮实测 |
+| 05:08–05:10 | 测试：collect **611**（源 def 597）；focused **121 passed**；无字体 **116 passed, 5 skipped**；报告 `m97_v30_window_actions.md`、入口/收口 v30.0 写入 | 本轮实测 |
+| 05:10–05:18 | README（611/597）、审计 item20、计划 §9、报告/入口/收口 v30；doc audit 162/162/0；consistency 一致 | 本轮实测 |
+| 05:10:08–05:17:37 | **全量 gate（611）**（job `pwsh-4c10d26ca0624912`，wrapper exit 0）→ `_analysis/m97_gate_full_611.txt`：**611 passed, 0 skipped, 1 warning in 412.06 s**（pytest 412.9 / verify_all 22.8 / verify_lv 12.2 / consistency 1.1）；四项 **449.0 s**；**AV 148** | `m97_gate_full_611.txt` |
+| 05:18–05:20 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（全部通过）；`run_demo --fast` exit 0；日志 `m97_verify_evening.txt`/`m97_selfcheck.txt`/`m97_demo_fast.txt` | 本轮实测 |
+| 05:20– | 填数并提交 v30.0；clean-clone v30；随后合入 v31.0（已 staging：Control Panel #20 jpeg_pixels/jpeg_quality）；reviewer-v30 独立复核进行中 | （下续） |
 
 ### v24.0 完成项（已编码）
 

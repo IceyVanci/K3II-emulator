@@ -42,7 +42,8 @@ class TkApp:
                  screen_box=(640, 200), key_box=(640, 96), poll_ms=400,
                  background="#141414", auto_capture=True,
                  body_box=None, body_theme="dark", auto_refresh_ms=0,
-                 key_order=None, ui_theme=DEFAULT_UI_THEME, ui_prefs_path=None, body_face="all"):
+                 key_order=None, ui_theme=DEFAULT_UI_THEME, ui_prefs_path=None, body_face="all",
+                 auto_arrange=True):
         # v28.0：可选宿主窗口偏好 JSON（启动读、变化/关闭写；只存宿主 UI 状态，不碰固件/镜像/检查点）
         self.ui_prefs_path = str(ui_prefs_path) if ui_prefs_path not in (None, "") else None
         self.ui_prefs_warnings = []
@@ -56,6 +57,7 @@ class TkApp:
                 ui_theme = _pf["ui_theme"]
                 body_theme = _pf["body_theme"]
                 body_face = _pf.get("body_face", "all")
+                auto_arrange = _pf.get("auto_arrange", auto_arrange)
         self.session = session
         self.bridge = bridge
         self.screen = screen
@@ -88,6 +90,7 @@ class TkApp:
             self.body_face = normalize_body_face(body_face)     # v29：机身窗显示面 all/front/back/top
         except Exception:
             self.body_face = "all"
+        self.auto_arrange = bool(auto_arrange)                  # v30：自动整理开关（关=主窗移动/开面板不自动重排；手动整理仍可）
         self._body_parts = []
         self.body_canvas = None
         # v26.0：宿主 UI 配色主题（origin/daylight/nordic/midnight）；默认 origin 保持既有外观
@@ -926,6 +929,59 @@ class TkApp:
         else:
             self._set_status("整理窗口：当前没有已开面板（先开浮动屏幕/机身窗/控制窗）", sticky=2.0)
         return pos
+
+    # ---- v30.0：自动整理开关 + 全部开/关 ----
+    def toggle_auto_arrange(self):
+        """切换自动整理（主窗移动/缩放/开面板时是否自动重排；手动「整理窗口」始终可用）；保存偏好/刷新控制窗。"""
+        self.auto_arrange = not bool(getattr(self, "auto_arrange", True))
+        self._save_ui_prefs()
+        self._refresh_controls_panel()
+        on = self.auto_arrange
+        self._set_status("宿主窗口自动整理：%s（主窗移动/缩放/开面板时%s；手动「整理窗口」始终可用）"
+                         % ("开" if on else "关", "自动重排" if on else "不重排"), sticky=2.2)
+        return self.auto_arrange
+
+    def open_all_panels(self):
+        """打开全部三只宿主面板（三只都开着则 n=0）；自动整理开则随手排一次；返回新打开数。"""
+        n = 0
+        wl = getattr(self, "window_layout", None)
+        if wl is not None:
+            for key in WINDOW_ORDER:
+                if not wl.is_open(key):
+                    try:
+                        if self.open_panel(key, arrange=False):
+                            n += 1
+                    except Exception:
+                        pass
+        if getattr(self, "auto_arrange", True):
+            try:
+                self.arrange_panels()
+            except Exception:
+                pass
+        if n:
+            self._set_status("已打开全部宿主窗口（+%d；%s）"
+                             % (n, "自动整理" if getattr(self, "auto_arrange", True) else "自动整理关：可点整理窗口"), sticky=2.0)
+        self._refresh_controls_panel()
+        return n
+
+    def close_all_panels(self):
+        """收起全部已开宿主面板（只隐藏可重开）；返回收起数。"""
+        n = 0
+        wl = getattr(self, "window_layout", None)
+        if wl is not None:
+            for key in wl.open_ids():
+                try:
+                    if self.close_panel(key):
+                        n += 1
+                except Exception:
+                    pass
+        if n:
+            self._set_status("已收起全部宿主面板（%d 个；可再开或 F6/F7/F8）" % n, sticky=2.0)
+        else:
+            self._set_status("收起全部面板：当前没有已开面板", sticky=1.5)
+        self._refresh_controls_panel()
+        return n
+
     # ---- v28.0：宿主窗口偏好（可选 JSON；只存 UI 状态）----
     def ui_prefs_snapshot(self):
         """当前宿主窗口状态→规范 prefs dict（ui_theme/body_theme/三面板 open/float pinned+scale）。"""
@@ -935,6 +991,7 @@ class TkApp:
             "ui_theme": getattr(self, "ui_theme", DEFAULT_UI_THEME),
             "body_theme": getattr(self, "body_theme", "dark"),
             "body_face": getattr(self, "body_face", "all"),
+            "auto_arrange": bool(getattr(self, "auto_arrange", True)),
             "panels": {
                 "float": {"open": bool(wl.is_open("float")), "pinned": bool(wl.is_pinned("float")),
                           "scale": int(wl.scale("float"))},
@@ -1022,8 +1079,10 @@ class TkApp:
 
     # ---- v24.0：独立窗口面板（浮动屏幕/机身窗/控制窗；宿主 Tk；对标 GFX 的窗口显示）----
     def _on_root_configure(self, event=None):
-        """主窗 Configure（首次定型/移动/缩放）→ 防抖后重排已开面板；没有开面板则啥也不做。"""
+        """主窗 Configure（首次定型/移动/缩放）→ 防抖后重排已开面板；没有开面板/自动整理关则啥也不做。"""
         if getattr(self, "_closed", False):
+            return
+        if not getattr(self, "auto_arrange", True):
             return
         wl = getattr(self, "window_layout", None)
         if wl is None or not wl.open_ids():
@@ -1098,7 +1157,7 @@ class TkApp:
                 panel.update_state(state, shot=shot)
             except Exception:
                 pass
-        if arrange:
+        if arrange and getattr(self, "auto_arrange", True):
             self.arrange_panels()
             # 首次 open 常发生在 mainloop 之前：等主窗真正映射/定型后再排一次（避免旧宽度导致贴太近）
             try:
@@ -1108,6 +1167,7 @@ class TkApp:
         if changed:
             self._set_status("窗口：已打开「%s」（独立宿主窗口；非固件界面）" % WINDOW_LABELS[key], sticky=2.0)
             self._save_ui_prefs()
+            self._refresh_controls_panel()
         return changed
 
     def close_panel(self, key):
@@ -1125,6 +1185,7 @@ class TkApp:
         if changed:
             self._set_status("窗口：已隐藏「%s」（可再从工具栏重开）" % WINDOW_LABELS[key], sticky=2.0)
             self._save_ui_prefs()
+            self._refresh_controls_panel()
         return changed
 
     def toggle_panel(self, key):

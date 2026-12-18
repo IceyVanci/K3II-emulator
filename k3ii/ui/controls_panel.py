@@ -30,6 +30,8 @@ class ControlsPanel:
         self.hint_label = None
         self.bound_label = None
         self.ui_theme_btn = None
+        self.auto_btn = None
+        self.all_btn = None
         self.focus_btns = {}
         self.visible = False
         self._pos = None
@@ -114,10 +116,14 @@ class ControlsPanel:
         tk.Button(qrow1, text="抓一帧", command=self._act_capture).pack(side="left", padx=3, pady=2)
         tk.Button(qrow1, text="恢复手册示例（全部 16 项）", command=self._act_reset).pack(side="left", padx=3, pady=2)
         tk.Button(qrow1, text="整理窗口", command=self._act_arrange).pack(side="left", padx=3, pady=2)
+        self.auto_btn = tk.Button(qrow1, text="", command=self._on_auto_arrange)
+        self.auto_btn.pack(side="left", padx=3, pady=2)
         tk.Button(qrow2, text="浮动屏幕窗 开/关", command=lambda: self._act_toggle("float")).pack(side="left", padx=3, pady=2)
         tk.Button(qrow2, text="机身窗 开/关", command=lambda: self._act_toggle("body")).pack(side="left", padx=3, pady=2)
         self.ui_theme_btn = tk.Button(qrow2, text="", command=self._on_ui_theme)
         self.ui_theme_btn.pack(side="left", padx=3, pady=2)
+        self.all_btn = tk.Button(qrow2, text="", command=self._act_toggle_all)
+        self.all_btn.pack(side="left", padx=3, pady=2)
         # 快捷键提示 + 边界
         self.hint_label = tk.Label(top, text="", anchor="w", justify="left", fg=self._c("#bbbbbb"), bg=bg,
                                    font=("Microsoft YaHei UI", 8), wraplength=430)
@@ -172,6 +178,19 @@ class ControlsPanel:
             try:
                 theme = getattr(self.app, "ui_theme", "origin")
                 self.ui_theme_btn.config(text="界面配色：%s（点此切换）" % theme)
+            except Exception:
+                pass
+        if self.auto_btn is not None:
+            try:
+                self.auto_btn.config(text="自动整理：%s（点此切换）"
+                                     % ("开" if getattr(self.app, "auto_arrange", True) else "关"))
+            except Exception:
+                pass
+        if self.all_btn is not None:
+            try:
+                wl = getattr(self.app, "window_layout", None)
+                any_open = bool(wl.open_ids()) if wl is not None else False
+                self.all_btn.config(text="收起全部面板" if any_open else "打开全部面板")
             except Exception:
                 pass
 
@@ -242,6 +261,28 @@ class ControlsPanel:
         changed = fn("focus", str(value))
         self.refresh()
         return bool(changed)
+
+    def _on_auto_arrange(self):
+        """v30.0：切换自动整理开关（app.toggle_auto_arrange）。"""
+        fn = getattr(self.app, "toggle_auto_arrange", None)
+        if not callable(fn):
+            self._status("控制窗：当前 app 不支持自动整理开关", sticky=1.5)
+            return False
+        fn()
+        self.refresh()
+        return True
+
+    def _act_toggle_all(self):
+        """v30.0：有面板全收起；无面板全打开（app.close_all_panels/open_all_panels）。"""
+        wl = getattr(self.app, "window_layout", None)
+        any_open = bool(wl.open_ids()) if wl is not None else False
+        fn = getattr(self.app, "close_all_panels" if any_open else "open_all_panels", None)
+        if not callable(fn):
+            self._status("控制窗：当前 app 不支持全部开/关", sticky=1.5)
+            return False
+        fn()
+        self.refresh()
+        return True
 
     def _on_ui_theme(self):
         """v26.0：切换宿主界面配色（app.cycle_ui_theme(1)）；只换宿主窗口配色，不改示意屏像素。"""
@@ -316,6 +357,7 @@ class ControlsPanel:
                 pass
         self.top = None; self.canvas = None; self.summary = None; self.focus_btns = {}
         self.hint_label = None; self.bound_label = None; self.ui_theme_btn = None
+        self.auto_btn = None; self.all_btn = None
         self.visible = False
 
     def move(self, x, y):

@@ -14,6 +14,7 @@ def _fresh_app(path=None):
     app.ui_theme = "origin"
     app.body_theme = "dark"
     app.body_face = "all"
+    app.auto_arrange = True
     app.ui_prefs_path = path
     app._restoring_prefs = False
     app.ui_prefs_warnings = []
@@ -30,9 +31,10 @@ def test_snapshot_default_and_mutations():
     app.ui_theme = "nordic"
     app.body_theme = "studio"
     app.body_face = "back"
+    app.auto_arrange = False
     snap = app.ui_prefs_snapshot()
     assert snap == {
-        "version": 1, "ui_theme": "nordic", "body_theme": "studio", "body_face": "back",
+        "version": 1, "ui_theme": "nordic", "body_theme": "studio", "body_face": "back", "auto_arrange": False,
         "panels": {"float": {"open": True, "pinned": True, "scale": 2},
                    "body": {"open": True}, "controls": {"open": True}},
     }
@@ -55,13 +57,14 @@ def test_save_ui_prefs_only_with_path_and_writes_roundtrip(tmp_path):
     app.ui_prefs_path = str(target)
     app.window_layout.open("float"); app.window_layout.open("controls")
     app.window_layout.set_scale("float", 2); app.window_layout.toggle_pin("float")
-    app.ui_theme = "daylight"; app.body_theme = "studio"; app.body_face = "top"
+    app.ui_theme = "daylight"; app.body_theme = "studio"; app.body_face = "top"; app.auto_arrange = False
     assert app._save_ui_prefs() is True
     assert target.exists() and not target.with_name(target.name + ".tmp").exists()
     prefs, warns, loaded = load_prefs(target)
     assert loaded is True and warns == []
     assert prefs == app.ui_prefs_snapshot()
     assert prefs["ui_theme"] == "daylight" and prefs["body_theme"] == "studio" and prefs["body_face"] == "top"
+    assert prefs["auto_arrange"] is False
     assert prefs["panels"]["float"] == {"open": True, "pinned": True, "scale": 2}
     assert prefs["panels"]["body"]["open"] is False and prefs["panels"]["controls"]["open"] is True
     # 恢复启动中（_restoring_prefs=True）不重复写文件；之后变化再写时恢复
