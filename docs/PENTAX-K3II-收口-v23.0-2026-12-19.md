@@ -52,7 +52,7 @@
 | verify_evening | **exit 0 / 全部通过**（9 段 16 项 OK；最终结果 02:45:32 本机）；含 pytest 子集/consistency/--core2/--core2-fatal/--core2-diag/--selfcheck/E49/--core2-svc-fw/E54 | `_analysis/m83_verify_evening.txt` |
 | selfcheck / demo | `--selfcheck` exit 0、**自检结果：全部通过**（4 源 OK；字形缓存/图集行）；`run_demo.py --fast` exit 0 | `_analysis/m83_selfcheck.txt`、`m83_demo_fast.txt` |
 | 文档门禁 | doc audit **162/162/0**；consistency 一致（v23 入口/README=554） | 收口后复跑 |
-| clean-clone | __CLEANCLONE_ROW__ | `_analysis/m83_clean_clone_v23_final.md` |
+| clean-clone | HEAD `aeb9b14`：**3906 = tracked 3904 + 2**；collect 554；selfcheck 全部通过（exit 0）；focused **64 passed**（exit 0，4.9 s）；`--fast` **33.0 s** 四项 OK（pytest SKIP）；demo `--fast` exit 0；clone 副本在 `F:\gfx100s-emulator\_audit_cleanclone_v23_final` | `_analysis/m83_clean_clone_v23_final.md` |
 
 ## 3. 独立复核与修复（reviewer-v23 → lead）
 
