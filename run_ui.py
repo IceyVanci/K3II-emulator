@@ -15,7 +15,7 @@
     python run_ui.py --realscreen --ui-theme daylight # v26.0：宿主窗口配色主题 origin/daylight/nordic/midnight（F9 循环；不改示意屏像素/固件）
     python run_ui.py --realscreen --prefs-file ui_prefs.json # v28.0：读取并保存宿主窗口偏好（UI 配色/body 主题/面板开关+Pin+缩放；只存宿主 UI 状态）
     python run_ui.py --realscreen --body-face back      # v29.0：机身窗单面显示（all/front/back/top；F11 循环；F7 开机身窗）
-    python run_ui.py --realscreen --no-auto-arrange    # v30.0：关自动整理（主窗移动/开面板不自动重排；手动整理窗口仍可）
+    python run_ui.py --realscreen --no-auto-arrange    # v30.0/v32.0：关自动整理（显式 flag 优先 prefs；主窗移动/开面板不自动重排；手动整理窗口仍可）
 
 窗口内容：
   * 屏幕画布：优先显示**固件自己上传的一帧**；拿不到就退到状态面板（并写明「固件尚未绘制」）；
@@ -120,7 +120,7 @@ def main(argv=None):
     ap.add_argument("--controls-window", action="store_true",
                     help="v25.0：启动后另开独立『控制窗』（宿主 Controls：曝光模式拨盘 P/Sv/Tv/Av/TAv/M/B/X + 对焦方式 AF.S/AF.C/MF + 快捷操作 + 快捷键提示；只改宿主示意值/不做真实 AF/AE）")
     ap.add_argument("--no-auto-arrange", action="store_true",
-                    help="v30.0：关闭宿主窗口自动整理（默认开：开面板/主窗移动缩放时按屏幕自动重排；关后仅手动『整理窗口』/F10 才重排）。也可在控制窗点『自动整理：开/关』或写 prefs auto_arrange；--prefs-file 中 auto_arrange 优先。")
+                    help="v30.0/v32.0：关闭宿主窗口自动整理（默认开：开面板/主窗移动缩放时按屏幕自动重排；关后仅手动『整理窗口』/F10 才重排）。也可在控制窗点『自动整理：开/关』或写 prefs auto_arrange；**显式给这个开关时优先于 --prefs-file 的 auto_arrange**，没给时用 prefs（缺省 true）。")
     ap.add_argument("--prefs-file", metavar="PATH", default=None,
                     help="v28.0：宿主窗口偏好 JSON 路径。提供时启动读取（ui_theme/body_theme/body_face/auto_arrange/三面板 open/float Pin/1×2×），并在变化或关闭时原子写回；只存宿主 UI 状态（不存固件/镜像/检查点/宿主参数）。文件里的 ui_theme/body_theme 优先于 --ui-theme/--theme；损坏/未知值安全回退默认并给状态栏警告。默认不落盘。")
     ap.add_argument("--body-face", choices=("all", "front", "back", "top"), default="all",
@@ -211,7 +211,7 @@ def main(argv=None):
                 screen_box=screen_box, body_box=body_box, body_theme=args.theme,
                 auto_refresh_ms=1500 if args.auto else 0, ui_theme=getattr(args, "ui_theme", "origin"),
                 ui_prefs_path=getattr(args, "prefs_file", None), body_face=getattr(args, "body_face", "all"),
-                auto_arrange=not getattr(args, "no_auto_arrange", False),
+                auto_arrange=(False if getattr(args, "no_auto_arrange", False) else None),   # v32：显式 flag 优先于 prefs
                 **app_kwargs)
     if getattr(args, "float_monitor", False):
         app.open_panel("float")          # v24.0：独立浮动屏幕/EVF 镜像窗（宿主镜像）

@@ -43,12 +43,13 @@ class TkApp:
                  background="#141414", auto_capture=True,
                  body_box=None, body_theme="dark", auto_refresh_ms=0,
                  key_order=None, ui_theme=DEFAULT_UI_THEME, ui_prefs_path=None, body_face="all",
-                 auto_arrange=True):
+                 auto_arrange=None):          # v32：None=用 prefs/默认 True；显式 bool（CLI）优先
         # v28.0：可选宿主窗口偏好 JSON（启动读、变化/关闭写；只存宿主 UI 状态，不碰固件/镜像/检查点）
         self.ui_prefs_path = str(ui_prefs_path) if ui_prefs_path not in (None, "") else None
         self.ui_prefs_warnings = []
         self._restoring_prefs = False
         _prefs_loaded = None
+        self._window_positions = {}
         if self.ui_prefs_path:
             _pf, _pw, _ok = load_prefs(self.ui_prefs_path)
             self.ui_prefs_warnings = list(_pw)
@@ -57,7 +58,9 @@ class TkApp:
                 ui_theme = _pf["ui_theme"]
                 body_theme = _pf["body_theme"]
                 body_face = _pf.get("body_face", "all")
-                auto_arrange = _pf.get("auto_arrange", auto_arrange)
+                if auto_arrange is None:
+                    auto_arrange = _pf.get("auto_arrange", True)
+                self._window_positions = dict(_pf.get("positions", {}) or {})
         self.session = session
         self.bridge = bridge
         self.screen = screen
@@ -90,7 +93,7 @@ class TkApp:
             self.body_face = normalize_body_face(body_face)     # v29：机身窗显示面 all/front/back/top
         except Exception:
             self.body_face = "all"
-        self.auto_arrange = bool(auto_arrange)                  # v30：自动整理开关（关=主窗移动/开面板不自动重排；手动整理仍可）
+        self.auto_arrange = bool(True if auto_arrange is None else auto_arrange)  # v30/v32：None→True；显式 bool 优先 prefs
         self._body_parts = []
         self.body_canvas = None
         # v26.0：宿主 UI 配色主题（origin/daylight/nordic/midnight）；默认 origin 保持既有外观
@@ -139,10 +142,11 @@ class TkApp:
                 except Exception:
                     pass
             self._restoring_prefs = False
-            try:
-                self.root.after(350, self.arrange_panels)
-            except Exception:
-                pass
+            if getattr(self, "auto_arrange", True):
+                try:
+                    self.root.after(350, self._delayed_arrange)
+                except Exception:
+                    pass
         self._worker = threading.Thread(target=self._worker_loop, daemon=True,
                                         name="k3ii-ui-worker")
         self._worker.start()
@@ -982,6 +986,40 @@ class TkApp:
         self._refresh_controls_panel()
         return n
 
+    def remember_window_positions(self):
+        """v32：记住当前可见已开面板的屏幕坐标 → app._window_positions / prefs positions；返回 {key:[x,y]}。
+        只在自动整理关时于重启/重开面板恢复（自动整理开则仍按屏幕自动排）。"""
+        out = {}
+        for key in WINDOW_ORDER:
+            panel = (getattr(self, "_panels", None) or {}).get(key)
+            top = getattr(panel, "top", None)
+            if top is None or not getattr(panel, "visible", False):
+                continue
+            x = y = None
+            try:
+                if callable(getattr(top, "geometry", None)):
+                    import re
+                    mm = re.search(r"([+-]\d+)([+-]\d+)$", str(top.geometry()))
+                    if mm:
+                        x = int(mm.group(1)); y = int(mm.group(2))     # 与 geometry("+x+y") 同一坐标，避开窗口边框偏移
+            except Exception:
+                x = y = None
+            if x is None:
+                try:
+                    x = int(top.winfo_rootx()); y = int(top.winfo_rooty())
+                except Exception:
+                    continue
+            if -100000 <= x <= 100000 and -100000 <= y <= 100000:
+                out[key] = [x, y]
+        if not out:
+            self._set_status("记住窗口位置：当前没有可见的已开面板", sticky=1.8)
+            return {}
+        self._window_positions = out
+        self._save_ui_prefs()
+        self._set_status("已记住窗口位置：%d 个面板（写入偏好 positions；自动整理关时重启/重开恢复）" % len(out), sticky=2.2)
+        self._refresh_controls_panel()
+        return out
+
     # ---- v28.0：宿主窗口偏好（可选 JSON；只存 UI 状态）----
     def ui_prefs_snapshot(self):
         """当前宿主窗口状态→规范 prefs dict（ui_theme/body_theme/三面板 open/float pinned+scale）。"""
@@ -992,6 +1030,8 @@ class TkApp:
             "body_theme": getattr(self, "body_theme", "dark"),
             "body_face": getattr(self, "body_face", "all"),
             "auto_arrange": bool(getattr(self, "auto_arrange", True)),
+            "positions": {k: [int(v[0]), int(v[1])] for k, v in (getattr(self, "_window_positions", None) or {}).items()
+                          if k in ("float", "body", "controls")},
             "panels": {
                 "float": {"open": bool(wl.is_open("float")), "pinned": bool(wl.is_pinned("float")),
                           "scale": int(wl.scale("float"))},
@@ -1060,10 +1100,15 @@ class TkApp:
         return None
 
     def _cycle_body_face(self, step=1):
-        """v29：F11 循环机身窗显示面（全部→正→背→顶）；若机身窗开着交给 BodyPanel（重画/重排/保存），
-        未开则更新 app.body_face 并提示（F7 开机身窗后生效）。返回新面名。"""
+        """v29/v32：F11 循环机身窗显示面（全部→正→背→顶）。仅当机身窗真的开着（window_layout.is_open）才交给
+        BodyPanel（重画/保存）；已关（panel 可能还隐藏存在）→ 存储 app.body_face、同步隐藏 panel.face、提示 F7。"""
         panel = (getattr(self, "_panels", None) or {}).get("body")
-        if panel is not None and callable(getattr(panel, "cycle_face", None)):
+        wl = getattr(self, "window_layout", None)
+        if wl is not None:
+            is_open = bool(wl.is_open("body"))
+        else:
+            is_open = bool(panel is not None and getattr(panel, "visible", False))
+        if is_open and panel is not None and callable(getattr(panel, "cycle_face", None)):
             try:
                 return panel.cycle_face(step)
             except Exception:
@@ -1073,6 +1118,11 @@ class TkApp:
         except Exception:
             new = next_body_face("all", step)
         self.body_face = new
+        if panel is not None and not is_open:
+            try:
+                panel.set_face(new, announce=False, save=False)     # 同步隐藏面板，F7 重开时直接是新面
+            except Exception:
+                pass
         self._save_ui_prefs()
         self._set_status("机身窗未开：显示面 → %s（F7 开机身窗后生效；宿主三面矢量）" % BODY_FACE_LABELS[new], sticky=2.0)
         return new
@@ -1099,8 +1149,21 @@ class TkApp:
         self._arrange_job = None
         if getattr(self, "_closed", False):
             return {}
+        if not getattr(self, "auto_arrange", True):
+            return {}          # v32：关自动整理后，之前排队的防抖重排也不再执行
         wl = getattr(self, "window_layout", None)
         if wl is None or not wl.open_ids():
+            return {}
+        try:
+            return self.arrange_panels()
+        except Exception:
+            return {}
+
+    def _delayed_arrange(self):
+        """v32：after(350) 初始重排入口——若期间关了自动整理/已关窗则不排。"""
+        if getattr(self, "_closed", False):
+            return {}
+        if not getattr(self, "auto_arrange", True):
             return {}
         try:
             return self.arrange_panels()
@@ -1143,7 +1206,17 @@ class TkApp:
             self._set_status("窗口：%s 尚未实现（宿主面板）" % WINDOW_LABELS.get(key, key), sticky=1.5)
             return False
         changed = wl.open(key)
-        panel.show()
+        try:
+            panel.show()
+        except Exception as exc:
+            # v32：show 失败→回滚本次 open 的原状态，别留『layout 已开但窗口不在』的脏状态。
+            if changed:
+                try:
+                    wl.close(key)
+                except Exception:
+                    pass
+            self._set_status("窗口打开失败：%s（%s）" % (WINDOW_LABELS.get(key, key), exc), sticky=2.0)
+            return False
         info = getattr(self, "_last_capture", None)
         if info and hasattr(panel, "update_frame"):
             try:
@@ -1157,11 +1230,18 @@ class TkApp:
                 panel.update_state(state, shot=shot)
             except Exception:
                 pass
+        if not getattr(self, "auto_arrange", True):
+            _pp = (getattr(self, "_window_positions", None) or {}).get(key)
+            if _pp:
+                try:
+                    panel.move(int(_pp[0]), int(_pp[1]))
+                except Exception:
+                    pass
         if arrange and getattr(self, "auto_arrange", True):
             self.arrange_panels()
             # 首次 open 常发生在 mainloop 之前：等主窗真正映射/定型后再排一次（避免旧宽度导致贴太近）
             try:
-                self.root.after(350, self.arrange_panels)
+                self.root.after(350, self._delayed_arrange)
             except Exception:
                 pass
         if changed:

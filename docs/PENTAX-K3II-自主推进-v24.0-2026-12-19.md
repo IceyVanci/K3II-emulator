@@ -122,7 +122,19 @@
 | 05:33 | 提交 v31.0 = **`88d117b`**（14 files changed, 318 insertions(+), 16 deletions(-)；tracked 3988；含 reviewer-v30 报告） | git log |
 | 05:34–05:35 | **v31 clean-clone**（HEAD 88d117b）：zip 8,746,696 B；初始 **3990 = tracked 3988 + 2**；collect **613**（1.36 s）；selfcheck 全部通过（2.9 s）；focused **123 passed**（5.6 s）；`--fast` **31.0 s**（四项 30.9 s；verify_all 19.6/verify_lv 10.6/consistency 0.7）；demo exit0（11.1 s） | `m98_clean_clone_v31_final.txt` |
 | 05:34–05:36 | 合入 **v32.0 WIP**：positions 记住窗口位置（prefs/remember/恢复/控制窗按钮）；reviewer 修复（init after350 门控、debounce/延迟入口门控、Float scale/Body set_face 门控、显式 `--no-auto-arrange` 优先 prefs、关闭的机身窗 F11 存储路径、open_panel show 失败回滚）；初测 39 related passed；hidden smoke `v32_positions_smoke.py` 通过（恢复位置无 arrange、连按 F11 关窗路径、显式 priority）；tests 613→**619**（+6，源 def 605）；focused 129；无字体 124+5 | 本轮实测 |
-| 05:36– | 提交 v31 clean 报告后写 v32 文档/README/审计并 gate | （下续） |
+| 05:36 | 提交 v31 clean-clone 报告 = **`f07577f`** | git log |
+
+## 阶段 9：v32.0 记住窗口位置 + reviewer-v30 复核修复（05:34–05:5x）
+
+| 时刻 | 事件 | 证据 |
+|---|---|---|
+| 05:34–05:36 | 合入/完成 v32：positions（ui_prefs 默认/sanitize/snapshot；app 加载/remember geometry/auto 关恢复；controls 记住窗口位置按钮 587×658）；reviewer-v30 修复（init after350 门控 + `_delayed_arrange`/`_debounced_arrange` 门控；Float `_on_scale`/Body `set_face` auto 门控；`--no-auto-arrange` 显式优先 prefs（TkApp `auto_arrange=None`）；body 关 F11 存储路径按 is_open；open_panel show 失败回滚）；初测 39 related passed；hidden smoke `v32_positions_smoke.py` 通过（0.9s 无 arrange、remember 坐标精确、F11 关窗路径、显式 priority）；tests 613→**619**（+6，源 def 605）；focused 129；无字体 124+5 | 本轮实测 |
+| 05:36–05:38 | 真窗 CUA positions 演示（prefs auto=false；float[1550,10]/body[1550,458]/controls[1550,778]）：8s 后 main(33,26,1036,1240)、float(1557,10,515,440)、body(1557,458,790,312)、controls(1557,778,587,658)（x=geometry+7px 外框，无自动重排）；截图 `k3ii-v32-controls-remember-positions.png` 587×658（qrow2 五按钮含 记住窗口位置 完整）；报告 `m99_v32_positions_reviewfix.md`、入口/收口 v32.0 | 本轮实测 |
+| 05:38–05:45 | README（619/605）、审计 item22、计划 §9、报告/入口/收口 v32；v30 文档优先级更正注；doc audit 162/162/0；consistency 一致 | 本轮实测 |
+| 05:38:36–05:44:53 | **全量 gate（619）**（job `pwsh-25056659aabe46f2`，wrapper exit 0）→ `_analysis/m99_gate_full_619.txt`：**619 passed, 0 skipped, 1 warning in 345.73 s**（pytest 346.3 / verify_all 19.5 / verify_lv 10.4 / consistency 0.7）；四项 **377.0 s**；**AV 148** | `m99_gate_full_619.txt` |
+| 05:45–05:48 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（全部通过）；`run_demo --fast` exit 0；日志 `m99_verify_evening.txt`/`m99_selfcheck.txt`/`m99_demo_fast.txt` | 本轮实测 |
+| 05:47 | **reviewer-v30 v32 addendum**：1 Major+4 Minor 全确认已修；新 2 Minor（无 prefs 时『记住』成功文案不实；记住时整表替换丢不可见旧位置）+ Nit | `_analysis/m99_review_v32_addendum.md` |
+| 05:48– | 填数并提交 v32.0；clean-clone v32；随后合入 v33.0（已 staging：forest 主题 + 机身窗标题随面 + addendum 2 Minor 修复） | （下续） |
 
 ### v24.0 完成项（已编码）
 

@@ -1,5 +1,7 @@
 # PENTAX K-3 II 固件模拟器 · 收口 v30.0（2026-12-19 凌晨场 · GFX 对标窗口显示：自动整理开关 + 全部开/关）
 
+> **v32 更正**：`--no-auto-arrange` 的优先级已改为**显式 flag 优先于 prefs**（`TkApp(auto_arrange=None)`；未给 flag 才用 prefs；见 [收口 v32.0](PENTAX-K3II-收口-v32.0-2026-12-19.md)）。下文 v30 当时写的『prefs 覆盖 CLI』说法作废；其余 v30 行为不变。
+>
 > 触发：用户 2026-12-19 02:23 指令（对标 GFX 的窗口显示功能；不做图像后处理等复杂流程；持续到 11:30、不早停）。goal `goal-1618a6f4-6c72-4dc7-bd33-dab45bc43398`（rev3；objective=v23 收口 + v24+ 窗口显示至 11:30）。
 > 计划 [自主长程计划 v24.0](PENTAX-K3II-自主长程计划-v24.0-2026-12-19.md)；记录 [自主推进 v24.0](PENTAX-K3II-自主推进-v24.0-2026-12-19.md)；入口 [v30.0](PENTAX-K3II-当前入口-v30.0-2026-12-19.md)；报告 `_analysis/m97_v30_window_actions.md`；上一段 [收口 v29.0](PENTAX-K3II-收口-v29.0-2026-12-19.md)（`40f70bd`；607 tests）。
 

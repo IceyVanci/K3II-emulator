@@ -243,7 +243,7 @@ class FloatMonitorPanel:
         if self._last is not None:
             self._render(self._last)
         arr = getattr(self.app, "arrange_panels", None)
-        if callable(arr):
+        if callable(arr) and getattr(self.app, "auto_arrange", True):
             try:
                 arr()
             except Exception:
@@ -600,7 +600,7 @@ class BodyPanel:
             except Exception:
                 pass
             arr = getattr(self.app, "arrange_panels", None)
-            if callable(arr):
+            if callable(arr) and getattr(self.app, "auto_arrange", True) and getattr(self, "visible", False):
                 try:
                     arr()
                 except Exception:

@@ -15,6 +15,7 @@ def _fresh_app(path=None):
     app.body_theme = "dark"
     app.body_face = "all"
     app.auto_arrange = True
+    app._window_positions = {}
     app.ui_prefs_path = path
     app._restoring_prefs = False
     app.ui_prefs_warnings = []
@@ -32,9 +33,11 @@ def test_snapshot_default_and_mutations():
     app.body_theme = "studio"
     app.body_face = "back"
     app.auto_arrange = False
+    app._window_positions = {"float": [120, 240]}
     snap = app.ui_prefs_snapshot()
     assert snap == {
         "version": 1, "ui_theme": "nordic", "body_theme": "studio", "body_face": "back", "auto_arrange": False,
+        "positions": {"float": [120, 240]},
         "panels": {"float": {"open": True, "pinned": True, "scale": 2},
                    "body": {"open": True}, "controls": {"open": True}},
     }
@@ -58,13 +61,14 @@ def test_save_ui_prefs_only_with_path_and_writes_roundtrip(tmp_path):
     app.window_layout.open("float"); app.window_layout.open("controls")
     app.window_layout.set_scale("float", 2); app.window_layout.toggle_pin("float")
     app.ui_theme = "daylight"; app.body_theme = "studio"; app.body_face = "top"; app.auto_arrange = False
+    app._window_positions = {"body": [600, 300]}
     assert app._save_ui_prefs() is True
     assert target.exists() and not target.with_name(target.name + ".tmp").exists()
     prefs, warns, loaded = load_prefs(target)
     assert loaded is True and warns == []
     assert prefs == app.ui_prefs_snapshot()
     assert prefs["ui_theme"] == "daylight" and prefs["body_theme"] == "studio" and prefs["body_face"] == "top"
-    assert prefs["auto_arrange"] is False
+    assert prefs["auto_arrange"] is False and prefs["positions"] == {"body": [600, 300]}
     assert prefs["panels"]["float"] == {"open": True, "pinned": True, "scale": 2}
     assert prefs["panels"]["body"]["open"] is False and prefs["panels"]["controls"]["open"] is True
     # 恢复启动中（_restoring_prefs=True）不重复写文件；之后变化再写时恢复
@@ -113,8 +117,32 @@ def test_cycle_body_face_without_tk_and_panel():
         def cycle_face(self, step=1):
             self.calls.append(step); return "back"
     p = _P(); app._panels = {"body": p}
+    app.window_layout.open("body")      # v32：必须 window_layout 真的开着才走 panel.cycle_face
     assert app._cycle_body_face(1) == "back" and p.calls == [1]
     # 面名异常时 fallback（不抛）——仅兜底（无面板存储路径）。
     app._panels = {}
     app.body_face = "garbage"
     assert app._cycle_body_face(1) == "front" and app.body_face == "front"
+
+def test_remember_window_positions_reads_rootxy_and_saves(tmp_path):
+    class _Top:
+        def __init__(self, x, y): self.x = x; self.y = y
+        def winfo_rootx(self): return self.x
+        def winfo_rooty(self): return self.y
+    class _P:
+        def __init__(self, x, y, visible=True): self.top = _Top(x, y); self.visible = visible
+    app = _fresh_app(str(tmp_path / "prefs.json"))
+    app._panels = {"float": _P(120, 240), "body": _P(600, 300, False), "controls": _P(900, 500)}
+    app._statuses = []
+    app._set_status = lambda text, sticky=0.0: app._statuses.append(text)
+    app._refresh_controls_panel = lambda: None
+    out = app.remember_window_positions()
+    assert out == {"float": [120, 240], "controls": [900, 500]} and app._window_positions == out
+    prefs, warns, loaded = load_prefs(tmp_path / "prefs.json")
+    assert loaded is True and warns == [] and prefs["positions"] == out
+    assert "已记住窗口位置：2 个面板" in app._statuses[-1]
+    # 全部隐藏 → 不改旧值、返回 {}、提示。
+    for p in app._panels.values(): p.visible = False
+    before = dict(app._window_positions)
+    assert app.remember_window_positions() == {} and app._window_positions == before
+    assert "没有可见的已开面板" in app._statuses[-1]

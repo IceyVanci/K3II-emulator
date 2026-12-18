@@ -32,6 +32,7 @@ class ControlsPanel:
         self.ui_theme_btn = None
         self.auto_btn = None
         self.all_btn = None
+        self.pos_btn = None
         self.focus_btns = {}
         self.visible = False
         self._pos = None
@@ -124,6 +125,8 @@ class ControlsPanel:
         self.ui_theme_btn.pack(side="left", padx=3, pady=2)
         self.all_btn = tk.Button(qrow2, text="", command=self._act_toggle_all)
         self.all_btn.pack(side="left", padx=3, pady=2)
+        self.pos_btn = tk.Button(qrow2, text="记住窗口位置", command=self._act_remember_positions)
+        self.pos_btn.pack(side="left", padx=3, pady=2)
         # 快捷键提示 + 边界
         self.hint_label = tk.Label(top, text="", anchor="w", justify="left", fg=self._c("#bbbbbb"), bg=bg,
                                    font=("Microsoft YaHei UI", 8), wraplength=430)
@@ -272,6 +275,16 @@ class ControlsPanel:
         self.refresh()
         return True
 
+    def _act_remember_positions(self):
+        """v32.0：记住当前可见面板的屏幕位置（app.remember_window_positions）；自动整理关时重启/重开恢复。"""
+        fn = getattr(self.app, "remember_window_positions", None)
+        if not callable(fn):
+            self._status("控制窗：当前 app 不支持记住窗口位置", sticky=1.5)
+            return False
+        res = fn()
+        self.refresh()
+        return bool(res)
+
     def _act_toggle_all(self):
         """v30.0：有面板全收起；无面板全打开（app.close_all_panels/open_all_panels）。"""
         wl = getattr(self.app, "window_layout", None)
@@ -357,7 +370,7 @@ class ControlsPanel:
                 pass
         self.top = None; self.canvas = None; self.summary = None; self.focus_btns = {}
         self.hint_label = None; self.bound_label = None; self.ui_theme_btn = None
-        self.auto_btn = None; self.all_btn = None
+        self.auto_btn = None; self.all_btn = None; self.pos_btn = None
         self.visible = False
 
     def move(self, x, y):

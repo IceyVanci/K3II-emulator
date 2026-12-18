@@ -64,6 +64,10 @@
 
 - 代码：`k3ii/ui/app.py`、`k3ii/ui/controls_panel.py`、`k3ii/ui/ui_prefs.py`、`run_ui.py`；测试：`tests/test_ui_window_actions.py`（新）、`tests/test_ui_controls_panel.py`、`tests/test_ui_ui_prefs.py`、`tests/test_ui_ui_prefs_app.py`。
 - 截图：`docs/images/k3ii-v30-controls-window-origin.png`；脚本 `_analysis/refs/v30_window_actions_smoke.py`（ignored）。
+## 5.1 v32 修正（reviewer-v30 复核后）
+
+- review `_analysis/m97_review_v30.md`（无 Blocker/1 Major/4 Minor）；v32 已逐项修复：init after350 auto 门控（Major）、Float/Body/`_debounced_arrange` 门控、`--no-auto-arrange` 显式优先 prefs（本节/收口的旧『prefs 覆盖 CLI』措辞作废）、关机身窗 F11 存储路径、open_panel show 失败回滚。详见 `m99_v32_positions_reviewfix.md` §2 与 v32 入口/收口。
+
 ## 6. 全量验证（提交前）
 
 - **611 passed, 0 skipped, 1 warning in 412.06 s**（pytest 412.9 / verify_all 22.8 / verify_lv 12.2 / consistency 1.1）；四项 **449.0 s**；AV 148；wrapper **exit 0**（05:10:08–05:17:37）→ `_analysis/m97_gate_full_611.txt`。

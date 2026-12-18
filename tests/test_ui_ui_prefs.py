@@ -15,6 +15,7 @@ from k3ii.ui.window_layout import WINDOW_ORDER
 def _custom():
     return {
         "version": 1, "ui_theme": "daylight", "body_theme": "studio", "body_face": "back", "auto_arrange": False,
+        "positions": {"float": [120, 240], "body": [600, 300]},
         "panels": {"float": {"open": True, "pinned": True, "scale": 2},
                    "body": {"open": True}, "controls": {"open": False}},
     }
@@ -24,6 +25,7 @@ def test_defaults_and_catalog_consistency():
     d = default_prefs()
     assert d == {
         "version": PREFS_VERSION, "ui_theme": "origin", "body_theme": "dark", "body_face": "all", "auto_arrange": True,
+        "positions": {},
         "panels": {"float": {"open": False, "pinned": False, "scale": 1},
                    "body": {"open": False}, "controls": {"open": False}},
     }
@@ -70,6 +72,17 @@ def test_sanitize_valid_partial_and_invalid_values():
     for bad in (0, 1, "false", None, []):
         p, w = sanitize_prefs({"version": 1, "auto_arrange": bad})
         assert p["auto_arrange"] is True and len(w) == 1 and "auto_arrange" in w[0]
+    # positions（v32）：{panel:[x,y]} 整数 ±100000（bool 不算）；非法值逐项忽略+warning；未知 panel 忽略。
+    p, w = sanitize_prefs({"version": 1, "positions": {"float": [120, 240], "body": [-30, 0]}})
+    assert p["positions"] == {"float": [120, 240], "body": [-30, 0]} and w == []
+    for bad in ({"float": [1]}, {"float": [1, 2, 3]}, {"float": ["1", "2"]}, {"float": [True, 2]},
+                {"float": [-100001, 2]}, {"float": "x"}, {"float": [1.0, 2]}):
+        p, w = sanitize_prefs({"version": 1, "positions": bad})
+        assert p["positions"] == {} and w and "positions" in w[0]
+    p, w = sanitize_prefs({"version": 1, "positions": [1, 2]})
+    assert p["positions"] == {} and any("positions" in x for x in w)
+    p, w = sanitize_prefs({"version": 1, "positions": {"nope": [1, 2], "float": [5, 6]}})
+    assert p["positions"] == {"float": [5, 6]} and w == []
     # 自定义 body_themes 白名单
     p, w = sanitize_prefs({"body_theme": "studio"}, body_themes=("custom",))
     assert p["body_theme"] == "dark" and w

@@ -49,13 +49,16 @@ class _FakeApp:
     def close_all_panels(self):
         self.calls.append(("close_all",))
         return 2
+    def remember_window_positions(self):
+        self.calls.append(("remember_positions",))
+        return {"float": [10, 20]}
 
 
 def _panel(app):
     p = ControlsPanel.__new__(ControlsPanel)
     p.app = app
     p.top = None; p.canvas = None; p.summary = None; p.hint_label = None; p.bound_label = None
-    p.ui_theme_btn = None; p.auto_btn = None; p.all_btn = None
+    p.ui_theme_btn = None; p.auto_btn = None; p.all_btn = None; p.pos_btn = None
     p.focus_btns = {}; p.visible = False; p._pos = None; p._last = None
     return p
 
@@ -144,3 +147,12 @@ def test_controls_panel_auto_arrange_and_toggle_all_actions():
     no = _No(); p2 = _panel(no)
     assert p2._on_auto_arrange() is False and "不支持自动整理" in no.statuses[-1]
     assert p2._act_toggle_all() is False and "不支持全部开/关" in no.statuses[-1]
+
+def test_controls_panel_remember_window_positions_action():
+    app = _FakeApp(); p = _panel(app)
+    assert p._act_remember_positions() is True and app.calls[-1] == ("remember_positions",)
+    class _No:
+        statuses = []
+        def _set_status(self, text, sticky=0.0): self.statuses.append(text)
+    no = _No(); p2 = _panel(no)
+    assert p2._act_remember_positions() is False and "不支持记住窗口位置" in no.statuses[-1]

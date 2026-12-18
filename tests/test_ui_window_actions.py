@@ -39,6 +39,7 @@ def _app():
     app._arrange_job = None
     app._arrange_calls = []
     app.auto_arrange = True
+    app._window_positions = {}
     app.ui_prefs_path = None
     app._restoring_prefs = False
     app.ui_prefs_warnings = []
@@ -104,5 +105,73 @@ def test_open_close_all_panels_fake_panels_and_auto_arrange():
 def test_run_ui_no_auto_arrange_flag_static():
     root = pathlib.Path(__file__).resolve().parents[1]
     text = (root / "run_ui.py").read_text(encoding="utf-8")
-    assert "--no-auto-arrange" in text and "auto_arrange=not getattr(args, \"no_auto_arrange\", False)" in text
+    assert "--no-auto-arrange" in text
+    assert "auto_arrange=(False if getattr(args, \"no_auto_arrange\", False) else None)" in text
     assert "自动整理" in text and "prefs" in text
+
+def test_delayed_and_debounced_arrange_respect_auto_arrange():
+    app = _app()
+    app.window_layout.open("float")
+    app.auto_arrange = False
+    app._debounced_arrange()
+    app._delayed_arrange()
+    assert app._arrange_calls == []
+    app.auto_arrange = True
+    app._debounced_arrange()
+    assert len(app._arrange_calls) == 1
+    app._delayed_arrange()
+    assert len(app._arrange_calls) == 2
+    # closed：任何延迟入口都不排
+    app._closed = True; app._delayed_arrange(); app._debounced_arrange()
+    assert len(app._arrange_calls) == 2
+
+
+def test_open_panel_show_failure_rolls_back_and_open_all_counts():
+    app = _app()
+    app.auto_arrange = False
+    panels = {k: _Panel() for k in ("float", "body", "controls")}
+    app._panels = panels
+    app._ensure_panel = lambda key: panels[key]
+    def boom(): raise RuntimeError("show boomed")
+    panels["body"].show = boom
+    assert app.open_panel("body") is False
+    assert not app.window_layout.is_open("body") and "打开失败" in app._statuses[-1] and "show boomed" in app._statuses[-1]
+    # 全部打开：body 失败→只开 float/controls；计数 2、状态 +2 不谎报 3；layout 不含 body。
+    assert app.open_all_panels() == 2
+    assert app.window_layout.open_ids() == ("float", "controls")
+    assert "+2" in app._statuses[-1]
+    assert panels["float"].shown == 1 and panels["controls"].shown == 1 and panels["body"].shown == 0
+    # 修复后再次 all：只补开 body；+1。
+    panels["body"].show = lambda: setattr(panels["body"], "shown", panels["body"].shown + 1)
+    assert app.open_all_panels() == 1
+    assert app.window_layout.open_ids() == ("float", "body", "controls") and "+1" in app._statuses[-1]
+
+
+def test_restore_positions_applied_when_auto_off_only():
+    app = _app(); app._window_positions = {"float": [111, 222]}; app.auto_arrange = False
+    p = _Panel(); app._panels = {"float": p}; app._ensure_panel = lambda key: app._panels[key]
+    assert app.open_panel("float") is True and p.pos == (111, 222)
+    # auto on：不应用保存的位置（由自动排布决定；此处 arrange stub 不动，pos 仍 None）。
+    app2 = _app(); app2._window_positions = {"float": [111, 222]}; app2.auto_arrange = True
+    p2 = _Panel(); app2._panels = {"float": p2}; app2._ensure_panel = lambda key: app2._panels[key]
+    assert app2.open_panel("float") is True and p2.pos is None and app2._arrange_calls
+
+
+def test_cycle_body_face_closed_panel_uses_store_path():
+    app = _app()
+    class _B:
+        def __init__(self): self.calls = []; self.visible = False; self.face = "all"
+        def cycle_face(self, step=1): self.calls.append(("cycle", step)); return "back"
+        def set_face(self, face, announce=True, save=True):
+            self.calls.append(("set", face, announce, save)); self.face = face; return face
+    b = _B(); app._panels = {"body": b}; app.body_face = "all"
+    # panel 对象存在但 window_layout 未打开 → 走存储路径：同步隐藏 panel 的 face、提示 F7，不再调 cycle_face。
+    assert app._cycle_body_face(1) == "front" and app.body_face == "front"
+    assert b.calls[-1] == ("set", "front", False, False) and b.face == "front"
+    assert "机身窗未开" in app._statuses[-1] and "F7" in app._statuses[-1]
+    assert not any(c[0] == "cycle" for c in b.calls)
+    # 真打开（layout is_open + visible）→ 走 panel.cycle_face（不追加 F7 状态）。
+    n_status = len(app._statuses)
+    app.window_layout.open("body"); b.visible = True
+    assert app._cycle_body_face(1) == "back" and b.calls[-1] == ("cycle", 1)
+    assert app.body_face == "front" and len(app._statuses) == n_status
