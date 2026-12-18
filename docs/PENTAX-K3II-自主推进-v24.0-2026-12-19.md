@@ -66,7 +66,10 @@
 | 04:22–04:24 | README（596/582）、审计 item17、计划 §9、报告/入口/收口 v27；doc audit 162/162/0；consistency 全部一致 | 本轮实测 |
 | 04:22:08–04:29:35 | **全量 gate（596）**（job `pwsh-64a7fe7fb2c54b52`，wrapper exit 0）→ `_analysis/m93_gate_full_596.txt`：**596 passed, 0 skipped, 1 warning in 410.37 s**（pytest 411.2 / verify_all 22.7 / verify_lv 12.3 / consistency 1.1）；四项 **447.3 s**；**AV 148** | `m93_gate_full_596.txt` |
 | 04:29–04:32 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（全部通过）；`run_demo --fast` exit 0；日志 `m93_verify_evening.txt`/`m93_selfcheck.txt`/`m93_demo_fast.txt` | 本轮实测 |
-| 04:32– | 填数并提交 v27.0；clean-clone v27；随后拷入 v28.0 暂存改动（宿主窗口偏好 JSON） | （下续） |
+| 04:32 | 提交 v27.0 = **`5d9cbcc`**（14 files changed, 412 insertions(+), 21 deletions(-)；tracked 3954） | git log |
+| 04:33–04:34 | **v27 clean-clone**（HEAD 5d9cbcc）：zip 8,291,249 B；初始 **3956 = tracked 3954 + 2**；collect **596**（1.83 s）；selfcheck 全部通过（3.5 s）；focused **106 passed**（6.4 s）；`--fast` **40.0 s**（四项 39.8 s；verify_all 24.0/verify_lv 14.9/consistency 0.9）；demo exit0（13.6 s） | `m93_clean_clone_v27_final.txt` |
+| 04:33–04:34 | 并行合入 **v28.0 宿主窗口偏好**：拷入 `ui_prefs.py`（新）+ app/panels/run_ui + tests 2 个（+7）；prefs 相关 28 tests passed；隐藏 Tk smoke `v28_prefs_smoke.py` 通过（保存→重启恢复 daylight/studio/三面板/Pin/2×/960×640/body canvas studio；坏 JSON 安全默认+警告+状态栏）；真窗 `--prefs-file` 恢复 daylight+studio+四窗 CUA 截图 3 张；关闭窗口 | 本轮实测 |
+| 04:34– | 提交 v27 clean 报告后继续 v28 文档/全量验证 | （下续） |
 
 ### v24.0 完成项（已编码）
 

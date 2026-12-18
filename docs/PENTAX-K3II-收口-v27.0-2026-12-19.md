@@ -37,7 +37,7 @@ Control Panel 不再全静态：**changed 的宿主参数**按 A/LV/C 变体覆�
 | verify_evening | **exit 0 / 全部通过**（9 段 16 项 OK；最终 04:32:10 本机） | `_analysis/m93_verify_evening.txt` |
 | selfcheck / demo | `--selfcheck` **exit 0、自检结果全部通过**（4 源 OK）；`run_demo.py --fast` **exit 0** | `_analysis/m93_selfcheck.txt`、`m93_demo_fast.txt` |
 | 文档门禁 | __DOCGATE__ | 收口后复跑 |
-| clean-clone | __CLEANCLONE__ | `_analysis/m93_clean_clone_v27_final.md` |
+| clean-clone | HEAD `5d9cbcc`：**zip 8,291,249 B；初始 3956 = tracked 3954 + 2**（运行后 clone 内另有 138 个生成产物）；collect **596**（1.83 s）；selfcheck 全部通过（exit 0，3.5 s）；focused **106 passed**（exit 0，6.4 s）；`--fast` **40.0 s** 四项 OK（pytest SKIP，39.8 s）；demo `--fast` exit 0；副本 `F:\gfx100s-emulator\_audit_cleanclone_v27_final` | `_analysis/m93_clean_clone_v27_final.md` |
 
 ## 4. 诚实边界 / 未做
 
