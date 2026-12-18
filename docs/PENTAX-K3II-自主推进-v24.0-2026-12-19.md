@@ -81,7 +81,10 @@
 | 04:38–04:39 | README（603/589）、审计 item18、计划 §9、报告/入口/收口 v28；doc audit 162/162/0；consistency 一致 | 本轮实测 |
 | 04:37:17–04:44:44 | **全量 gate（603）**（job `pwsh-8713ca96d8764c85`，wrapper exit 0）→ `_analysis/m94_gate_full_603.txt`：**603 passed, 0 skipped, 1 warning in 410.33 s**（pytest 411.2 / verify_all 22.6 / verify_lv 12.3 / consistency 1.0）；四项 **447.0 s**；**AV 148** | `m94_gate_full_603.txt` |
 | 04:45–04:48 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（全部通过）；`run_demo --fast` exit 0；日志 `m94_verify_evening.txt`/`m94_selfcheck.txt`/`m94_demo_fast.txt` | 本轮实测 |
-| 04:48– | 填数并提交 v28.0；clean-clone v28；随后合入 v29.0（已 staging：机身窗单面视图 all/front/back/top + F11 + prefs body_face） | （下续） |
+| 04:48 | 提交 v28.0 = **`edc6b50`**（16 files changed, 655 insertions(+), 9 deletions(-)；tracked 3964） | git log |
+| 04:49–04:50 | **v28 clean-clone**（HEAD edc6b50）：zip 8,516,750 B；初始 **3966 = tracked 3964 + 2**；collect **603**（1.88 s）；selfcheck 全部通过（3.4 s）；focused **113 passed**（6.7 s）；`--fast` **36.6 s**（四项 36.4 s；verify_all 23.0/verify_lv 12.5/consistency 0.9）；demo exit0（15.3 s） | `m94_clean_clone_v28_final.txt` |
+| 04:49–04:52 | **v29.0 机身窗单面视图** 合入/测试：`body_view.py` 新（all/front/back/top、画布 640/360/420 同高 210、caption/按钮）；`BodyPanel` face 状态/面按钮/按面切画布+部件+镜像/肩屏；F11 快捷键(12 项)；`--body-face`；prefs 增 `body_face`；tests +4 新/更新；初测修 1 处测试前提；隐藏 smoke `v29_face_smoke.py` 通过（49→14/17/18 部件、lcd/evf/shoulder 按面、点击 front.release、F11、prefs 恢复 back）；真窗 prefs 三面截图：back 536×312（daylight+studio）、front 515×312（origin+dark）、top 499×312（midnight+dark）；单面窗高保持 312（不破坏三面板排布） | 本轮实测 |
+| 04:52– | 提交 v28 clean 报告后继续 v29 文档/全量验证 | （下续） |
 
 ### v24.0 完成项（已编码）
 

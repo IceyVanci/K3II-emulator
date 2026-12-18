@@ -40,7 +40,7 @@
 | verify_evening | **exit 0 / 全部通过**（9 段 16 项 OK；最终 04:47:59 本机） | `_analysis/m94_verify_evening.txt` |
 | selfcheck / demo | `--selfcheck` **exit 0、自检结果全部通过**（4 源 OK）；`run_demo.py --fast` **exit 0** | `_analysis/m94_selfcheck.txt`、`m94_demo_fast.txt` |
 | 文档门禁 | __DOCGATE__ | 收口后复跑 |
-| clean-clone | __CLEANCLONE__ | `_analysis/m94_clean_clone_v28_final.md` |
+| clean-clone | HEAD `edc6b50`：**zip 8,516,750 B；初始 3966 = tracked 3964 + 2**（运行后 clone 内另 141 生成产物）；collect **603**（1.88 s）；selfcheck 全部通过（exit 0，3.4 s）；focused **113 passed**（exit 0，6.7 s）；`--fast` **36.6 s** 四项 OK（pytest SKIP，36.4 s）；demo `--fast` exit 0；副本 `F:\gfx100s-emulator\_audit_cleanclone_v28_final` | `_analysis/m94_clean_clone_v28_final.md` |
 
 ## 4. 诚实边界 / 未做
 
