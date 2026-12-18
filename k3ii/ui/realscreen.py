@@ -76,6 +76,35 @@ CAPTION_PANEL_C = (
 PANEL_VARIANTS = ("A", "LV", "C")
 PANEL_CAPTIONS = {"A": CAPTION_PANEL, "LV": CAPTION_PANEL_LV, "C": CAPTION_PANEL_C}
 
+# v27.0：Control Panel 宿主联动（只覆盖 changed 的 host 参数对应格；默认无 override → 原渲染逐字节不变）
+PANEL_HOST_FIELD_BY_VARIANT = {
+    "A": {"focus": 16, "format": 19, "filter": 9},
+    "LV": {"format": 19, "filter": 9},
+    "C": {"exposure_mode": 23, "filter": 9},
+}
+PANEL_HOST_FIELD_LABELS = {"focus": "AF Mode", "format": "File Format", "filter": "HDR Capture",
+                           "exposure_mode": "Exposure Setting"}
+PANEL_C_MODE_PROGRAM = {"P": "Program AE", "Sv": "Sensitivity Priority", "Tv": "Shutter Priority",
+                        "Av": "Aperture Priority", "TAv": "Shutter & Aperture Priority",
+                        "M": "Manual Exposure", "B": "Bulb", "X": "Flash X-Sync"}
+
+
+def panel_host_fields(variant, overrides):
+    """v27.0：该面板变体实际覆盖哪些 host 参数→字段号（仅 overrides 中且属变体映射；默认 {}）。"""
+    mapping = PANEL_HOST_FIELD_BY_VARIANT.get(str(variant), {})
+    if not overrides:
+        return {}
+    return {k: mapping[k] for k in mapping if k in overrides}
+
+
+def panel_host_caption(variant, caption, overrides):
+    """v27.0：面板 caption；有宿主改值格时追加说明，无覆盖原样返回（默认 byte 不变）。"""
+    fields = panel_host_fields(variant, overrides)
+    if not fields:
+        return caption
+    names = " / ".join(PANEL_HOST_FIELD_LABELS.get(k, k) for k in fields)
+    return caption + " · 宿主改值格：" + names + "（仅 changed 项覆盖手册示例）"
+
 # v22：窗口内常驻「按键说明」的图例（逐键写清作用 + 哪些键在当前示意屏无动作；非真机键义）+ 屏幕图形不可点提示
 REALSCREEN_KEY_LEGEND = (
     "DISP/KEY8F：Status → Control Panel → Shooting Info Display selection → Status 三态循环。\n"
@@ -567,7 +596,7 @@ PANEL_C_FIELD_RECTS = {
 }
 
 
-def render_panel(width=W, height=H, variant="A"):
+def render_panel(width=W, height=H, variant="A", values=None):
     """画 K-3 II Control Panel 的 **A 模式（A mode）**宿主近似复刻（m73；手册 印刷 p.12/PDF p.14 左上屏）。
 
     只画 A 模式的 24/28 个字段（1–22,27,28）；23–26 属 C 模式（不画）——不宣称 28/28 在屏。
@@ -575,7 +604,10 @@ def render_panel(width=W, height=H, variant="A"):
     坐标按 480×320 重排（页图扫描很小），图标为自绘近似；非像素级、非固件像素。
     m76：`variant="LV"` 时只把 #16/#17 换成 Live View 面板内容（其余 22 格与 A 逐字节相同）；
     默认 `"A"` 的调用/像素/文字调用序列完全不变。
+    v27.0：`values` 仅含 changed 的 host 参数（focus/format/filter/exposure_mode）时覆盖对应格；
+    默认 None/{} 走原手册示例（逐字节不变）。
     """
+    vals = dict(values) if values else {}
     im = Image.new("RGB", (width, height), BG)
     d = ImageDraw.Draw(im)
     # 所有字段格：EDGE 1px + PANEL 底；#5 例外（选中高亮）
@@ -613,7 +645,10 @@ def render_panel(width=W, height=H, variant="A"):
     _text(d, (41, 134), "OFF", 12, TEXT, anchor="lm")
     # 9：HDR Capture（HDR / OFF 两行）
     _text(d, (147, 118), "HDR", 9, DIM, anchor="ma")
-    _text(d, (147, 131), "OFF", 12, TEXT, anchor="ma")
+    _hdr = str(vals.get("filter", "OFF"))
+    if _hdr.startswith("HDR "):
+        _hdr = _hdr[4:]
+    _text(d, (147, 131), _hdr, 12, TEXT, anchor="ma")
     # 10：Pixel Shift Resolution（3×3 方块 + OFF）
     for gy in range(3):
         for gx in range(3):
@@ -646,7 +681,7 @@ def render_panel(width=W, height=H, variant="A"):
         _text(d, (426, 170), "PEAK", 9, DIM, anchor="ma")
         _text(d, (426, 183), "OFF", 12, TEXT, anchor="ma")
     else:
-        _text(d, (302, 185), "AF.S", 17, TEXT, anchor="lm")
+        _text(d, (302, 185), str(vals.get("focus", "AF.S")), 17, TEXT, anchor="lm")
         d.rounded_rectangle((394, 173, 446, 199), radius=4, fill=(8, 8, 8))
         d.rectangle((416, 182, 426, 192), fill=TEXT)
     # 18：Memory Card Options（→ + 1/2 徽标）
@@ -655,8 +690,8 @@ def render_panel(width=W, height=H, variant="A"):
     for yy, lab in ((219, "1"), (240, "2")):
         d.rounded_rectangle((35, yy, 55, yy + 19), radius=2, outline=TEXT, width=1)
         _text(d, (45, yy + 10), lab, 10, TEXT, anchor="mm")
-    # 19：File Format（JPEG）
-    _text(d, (112, 236), "JPEG", 17, TEXT, anchor="lm")
+    # 19：File Format（JPEG；v27：format changed 时覆盖）
+    _text(d, (112, 236), str(vals.get("format", "JPEG")), 17, TEXT, anchor="lm")
     # 20：JPEG Recorded Pixels...（L + ★★☆ 三颗星，质量推断）
     _text(d, (205, 227), "L", 26, TEXT, anchor="lm")
     _sparkle(d, 236, 224, 6, TEXT)
@@ -691,22 +726,26 @@ def _panel_face_icon(d, cx, cy):
     d.arc((cx - 7, cy - 1, cx + 7, cy + 11), 20, 160, fill=DIM, width=1)
 
 
-def render_panel_lv(width=W, height=H):
+def render_panel_lv(width=W, height=H, values=None):
     """画 Control Panel 的 **Live View 拍摄面板**（m76；24/28 字段；手册 印刷 p.12/PDF p.14 中图）。
 
     与 A 同 rect 布局（1–22,27,28；23–26 未画），#5 ISO AUTO Setting 仍高亮；仅 #16/#17 改内容：
     #16 由 "AF.S" 改人脸+取景角括图标（无文字）；#17 由黑底靶框改 PEAK/OFF 两行。图标为自绘近似。
+    v27.0：`values` 仅 changed 时覆盖 #19 format / #9 filter（#16 为人脸图标不显示 focus 文字）。
     """
-    return render_panel(width, height, variant="LV")   # 只有 #16/#17 分支不同；A 默认路径不动
+    return render_panel(width, height, variant="LV", values=values)   # 只有 #16/#17 分支不同；A 默认路径不动
 
 
-def render_panel_c(width=W, height=H):
+def render_panel_c(width=W, height=H, values=None):
     """画 Control Panel 的 **C 模式面板**（m76；20/28 字段；手册 印刷 p.12/PDF p.14 下图）。
 
     只画 1,2,3,4,6,7,8,9,15,16,17,18,20,21,23,24,25,26,27,28；不画 5,10–14,19,22。
     无宽值行（3 行×5 列；第 3 行第 5 列空，无框）；#23 Exposure Setting 首格选中高亮（页图亮框推断）。
     图标为自绘近似；数值为手册示例；非像素级、非固件像素。
+    v27.0：`values` 仅 changed 时覆盖 #2/#23 exposure_mode（模式名/模式字母）与 #9 filter（HDR）。
+    默认 None/{} 逐字节不变。
     """
+    vals = dict(values) if values else {}
     im = Image.new("RGB", (width, height), BG)
     d = ImageDraw.Draw(im)
     for i, r in PANEL_C_FIELD_RECTS.items():
@@ -714,9 +753,11 @@ def render_panel_c(width=W, height=H):
             _box(d, r, radius=4, fill=(40, 40, 40), outline=TEXT, width=2)
         else:
             _box(d, r, radius=4, fill=PANEL, outline=EDGE)
-    # 1/2：Exposure Setting / Program AE；3：卡槽 1/2 + ▶；4：可拍/可录时间 1:23'45" ×2
+    # 1/2：Exposure Setting / 模式名（默认 P=Program AE；v27：exposure_mode changed 时覆盖模式名）；3：卡槽 1/2 + ▶；4：可拍/可录时间 1:23'45" ×2
+    _c_mode = str(vals.get("exposure_mode", "P"))
+    _c_program = PANEL_C_MODE_PROGRAM.get(_c_mode, "Program AE")
     _text(d, (16, 8), "Exposure Setting", 19)
-    _text(d, (16, 31), "Program AE", 19)
+    _text(d, (16, 31), _c_program, 19 if _c_program == "Program AE" else 13)
     d.polygon([(332, 17), (344, 21), (332, 25)], fill=TEXT)
     for yy, lab in ((8, "1"), (32, "2")):
         d.rounded_rectangle((346, yy, 368, yy + 20), radius=2, outline=TEXT, width=1)
@@ -728,7 +769,7 @@ def render_panel_c(width=W, height=H):
     d.ellipse((35, 78, 44, 87), outline=DIM, width=1)
     d.rounded_rectangle((24, 89, 48, 104), radius=2, outline=DIM, width=1)
     d.ellipse((33, 93, 39, 99), outline=DIM, width=1)
-    _text(d, (56, 88), "P", 22, TEXT, anchor="lm")
+    _text(d, (56, 88), _c_mode, 22 if len(_c_mode) <= 2 else 17, TEXT, anchor="lm")
     d.line([(82, 88), (86, 94), (90, 88)], fill=TEXT, width=2)
     # 6：Highlight Correction（菱形 + AUTO）
     d.line([(118, 77), (130, 88), (118, 99), (106, 88), (118, 77)], fill=DIM, width=1)
@@ -741,9 +782,12 @@ def render_panel_c(width=W, height=H):
     d.ellipse((295, 79, 313, 97), outline=DIM, width=1)
     d.ellipse((300, 84, 308, 92), outline=DIM, width=1)
     _text(d, (319, 88), "OFF", 12, TEXT, anchor="lm")
-    # 9：HDR Capture（HDR / OFF 两行）
+    # 9：HDR Capture（HDR / OFF 两行；v27：filter changed 时覆盖）
+    _c_hdr = str(vals.get("filter", "OFF"))
+    if _c_hdr.startswith("HDR "):
+        _c_hdr = _c_hdr[4:]
     _text(d, (426, 77), "HDR", 9, DIM, anchor="ma")
-    _text(d, (426, 90), "OFF", 12, TEXT, anchor="ma")
+    _text(d, (426, 90), _c_hdr, 12, TEXT, anchor="ma")
     # 16：AF Mode/Contrast AF —— 人脸 + 四角取景括（无文字）
     _panel_face_icon(d, 54, 140)
     # 17：Focusing area / Focus Peaking（PEAK / OFF 两行）
@@ -1532,12 +1576,15 @@ class RealStatusSource:
         if page == "status":
             im = render_status(values=self.host_params.status_values())
         elif page == "panel":
+            _panel_ov = self.host_params.panel_overrides()
             if self.panel_variant == "LV":
-                im = render_panel_lv()
+                im = render_panel_lv(values=_panel_ov) if _panel_ov else render_panel_lv()
             elif self.panel_variant == "C":
-                im = render_panel_c()
+                im = render_panel_c(values=_panel_ov) if _panel_ov else render_panel_c()
             else:
-                im = render_panel()
+                im = render_panel(values=_panel_ov) if _panel_ov else render_panel()
+            # v27：有 changed 的 host 覆盖格时，caption 追加『宿主改值格：…』说明；无覆盖=原 caption。
+            self.caption = panel_host_caption(self.panel_variant, PANEL_CAPTIONS[self.panel_variant], _panel_ov)
         elif page == "select":
             im = render_info_select(values=self.host_params.status_values())
         elif page == "liveview":
@@ -1575,6 +1622,8 @@ class RealStatusSource:
             info["fields_drawn"] = {"A": len(PANEL_A_IDS), "LV": len(PANEL_LV_IDS), "C": len(PANEL_C_IDS)}[v]
             info["fields_total"] = len(PANEL_ITEMS)
             info["variant_key"] = "4WL/4WR (host demo)"
+            info["panel_host_overrides"] = dict(_panel_ov)
+            info["panel_host_fields"] = panel_host_fields(v, _panel_ov)
         elif page == "liveview":
             info["fields"] = len(LIVEVIEW_ITEMS)
             info["live_view_placeholder"] = True

@@ -56,6 +56,18 @@
 | 04:18–04:19 | **v26 clean-clone**（HEAD 1cff3b7）：zip 8,201,886 B；**3947 = tracked 3945 + 2**；collect **593**（1.82 s）；selfcheck 全部通过（3.5 s）；focused **103 passed**（5.9 s）；`--fast` **38.1 s**（四项 37.9 s；verify_all 23.3/verify_lv 13.4/consistency 1.3）；demo exit0（14.1 s）；日志 `m90_clean_clone_v26_final.txt` | 本轮实测 |
 | 04:18–04:20 | 并行开始 **v27.0 Control Panel 宿主联动**：拷入 staged `realscreen.py/hostparams.py/test_ui_panel_hostsync.py`；targeted 44 passed；4 张动态 panel PNG 生成并目视通过（A: HDR1/AF.C/RAW+；LV: HDR2/RAW+；C: TAv/Shutter & Aperture Priority/HDR 3；C M/Manual Exposure；文字不溢出）；隐藏 Tk smoke `v27_panel_smoke.py` 通过（app 抓帧→PNG→caption_label 更新/bytes 相等/reset 回默认）；提交 v26 clean 报告后继续 v27 文档/全量验证 | 本轮实测 |
 
+## 阶段 4：v27.0 Control Panel 宿主联动（04:18–04:2x）
+
+| 时刻 | 事件 | 证据 |
+|---|---|---|
+| 04:18–04:20 | 实现/合入：`HostParams.PANEL_HOST_KEYS/panel_overrides`；`render_panel/LV/C(values=None)` changed-only 覆盖 #9 HDR(filter)/#16 focus(A)/#19 format(A·LV)/C #23 模式字母+#2 模式全名(exposure_mode)；`panel_host_fields/panel_host_caption`；RealStatusSource `_render('panel')` 传 overrides、更新 caption、info 加 `panel_host_overrides`/`panel_host_fields`；新增 `tests/test_ui_panel_hostsync.py` 3 tests；既有 panel hash/金标全过 | 本轮实测 |
+| 04:20–04:21 | 4 张动态 PNG 生成（`v27_panel_demo.py`→`docs/images/k3ii-v27-*.png`）并目视：A AF.C/RAW+/HDR 1、LV RAW+/HDR 2、C TAv/Shutter & Aperture Priority/HDR 3、C M/Manual Exposure；隐藏 smoke `v27_panel_smoke.py` 通过（含修正 C 预期：filter HDR 1 在 C 也映射 → 初次切 C 应显示 HDR 1；final 全 True） | 本轮实测 |
+| 04:21–04:22 | 测试：collect **596**（源 def 582）；focused **106 passed**；无字体 **101 passed, 5 skipped**；报告 `m93_v27_panel_hostsync.md`、入口/收口 v27.0 写入 | 本轮实测 |
+| 04:22–04:24 | README（596/582）、审计 item17、计划 §9、报告/入口/收口 v27；doc audit 162/162/0；consistency 全部一致 | 本轮实测 |
+| 04:22:08–04:29:35 | **全量 gate（596）**（job `pwsh-64a7fe7fb2c54b52`，wrapper exit 0）→ `_analysis/m93_gate_full_596.txt`：**596 passed, 0 skipped, 1 warning in 410.37 s**（pytest 411.2 / verify_all 22.7 / verify_lv 12.3 / consistency 1.1）；四项 **447.3 s**；**AV 148** | `m93_gate_full_596.txt` |
+| 04:29–04:32 | **verify_evening exit 0、全部通过**（9 段 16 项 OK）；`--selfcheck` exit 0（全部通过）；`run_demo --fast` exit 0；日志 `m93_verify_evening.txt`/`m93_selfcheck.txt`/`m93_demo_fast.txt` | 本轮实测 |
+| 04:32– | 填数并提交 v27.0；clean-clone v27；随后拷入 v28.0 暂存改动（宿主窗口偏好 JSON） | （下续） |
+
 ### v24.0 完成项（已编码）
 
 - M84 `window_layout.py`（纯逻辑；`WindowLayout` + `arrange_positions` + `overlapping_pairs`）+ TkApp 面板管理（open/close/toggle/arrange/configure防抖/主窗 close 清理）＋按钮（仅 realscreen；其它模式工具栏不变）。
