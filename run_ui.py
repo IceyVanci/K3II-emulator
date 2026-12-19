@@ -163,7 +163,7 @@ def main(argv=None):
     if args.ui_info:
         from k3ii.ui.viewport import parse_sim_workarea, viewport_info
         sim = None
-        if args.sim_workarea:
+        if args.sim_workarea is not None:
             try:
                 sim = parse_sim_workarea(args.sim_workarea)
             except ValueError as exc:
@@ -171,7 +171,7 @@ def main(argv=None):
                 return 2
         print(json.dumps(viewport_info(simulated_workarea=sim), ensure_ascii=False, indent=2))
         return 0
-    if args.sim_workarea:
+    if args.sim_workarea is not None:
         print("--sim-workarea 仅用于 --ui-info 诊断（v35.0 C1；不改变真实窗口/显示器）")
         return 2
     if args.camera:

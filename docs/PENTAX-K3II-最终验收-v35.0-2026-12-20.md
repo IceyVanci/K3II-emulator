@@ -26,10 +26,10 @@
 
 | 验收项 | 判据 | 当前结果 |
 |---|---|---|
-| 纯逻辑模块 | viewport.py 仅 stdlib ctypes/math/os/sys；无 Tk/PIL/unicorn/固件导入；schema ui-viewport-v1 | PASS（AST 测试） |
+| 纯逻辑模块 | viewport.py 仅 stdlib ctypes/math/os/sys；无 Tk/PIL/unicorn/固件导入；schema ui-viewport-v1；k3ii.ui 惰性导出 | PASS（AST + 运行时 sys.modules/audit hook） |
 | 工作区/DPI 诊断 | 本机只读实测 work_area 2560×1392、dpi 1.0、full、fit 1034×1293；不改任何状态 | PASS（`run_ui --ui-info`） |
-| 分类/fit/clamp/scale | 分类边界 1050×1349；多工作区 fit 不越界；clamp/位置夹取；auto/显式 scale 验证 | PASS（9 tests） |
-| CLI | `--ui-info` 不建窗/不依赖镜像/检查点；sim-workarea 显式 simulated；非法/孤立退出 2；`--help` 列出 | PASS（子进程黄金） |
-| 测试计数 | collect 657（648+9）；源 def 643；20 focused 165 passed | PASS |
+| 分类/fit/clamp/scale（reviewer 修复后） | full 边界 **1066×1349**（含窗框宽 16）；多工作区 fit 不越界（1024→992×712 等）；clamp 能放入但无留白时不越界、仅超大时贴左/上并保留溢出；auto/显式 scale/round/非法验证 | PASS（10 tests） |
+| CLI/导入链（reviewer 修复后） | `--ui-info` 不建窗、不依赖镜像/检查点（复制 run_ui 到无资产临时目录仍 rc0）；运行时无 tkinter/PIL/unicorn/session/input/TkApp 导入、不读镜像/检查点/帧；空/非法/孤立 `--sim-workarea` 退出 2；`--help` 列出；旧 EmulatorSession 导入可用 | PASS（子进程黄金 + 隔离/审计） |
+| 测试计数 | collect 658（648+10）；源 def 644；20 focused 166 passed | PASS |
 | 全量 gate / clean-clone / 复核 | C1 提交后实跑；文档/门禁一致 | 待回填 |
-| 诚实边界 | C1 未接入真实窗口布局/未应用 tk scaling；C2 接入；模拟不等价真实 DPI 屏 | 已写明 |
+| 诚实边界 | C1 未接入真实窗口布局；C1 无 `--ui-scale` CLI（仅 API/诊断字段，C2 新增并应用）；模拟不等价真实 DPI 屏 | 已写明 |

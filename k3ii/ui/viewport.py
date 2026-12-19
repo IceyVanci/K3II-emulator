@@ -27,19 +27,72 @@ UI_SCALE_MAX = 2.0
 SPI_GETWORKAREA = 0x0030
 
 
-def _as_int_pair(value, name):
+def _integer(value, name, positive=False):
+    """严格整数转换：拒绝 bool、非整数值 float、NaN/Inf；允许数字字符串（旧行为）。"""
+    if isinstance(value, bool):
+        raise ValueError("%s 不接受布尔值: %r" % (name, value))
+    if isinstance(value, float):
+        if not math.isfinite(value) or not value.is_integer():
+            raise ValueError("%s 需为整数: %r" % (name, value))
+        out = int(value)
+    elif isinstance(value, int):
+        out = value
+    elif isinstance(value, str):
+        s = value.strip()
+        if not s or any(ch not in "+-0123456789" for ch in s):
+            raise ValueError("%s 需为整数: %r" % (name, value))
+        try:
+            out = int(s)
+        except Exception:
+            raise ValueError("%s 需为整数: %r" % (name, value))
+    else:
+        raise ValueError("%s 需为整数: %r" % (name, value))
+    if positive and out <= 0:
+        raise ValueError("%s 需为正数: %r" % (name, value))
+    return out
+
+
+def _as_int_pair(value, name, allow_zero=False):
+    """严格取二元正整数（allow_zero 时可为 0，用于 chrome）。拒绝顶层字符串/映射。"""
+    if isinstance(value, (str, bytes, bytearray, dict)) or value is None:
+        raise ValueError("%s 需为两个整数: %r" % (name, value))
     try:
-        a, b = value
-        a, b = int(a), int(b)
+        items = tuple(value)
     except Exception:
         raise ValueError("%s 需为两个整数: %r" % (name, value))
-    if a <= 0 or b <= 0:
+    if len(items) != 2:
+        raise ValueError("%s 需为两个整数: %r" % (name, value))
+    a = _integer(items[0], name, positive=not allow_zero)
+    b = _integer(items[1], name, positive=not allow_zero)
+    if not allow_zero and (a <= 0 or b <= 0):
         raise ValueError("%s 需为正数: %r" % (name, value))
+    if allow_zero and (a < 0 or b < 0):
+        raise ValueError("%s 不能为负: %r" % (name, value))
     return a, b
 
 
+def _chrome_dims(chrome):
+    if chrome is None:
+        return 0, 0
+    return _as_int_pair(chrome, "chrome", allow_zero=True)
+
+
+def _margin(margin):
+    if isinstance(margin, bool):
+        raise ValueError("margin 需为非负整数: %r" % (margin,))
+    m = _integer(margin if margin is not None else 0, "margin")
+    if m < 0:
+        raise ValueError("margin 不能为负: %r" % (margin,))
+    return m
+
+
 def normalize_work_area(value):
-    """把 (w,h) 或 (left,top,w,h) 归一为 (left,top,w,h)，并校验尺寸为正整数。"""
+    """把 (w,h) 或 (left,top,w,h) 归一为 (left,top,w,h)，并严格校验整数/正尺寸。
+
+    拒绝顶层字符串/bytes/映射/bool/NaN/非整 float；序列元素允许数字字符串（向后兼容测试）。
+    """
+    if isinstance(value, (str, bytes, bytearray, dict)) or value is None:
+        raise ValueError("work_area 非法: %r" % (value,))
     try:
         items = tuple(value)
     except Exception:
@@ -48,10 +101,7 @@ def normalize_work_area(value):
         w, h = _as_int_pair(items, "work_area")
         return (0, 0, w, h)
     if len(items) == 4:
-        try:
-            l, t, w, h = (int(v) for v in items)
-        except Exception:
-            raise ValueError("work_area 需为 4 个整数: %r" % (value,))
+        l, t, w, h = (_integer(v, "work_area") for v in items)
         if w <= 0 or h <= 0:
             raise ValueError("work_area 宽高需为正: %r" % (value,))
         return (l, t, w, h)
@@ -82,21 +132,26 @@ def _user32():
         return None
 
 
-def get_screen_size():
-    """只读 Win32 主屏尺寸；非 Windows/失败回退 DEFAULT_SCREEN。"""
+def _probe_screen_size():
+    """只读 Win32 主屏尺寸；返回 (size, source)，source ∈ {'win32','fallback'}。"""
     u = _user32()
     if u is not None:
         try:
             w, h = int(u.GetSystemMetrics(0)), int(u.GetSystemMetrics(1))
             if w > 0 and h > 0:
-                return (w, h)
+                return (w, h), "win32"
         except Exception:
             pass
-    return DEFAULT_SCREEN
+    return DEFAULT_SCREEN, "fallback"
 
 
-def get_work_area(screen=None):
-    """主屏工作区 `(left,top,width,height)`：Windows SPI_GETWORKAREA；失败回退整屏 (0,0,sw,sh)。"""
+def get_screen_size():
+    """只读 Win32 主屏尺寸；非 Windows/失败回退 DEFAULT_SCREEN（来源见 viewport_info.screen_source）。"""
+    return _probe_screen_size()[0]
+
+
+def _probe_work_area(screen=None):
+    """返回 (work_area, source)，source ∈ {'win32','fallback'}；真实工作区需宽≥320/高≥240 才接受。"""
     sw, sh = _as_int_pair(screen, "screen") if screen is not None else get_screen_size()
     u = _user32()
     if u is not None:
@@ -111,10 +166,16 @@ def get_work_area(screen=None):
             ok = spi(SPI_GETWORKAREA, 0, ctypes.byref(rect), 0)
             w, h = int(rect.right - rect.left), int(rect.bottom - rect.top)
             if ok and w >= 320 and h >= 240:
-                return (int(rect.left), int(rect.top), w, h)
+                return (int(rect.left), int(rect.top), w, h), "win32"
         except Exception:
             pass
-    return (0, 0, int(sw), int(sh))
+    return (0, 0, int(sw), int(sh)), "fallback"
+
+
+def get_work_area(screen=None):
+    """主屏工作区 `(left,top,width,height)`：Windows SPI_GETWORKAREA（需≥320×240）；失败回退整屏 (0,0,sw,sh)。
+    回退来源可用 viewport_info.work_area_source 区分（'win32'/'fallback'/'simulated'）。"""
+    return _probe_work_area(screen)[0]
 
 
 def get_dpi_ratio(root=None):
@@ -155,45 +216,50 @@ def resolve_ui_scale(spec=UI_SCALE_DEFAULT, dpi_ratio=1.0):
     except Exception:
         raise ValueError("ui-scale 需为 auto 或 %.2f..%.2f 的数字: %r" % (UI_SCALE_MIN, UI_SCALE_MAX, spec))
     if not math.isfinite(v) or v < UI_SCALE_MIN or v > UI_SCALE_MAX:
-        raise ValueError("ui-scale 超出范围 %.2f..%.2f: %r" % (UI_SCALE_MIN, UI_SCALE_MAX, spec))
+        raise ValueError("ui-scale 超出范围 %.2f..%.2f（含非有限数）: %r" % (UI_SCALE_MIN, UI_SCALE_MAX, spec))
     return round(v, 2)
 
 
 def classify_viewport(work_area, design=DESIGN_MAIN, chrome=MAIN_CHROME, margin=VIEW_MARGIN):
-    """工作区能否放下设计主窗（加窗框/标题余量+留白）：能→'full'，否则→'compact'。"""
+    """工作区能否放下设计主窗（含窗框宽 16/高 40 + 两侧留白）：能→'full'，否则→'compact'。"""
     _l, _t, w, h = normalize_work_area(work_area)
     dw, dh = _as_int_pair(design, "design")
-    m = max(0, int(margin))
-    ch = int(tuple(chrome)[1]) if chrome is not None else 0
-    full = (dw + 2 * m <= w) and (dh + ch + 2 * m <= h)
+    m = _margin(margin)
+    cw, ch = _chrome_dims(chrome)
+    full = (dw + cw + 2 * m <= w) and (dh + ch + 2 * m <= h)
     return VIEW_FULL if full else VIEW_COMPACT
 
 
 def fit_main_size(work_area, design=DESIGN_MAIN, chrome=MAIN_CHROME, margin=VIEW_MARGIN):
-    """适配后的主窗客户区尺寸（不超过工作区-窗框-留白；不放大超过设计尺寸）。"""
+    """适配后的主窗**客户区**尺寸：扣窗框宽 16/高 40 与两侧留白；不放大超过设计尺寸。"""
     _l, _t, w, h = normalize_work_area(work_area)
     dw, dh = _as_int_pair(design, "design")
-    m = max(0, int(margin))
-    ch = int(tuple(chrome)[1]) if chrome is not None else 0
-    max_w = max(1, w - 2 * m)
+    m = _margin(margin)
+    cw, ch = _chrome_dims(chrome)
+    max_w = max(1, w - cw - 2 * m)
     max_h = max(1, h - ch - 2 * m)
     return (min(dw, max_w), min(dh, max_h))
 
 
 def clamp_point(x, y, width, height, work_area, margin=VIEW_MARGIN):
-    """把窗口左上角夹到工作区内（尽量保留原位置；放不下则贴左上留白）；返回 (x,y)。"""
+    """把窗口左上角夹到工作区内并尽量保留留白；返回 (x,y)。
+    * 窗口该轴尺寸 ≤ 工作区：自动收缩该轴有效留白（`min(margin, (avail-size)//2)`），保证整窗不越界；
+    * 窗口该轴大于工作区：无法全放下——贴工作区左/上缘 (l/t)，右/下溢出明确保留（不假装放得下）。
+    """
     l, t, ww, hh = normalize_work_area(work_area)
     w, h = _as_int_pair((width, height), "window size")
-    m = max(0, int(margin))
+    m = _margin(margin)
     x, y = int(x), int(y)
-    if w + 2 * m <= ww:
-        x = max(l + m, min(x, l + ww - m - w))
+    if w <= ww:
+        em = min(m, max(0, (ww - w) // 2))
+        x = max(l + em, min(x, l + ww - em - w))
     else:
-        x = l + m
-    if h + 2 * m <= hh:
-        y = max(t + m, min(y, t + hh - m - h))
+        x = l
+    if h <= hh:
+        em = min(m, max(0, (hh - h) // 2))
+        y = max(t + em, min(y, t + hh - em - h))
     else:
-        y = t + m
+        y = t
     return (x, y)
 
 
@@ -234,18 +300,30 @@ def viewport_info(root=None, ui_scale=UI_SCALE_DEFAULT, simulated_workarea=None)
     if root is not None:
         try:
             screen = (int(root.winfo_screenwidth()), int(root.winfo_screenheight()))
+            screen_source = "root"
         except Exception:
-            screen = get_screen_size()
+            screen, screen_source = _probe_screen_size()
     else:
-        screen = get_screen_size()
+        screen, screen_source = _probe_screen_size()
     if simulated_workarea is not None:
         work = normalize_work_area(simulated_workarea)
         simulated = True
+        work_source = "simulated"
     elif root is not None:
-        work = work_area_for_root(root)
+        override = getattr(root, "work_area_override", None)
+        if override is None:
+            override = getattr(root, "work_area", None)
+        if override is not None:
+            work = normalize_work_area(override)
+            work_source = "root_override"
+        elif hasattr(root, "tk") and callable(getattr(root, "winfo_id", None)):
+            work, work_source = _probe_work_area(screen)
+        else:
+            work = (0, 0, int(screen[0]), int(screen[1]))
+            work_source = "screen_fallback"
         simulated = False
     else:
-        work = get_work_area(screen)
+        work, work_source = _probe_work_area(screen)
         simulated = False
     dpi = get_dpi_ratio(root)
     eff = resolve_ui_scale(ui_scale, dpi)
@@ -253,7 +331,9 @@ def viewport_info(root=None, ui_scale=UI_SCALE_DEFAULT, simulated_workarea=None)
         "schema": VIEWPORT_SCHEMA,
         "platform": sys.platform,
         "screen": [int(screen[0]), int(screen[1])],
+        "screen_source": screen_source,
         "work_area": [int(v) for v in work],
+        "work_area_source": work_source,
         "dpi_ratio": float(dpi),
         "ui_scale": str(ui_scale),
         "ui_scale_effective": float(eff),

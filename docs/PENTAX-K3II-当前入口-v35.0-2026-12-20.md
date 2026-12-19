@@ -2,7 +2,7 @@
 
 > **最新入口**（优先于 [v34.0 入口](PENTAX-K3II-当前入口-v34.0-2026-12-19.md) 及更早；v35.0 长程目标见 [长期自主完善计划 v35.0](PENTAX-K3II-长期自主完善计划-v35.0-2026-12-19.md)）。
 > 触发：用户 2026-12-20 00:01（本机时间）要求「根据表单自主执行长程任务，持续到 09:30 再收尾」→ 建立 goal 并按计划先做 **Phase B（Menu P2）**；随后继续 Phase C / A / D。
-> 基线：`aab963a`（Phase B 最终收据）；当前测试 **657 项**（源文件 `def test_` 643；20 UI focused 165 passed；Phase B 最终 gate 见 §2；Phase C1 gate 见 §5 待回填）；报告 `_analysis/m108_v35_menu_p2.md`、`_analysis/m110_v35_c1_viewport.md`。
+> 基线：`aab963a`（Phase B 最终收据）；当前测试 **658 项**（源文件 `def test_` 644；20 UI focused 166 passed；Phase B 最终 gate 见 §2；Phase C1 修订后 gate 见 §5 待回填）；报告 `_analysis/m108_v35_menu_p2.md`、`_analysis/m110_v35_c1_viewport.md`、`_analysis/m110_review_v35_c1.md`。
 
 ## 0. 现在是什么（Phase B：宿主演示菜单 P2）
 
@@ -56,10 +56,11 @@
 - v35.0（本入口、[收口](PENTAX-K3II-收口-v35.0-2026-12-20.md)、[自主推进](PENTAX-K3II-自主推进-v35.0-2026-12-20.md)、[最终验收](PENTAX-K3II-最终验收-v35.0-2026-12-20.md)）；报告 `_analysis/m108_v35_menu_p2.md`；独立复核 `_analysis/m108_review_v35_b.md`；手册提取 `_analysis/m106_manual_menu_p2_extract.md`；Phase A 侦察 `_analysis/m107_phase_a_scout.md`；Phase C 侦察 `_analysis/m109_phase_c_recon.md`；旧 v34.2 [修复](PENTAX-K3II-修复-v34.2-2026-12-19.md)。
 - 历史：[v34.0 入口](PENTAX-K3II-当前入口-v34.0-2026-12-19.md)、[v34.0 收口](PENTAX-K3II-收口-v34.0-2026-12-19.md)、[最终验收 v24–v33](PENTAX-K3II-最终验收-v24-v33-2026-12-19.md)。
 
-## 5. Phase C1（视口纯逻辑 + 工作区/DPI 离屏诊断，进行中）
+## 5. Phase C1（视口纯逻辑 + 工作区/DPI 离屏诊断；reviewer 修复后）
 
-- **新 `k3ii/ui/viewport.py`**（仅 ctypes/math/os/sys；不 import Tk/PIL/unicorn/固件）：screen（Win32 GetSystemMetrics）；work area（SystemParametersInfoW SPI_GETWORKAREA；本机实测 2560×1392，任务栏 48px）；DPI ratio（root.winfo_fpixels('1i')/96 或 GetDpiForSystem/96；本机 1.0）；`resolve_ui_scale`（auto/显式 0.75–2.0）；`classify_viewport`（full/compact；full 边界 1050×1349）；`fit_main_size`（不放大，按工作区-窗框-留白夹取）；`clamp_point/clamp_positions`；`parse_sim_workarea`/`normalize_work_area`；`work_area_for_root`（真 Tk 读工作区，fake root 回退整屏保持旧测试）；`viewport_info`（schema ui-viewport-v1）。
-- **新 `run_ui.py --ui-info [--sim-workarea WxH]`**：在导入 TkApp/启动引擎/检查镜像前处理；不建窗、不碰固件/镜像/检查点；打印 JSON 后退出 0；非法模拟/孤立 `--sim-workarea` 退出 2。本机输出：screen [2560,1440]、work_area [0,0,2560,1392]、dpi_ratio 1.0、ui_scale_effective 1.0、viewport_class full、fit_main [1034,1293]、simulated false。模拟 `--sim-workarea 1366x728`：compact、fit [1034,672]、simulated true（screen 仍报真实值）。
-- **测试**：新 `tests/test_ui_viewport.py` **9 tests**（分类边界、fit 多场景、scale、解析/校验、clamp、fake/host 探针、info 实际/模拟/root DPI、AST 无 Tk/固件导入、CLI JSON 黄金/错误码/help）。collect **657**（648+9）；源 def **643**；20 focused 文件 **165 passed**。
-- **边界**：C1 是**纯逻辑/只读诊断**，**尚未改变真实窗口大小/布局**，`--ui-scale` 尚未应用到 Tk；`--sim-workarea` 是显式模拟（simulated:true），不等价真实 125%/150% DPI 屏；C2 才接入主窗 fit/compact、面板工作区安全布局/多列与位置 clamp。不写固件/检查点/引擎，不改旧屏像素。
-- **收据（待回填）**：C1 提交/gate/clean-clone/reviewer 待运行后填入（预计 `_analysis/m110_gate_v35_c1.txt`）。
+- **新 `k3ii/ui/viewport.py`**（仅 ctypes/math/os/sys；不 import Tk/PIL/unicorn/固件）：screen（Win32 GetSystemMetrics）；work area（SystemParametersInfoW SPI_GETWORKAREA；本机实测 2560×1392，任务栏 48px）；DPI ratio（root.winfo_fpixels('1i')/96 或 GetDpiForSystem/96）；`resolve_ui_scale`（auto/显式 0.75–2.0；API，非 CLI）；`classify_viewport`（full/compact；**窗框宽 16 已计入：full 边界 1066×1349**）；`fit_main_size`（客户区尺寸 `min(1034,w-16-2m)`×`min(1293,h-40-2m)`，不放大）；`clamp_point/clamp_positions`（能放入但放不下双留白时收缩该轴留白；仅超出工作区时贴左/上并保留溢出事实）；`parse_sim_workarea`/`normalize_work_area`（严格输入校验）；`work_area_for_root`；`viewport_info`（schema ui-viewport-v1；含 screen_source/work_area_source）。
+- **新 `run_ui.py --ui-info [--sim-workarea WxH]`**：在导入 TkApp/实例化/启动 EmulatorSession、检查镜像/检查点之前返回；不建窗、不启动引擎、不读镜像；`k3ii/ui/__init__.py` 改 PEP 562 惰性导出——**诊断链不加载 unicorn/Tk/PIL/session**（运行时 sys.modules/audit hook 测试）；旧 `from k3ii.ui import EmulatorSession` 仍可用。空/非法/孤立 `--sim-workarea` 均退出 2。本机输出：screen/source win32 [2560,1440]、work_area/source win32 [0,0,2560,1392]、dpi_ratio 1.0、ui_scale_effective 1.0、full、fit_main [1034,1293]、simulated false。模拟 1366×728：compact、fit [1034,672]、work_area_source simulated、simulated true。
+- **测试**：新 `tests/test_ui_viewport.py` **10 tests**（chrome 宽 full/fit 边界 1066×1349 与 992/768 等；scale auto/显式/round/非法；严格 parse/normalize；clamp 边界/偏移/超出工作区；fake/override/host 探针；info 来源与 DPI 关系式；AST 无依赖；包惰性导出+旧导入；CLI 无资产隔离目录 + sys.modules/audit hook + 空/非法/孤立退出 2 + help）。collect **658**（648+10）；源 def **644**；20 focused 文件 **166 passed**。
+- **reviewer-v35-c1**：`_analysis/m110_review_v35_c1.md`（初轮 0 Blocker / 2 Major / 6 Minor / 5 Nit）。修复：M1 chrome 宽；M2 惰性包初始化+运行时审计/无资产测试；m1 clamp、m2 空 sim、m3 文档（C1 无 `--ui-scale` CLI）、m4 严格校验、m5 隔离/运行时测试、m6 DPI 关系式；N1/N2/N4 同步。addendum 待回填。
+- **边界**：C1 是**纯逻辑/只读诊断**，**尚未改变真实窗口大小/布局**；C1 没有 `--ui-scale` CLI（纯函数/诊断字段已备；C2 才新增并应用 Tk scaling/尺寸）；`--sim-workarea` 是显式模拟（simulated:true），不等价真实 125%/150% DPI 屏；C2 才接入主窗 fit/compact、面板工作区安全布局/多列与位置 clamp。不写固件/检查点/引擎，不改旧屏像素。
+- **收据**：初轮 `d8cf23c` gate 657 passed/427.86s 等为修复前历史；修订后提交/gate/clean-clone/addendum 待回填（预计 `_analysis/m110_gate_c1_final.txt`）。

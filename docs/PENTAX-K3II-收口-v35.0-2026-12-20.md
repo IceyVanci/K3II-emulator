@@ -65,15 +65,17 @@
 
 ### 7.1 交付
 
-- `k3ii/ui/viewport.py` + `tests/test_ui_viewport.py`（9 tests）+ `run_ui.py --ui-info [--sim-workarea WxH]`（不建窗；在导入 TkApp/启动引擎前返回）；报告 `_analysis/m110_v35_c1_viewport.md`。
+- `k3ii/ui/viewport.py` + `tests/test_ui_viewport.py`（**10 tests**，reviewer 修复后）+ `run_ui.py --ui-info [--sim-workarea WxH]`（不建窗；不导入 TkApp/不启动引擎；`k3ii/ui/__init__.py` 惰性导出使诊断链不加载 unicorn/Tk/PIL/session）；报告 `_analysis/m110_v35_c1_viewport.md`、复核 `_analysis/m110_review_v35_c1.md`。
 - 主机实测：screen 2560×1440、work_area 2560×1392、dpi_ratio 1.0、full、fit_main 1034×1293、simulated false。模拟 1366×728：compact、fit_main 1034×672、simulated true。
-- 计数：collect **657**（648+9）；源 def **643**；20 UI focused（19 + viewport）**165 passed**。
-- 诚实边界：C1 是纯逻辑/只读诊断；`--ui-scale` 仅解析未应用；`--sim-workarea` 是显式模拟；未做真实 DPI 屏验证；未发布、未改固件/镜像/检查点/引擎/旧屏像素。
+- 计数（修订后）：collect **658**（648+10）；源 def **644**；20 UI focused（19 + viewport）**166 passed**（以最终实跑为准）。
+- reviewer-v35-c1（初轮 0 Blocker / 2 Major / 6 Minor / 5 Nit）：M1 已修（chrome 宽 16 计入 full 边界 **1066×1349**/fit 宽度 992/768 等）；M2 已修（惰性包初始化 + sys.modules/audit hook/无资产隔离测试；`--ui-info` 不加载 unicorn/Tk/PIL/session）；m1 clamp 边界、m2 空 `--sim-workarea=`、m3 文档、m4 严格校验、m5 隔离/运行时测试、m6 DPI 关系式；N1/N2/N4 同步。addendum 待回填。
+- 诚实边界：C1 是纯逻辑/只读诊断；**C1 没有 `--ui-scale` CLI**（仅 `resolve_ui_scale()` API/诊断字段；C2 才新增 CLI 并应用 Tk scaling/尺寸）；`--sim-workarea` 是显式模拟（simulated:true）；未做真实 DPI 屏验证；未发布、未改固件/镜像/检查点/引擎/旧屏像素；**C1 尚未改变真实窗口几何/布局**。
 
-### 7.2 收据（待回填）
+### 7.2 收据
 
-- 提交：待填（C1_COMMIT）。
-- 全量 gate：待填（`_analysis/m110_gate_v35_c1.txt`）。
-- 辅助/无字体：待填。
-- clean-clone：待填（`_analysis/m110_clean_clone_v35_c1.txt`）。
-- 独立复核 reviewer-v35-c1：待填。
+- 初轮（含待修 M1/M2）：提交 `d8cf23c`；全量 gate HEAD `d8cf23c` 657 passed/427.86s/四项466.5s/AV149/exit0（`_analysis/m110_gate_v35_c1.txt`）；clean-clone（zip 10,194,572B/tracked 4048/initial 4050）与辅助/无字体 177 passed,5 skipped（`m110_*_c1.txt`）——**已被修订后收据取代**。
+- **修订后提交**：待填（C1_FIX_COMMIT）。
+- **修订后全量 gate**：待填（`_analysis/m110_gate_c1_final.txt`）。
+- **修订后辅助/无字体**：待填（预期无字体 178 passed,5 skipped）。
+- **修订后 clean-clone**：待填（`_analysis/m110_clean_clone_c1_final.txt`）。
+- **reviewer-v35-c1 addendum**：待回填。

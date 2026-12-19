@@ -19,7 +19,9 @@
 | 01:25+ | B-1 收据提交 | 更新 m108/入口/收口/验收/推进并提交；进入 Phase C1 | 进行中 |
 | 01:26–01:29 | B-1 收口 | 最终收据+review addendum 提交 `aab963a`；Phase B 完成 | 工作树 clean；B 全部 DoD 闭环 |
 | 01:29–01:38 | C1 实现 | 新 viewport.py（工作区/DPI/fit/compact/clamp/scale 解析）；run_ui --ui-info/--sim-workarea（不建窗）；tests/test_ui_viewport.py 9 tests；实测本机 2560×1392/full、模拟1366×728/compact | collect 657；focused 20 files 165 passed；报告 m110 |
-| 01:38+ | C1 收尾 | 文档；提交；全量 gate；clean-clone；reviewer；开始 C2 | 进行中 |
+| 01:38–01:42 | C1 gate/clone | HEAD d8cf23c 全量 gate 657 passed/427.86s/四项466.5s/AV149/exit0；初轮辅助/无字体 177+5；初轮 clean-clone 全过 | 初轮收据（后被替换） |
+| 01:42–01:48 | C1 reviewer 修复 | reviewer-v35-c1：0 Blocker/2 Major/6 Minor/5 Nit；修 M1 chrome 宽16（full 1066×1349/fit 992/768）、M2 惰性包初始化+运行时审计/无资产测试、m1 clamp 边界、m2 空sim=退出2、m3 文档、m4 严格校验、m5 隔离、m6 DPI 关系式、N1/N2/N4；test_ui_viewport 10 tests | collect 658/源def644/20 focused 166；提交后重跑 C1 最终 gate/clone/addendum |
+| 01:48+ | C1 最终收尾 | 重跑 gate/clean-clone/辅助；reviewer addendum；开始 C2 接入 | 进行中 |
 
 ## 2. 关键决策与发现
 
@@ -28,7 +30,8 @@
 - **BFS 避免乘积爆炸**：P2 菜单内部状态 ~14 页签×行；若从每个可达来源态展开 MENU 内部状态，8s 已 19.6 万状态。改为非菜单态全量 BFS + 13 来源等价类逐一 MENU 进入/退出验证，保留 caption 一致性回归且测试快速通过。
 - **P2 导航语义**：根页 4WL/4WR 跨 14 页签循环（宿主替代真机 Q/R）；子菜单 4WL/4WR 改 HostParams；只读 detail 4WL/4WR/4WOK 只提示；Playback 内 MENU 从 B1 起并恢复原 page/caption/内部状态。
 - **计划排序**：先 B（高确定性、用户可直接感知菜单）→ C（响应式/真实输入/打包/长稳）→ A（高风险时间盒，m107 侦察已并行完成）→ D/Docs 收口。
-- **C1 分步**：先做不改变现有窗口/像素的纯逻辑/只读诊断（viewport.py + --ui-info + 9 tests），避免在未掌握真实面板尺寸时直接改布局；实测切页签/子菜单/只读页布局预算与 100% 基线；C2 再接入 fit/compact/面板 work-area 安全策略/--ui-scale。
+- **C1 分步**：先做不改变现有窗口/像素的纯逻辑/只读诊断（viewport.py + --ui-info + 10 tests），避免在未掌握真实面板尺寸时直接改布局；实测切页签/子菜单/只读页布局预算与 100% 基线；C2 再接入 fit/compact/面板 work-area 安全策略/--ui-scale。
+- **C1 复核教训**：① 声明了 chrome 宽 16 就必须在 full/fit 全用上，不能只取高度；② 包 __init__ 的 eager import 会让「纯离线诊断」偷偷带上 unicorn/Tk 链，PEP 562 惰性导出后由运行时 `sys.modules`/audit hook 真正证明；③ clamp 的中间带（能放入工作区但放不下双留白）必须收缩留白，不能一刀切贴 margin；④ 空串参数 `--sim-workarea=` 要用 `is not None` 判，否则静默落入正常启动。
 
 ## 3. Phase A 并行侦察（只读子代理，00:04–00:20）
 
