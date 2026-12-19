@@ -21,7 +21,7 @@
 | A | `_analysis/m107_phase_a_scout.md`、`m114_phase_a_results.md`、`_analysis/phase_a/` | E1/E2/E3 全负；只读不可解锁、止损；资产不变 |
 | D | `_analysis/m115_phase_d_engineering.md`、`m116_review_v35_d.md` | 版本 35.0.0/doc_guard/collect_receipts/ci_local/release_check/索引/清单；最终 HEAD 1a2db2d gate 684/370.46s；reviewer Addendum-2 0 Blocker/0 剩余 Major |
 | post-D | `_analysis/m117_post_d_hardening_soak.md`、`m118_review_v35_e.md`、`_analysis/soak_v35/ui_soak_{900,compact125_120}.*` | 工具加固/900s 四窗 PASS/compact125 四窗可见界 PASS（CUA+DWM 全在1366×728；raw=false 如实）；便携重建 zip 43,053,315B/SHA 491efc72…；隔离解包通过；684 tests；7f5f9a2 gate 684/358.26s；reviewer-e Addendum-2 0 Blocker/0 剩余 Major（M1/M2 闭环）；9f40621 docs/注记 + clean-clone 全过；不发布 |
-| post-RC | `_analysis/m119_post_rc_extended_validation.md`、`m120_e4_service_table_reads.md`、`_analysis/soak_v35/ui_soak_{1800,forest600}.*`、`_analysis/phase_a/e4_*` | full CI 实跑 PASS 516.3s（9步 rc0）；1800s 四窗 PASS（auto360/360；WS max195.16MiB）；forest 600s PASS（auto120/120；WS max195.51MiB）；E4-lite 读表 watch（P-cold 读4,355/写1,256仅4真登记槽；P-resume 10M读0写0；资产不变）；684 tests；不外推/不发布 |
+| post-RC | `_analysis/m119_post_rc_extended_validation.md`、`m120_e4_service_table_reads.md`、`m121_post_rc_final_soak_c3_retry.md`、`_analysis/soak_v35/ui_soak_{1800,forest600,3600}.*`、`_analysis/phase_a/e4_*`、`_analysis/m121_c3_retry.log` | full CI 实跑 PASS 516.3s（9步 rc0）；1800s 四窗 PASS；forest 600s PASS；**3600s 四窗 PASS**（m121：auto720/720；WS197.00→197.87/最高198.48MiB；Private最高168.77MiB；句柄回落540平台；exit0）；E4-lite 读表 watch；C3 重试仍未验（前台已到；模拟点击不达Tk；系统输入审批30s超时未执行；未绕过）；684 tests；不外推/不发布 |
 
 ## 3. 文档/截图/证据位置
 

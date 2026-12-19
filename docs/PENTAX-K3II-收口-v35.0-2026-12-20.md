@@ -169,3 +169,5 @@
 - 1800s 四窗 auto soak **PASS**（360 采样/auto360/360；WS 193.05→194.95/最高195.16MiB；Private 最高167.76MiB；CPUΔ109.8s；句柄487–493/GDI204–209；raw bounds 稳定/在 work；exit0）。
 - 600s forest 主题四窗 auto soak **PASS**（120 采样/auto120/120；WS 193.45→194.96/最高195.51MiB；Private 最高168.17MiB；CPUΔ35.21s；exit0）。两者仅本机 `--auto`，不外推小时级/真实交互。
 - 可选 E4-lite（m120）：P-cold 读4,355/写1,256，读地址仅4真登记槽；P-resume 10M读0写0；资产不变；不改变 Phase A 全负/止损口径。产物 m119/m120、soak 6 文件、phase_a e4 脚本/输出；测试仍684。
+- **3600s 四窗 auto soak PASS（m121）**：720 采样/auto720/720；WS 197.00→197.87/最高198.48MiB；Private最高168.77MiB；CPUΔ217.73s；句柄初始639→回落540平台（min539/max639）；raw/visible bounds 稳定且在 work；exit0；`ui_soak_3600.{json,csv,log}` 入库。
+- **C3 重试（m121；仍未验）**：activate 后 Win32 实测探针到前台（TkTopLevel hwnd6686986）；窗口定向模拟点击不达 Tk；一次 `useSystemInput:true` 等待审批30s超时未执行；未重试/未绕过/未自写 SendInput；watchdog 正常关闭无残留；C3 真实输入仍未验证，宿主演示口径不变。产物 `m121_post_rc_final_soak_c3_retry.md`/`m121_c3_retry.log`；测试仍684。

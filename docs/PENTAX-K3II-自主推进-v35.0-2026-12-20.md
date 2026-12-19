@@ -53,6 +53,8 @@
 | 05:10–05:40 | Post-RC 1800s soak | 四窗 origin `--auto` 1800s | **PASS**：360采样/auto360/360；raw bounds稳定/在work；WS193.05→194.95/最高195.16MiB；Private最高167.76MiB；CPUΔ109.8s；句柄487–493/GDI204–209；exit0；`ui_soak_1800.*` |
 | 05:40–05:50 | Post-RC forest600 soak | 四窗 forest 主题 `--auto` 600s | **PASS**：120采样/auto120/120；WS193.45→194.96/最高195.51MiB；Private最高168.17MiB；CPUΔ35.21s；exit0；`ui_soak_forest600.*` |
 | 05:50–06:00 | Post-RC 可选 E4-lite + 报告 | 服务表只读读写 watch（P-cold/P-resume 10M）；m119/m120；入口§11/收口§13/验收/README/CHANGELOG/索引/进度更新；m114 注记 | E4-lite：P-cold 读4,355/写1,256（仅4真登记槽0-based7/8/16/39，空槽0读）；P-resume 10M读0写0；静态字面量0；资产不变；不改 Phase A 结论；测试684；不发布 |
+| 06:51–07:00 | Post-RC 3600s soak + C3 重试 | 1小时四窗 origin auto soak（m121）；随后一次 C3 可见探针重试（激活/模拟点击/系统输入审批） | **3600s PASS**：720采样/auto720/720；WS197.00→197.87/最高198.48MiB；Private最高168.77MiB；CPUΔ217.73s；GDI204–210；句柄639→540平台；raw/visible bounds稳定；exit0；`ui_soak_3600.*`。**C3仍未验**：Win32 实测探针到前台；模拟点击无INPUT；`useSystemInput:true`等待审批30s超时未执行；未重试/未绕过/未自写SendInput；watchdog关闭无残留；`m121_c3_retry.log` |
+| 07:00–07:10 | Post-RC 最终收尾 | m121/m119/m112 注记；入口§11/收口§13/验收/README/CHANGELOG/索引/进度更新；3600s 产物入库；收尾提交+doc_guard/ci docs/release_check strict | 测试684/源def670；不外推/未发布/未签名；最终 clean HEAD 复核结果见入口§11 |
 
 ## 2. 关键决策与发现
 

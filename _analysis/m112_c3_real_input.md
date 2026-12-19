@@ -1,3 +1,5 @@
+> **Post-RC 重试注记（m121）**：2026-12-20 06:51–06:53 一次重试；`activate` 后 Win32 实测探针到达前台；窗口定向模拟点击仍不达 Tk（无 INPUT）；`useSystemInput:true` 点击等待审批 30s 超时未执行；未重试/未绕过/未降级；C3 真实输入仍未验证。详见 `_analysis/m121_post_rc_final_soak_c3_retry.md` 与 `m121_c3_retry.log`。
+
 # m112 · v35.0 Phase C3：真实系统输入 smoke（本会话负结果：Windows 前台拒绝，未绕过）
 
 > 2026-12-20 02:21–02:23 本机；基线 `a36dc45`（此前 C2 提交 94b282e/收据）。性质：只读可见探针 + CUA 尝试；**不改固件/镜像/检查点/引擎/像素**；未运行任何自写 SendInput 脚本。

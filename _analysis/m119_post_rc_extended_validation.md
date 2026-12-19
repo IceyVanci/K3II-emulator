@@ -34,6 +34,10 @@
 - 资源：WS **193.45→194.96 / 最高 195.51 MiB**；Private **166.65→167.52 / 最高 168.17 MiB**；CPUΔ **35.21s**；句柄 487–493；GDI 204–207。产物 `ui_soak_forest600.{json,csv,log}`（入库；JSON 350,534B / CSV 64,335B / LOG 1,355B）。
 - 解读：forest 主题下 10min 自动抓帧/四窗布局/资源同量级（WS 峰 195.51MiB、Private 峰 168.17MiB），未发现主题相关布局或持续增长；仅本机主题渲染演示。
 
+## 3b. 后续 3600s 与 C3 重试（m121）
+- 3600s 四窗 origin auto soak **PASS**：720 采样/auto720/720；WS 197.00→197.87/最高198.48MiB；Private最高168.77MiB；CPUΔ217.73s；句柄初始639后回落至540平台；exit0；详见 **m121**。
+- C3 再次尝试：activate 后 Win32 实测探针到前台；窗口定向模拟点击不达 Tk；`useSystemInput:true` 等待审批30s超时未执行；未重试/未绕过/未降级；真实输入仍未验；详见 **m121**。
+
 ## 4. 结论与边界
 
 - Post-RC 纯复验证据：本地 full CI 9/9 步 PASS；1800s+600s 长稳 PASS；与既有 gate 7f5f9a2（684 passed/358.26s）、clean-clone 9f40621（全 exit0）一致；**测试计数/代码不变（684/源 def 670）**。
