@@ -81,4 +81,4 @@
 - **结论：通过，无 Blocker/Major；1 Minor + 2 Nit**（`m103_review_v34.md`）。独立 BFS 20 万状态/1,424,696 转移：caption 一致性/进菜单 `_before_menu==原 page`/退出还原 0 违反（restored=26,115）；v34 五个相关测试文件 62 passed；631 collect 复核。
 - 已修 Minor：`run_ui.py` docstring 与 `--realscreen` argparse help 更新为 v34 13 键 7+6 + MENU 宿主菜单描述（`--help` 与 README/运行文案一致）。
 - 已修 Nit：`_on_direct_without_fold` 异常改显示『按键 X：宿主界面动作异常（…）』；BFS attrs 加入 `_before_menu` 及 menu layer/index（非 menu 页折叠为 None；notice 仍由 menu 专门测试覆盖）；另补可见 Tk `event_generate` 绑定 smoke（非系统鼠标）：`start status → event MENU: menu → 4WD/4WOK: image_capture root_index=1 → 4WD/4WR: 14M notice → 4WOK+KEY90: status 14M`。
-- 复核后最终 gate 结果：见 §6/收口（`m103_gate_final_631.txt`）。
+- 复核后最终 gate 结果（HEAD 043bf18）：**631 passed / 366.50 s**（pytest 367.3 / verify_all 20.1 / verify_lv 10.7 / consistency 0.8；四项 398.9 s；AV 148；exit 0 elapsed 399.1 s）→ `m103_gate_final_631.txt`；verify_evening/selfcheck/demo 14:46:01/04/18 exit0（`m103_*_final.txt`）。reviewer-v30 收尾复核通过（无遗留）。

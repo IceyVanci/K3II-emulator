@@ -51,3 +51,7 @@
 - 未跑全量 gate；`m103_gate_full_631.txt` 已由他人跑得 631 passed。
 
 （addendum 完）
+
+## 6. v34 收尾修订（`043bf18`）addendum — 复核通过
+- 三处均修到位：`run_ui.py` docstring / `--realscreen` argparse help 已改『13 键 7+6 + MENU 宿主演示菜单』（`grep '11 键'` 为 0；我实际跑 `run_ui.py --help` 输出含『v34 键条 13 键 2 行（7+6）… MENU(KEY90) 在 status/panel/select/liveview 进/出宿主演示菜单』）；`app.py:1557-1570` handler 异常改显『按键 %s：宿主界面动作异常（%s）』（sticky 2.5）；`tests/test_ui_realscreen.py:1212-1250` BFS attrs 增 `_before_menu` + menu layer/index（非 menu 页折叠 None），下标同步修正（st[8] movie / st[9] panel_variant）。
+- 我复跑该 BFS 用例：1 passed；无新增问题。**v34 收尾复核通过**（无 Blocker/Major/Minor；原 1 Minor + 2 Nit 已闭环）。

@@ -43,7 +43,7 @@
 - Minor 修：`run_ui.py` docstring + `--realscreen` argparse help → 13 键 7+6 / MENU 宿主菜单描述（`--help` 不再说 11 键）；
 - Nit 修：`_on_direct_without_fold` handler 异常显示『宿主界面动作异常（…）』（不再只显本页无动作）；`test_ui_realscreen.py` BFS attrs 加 `_before_menu` + 菜单 layer/index（非 menu 页折叠 None；notice 仍由专门测试覆盖）；
 - 可见 Tk 绑定 smoke：`v34_menu_event_visible.py`（mapped 窗口 3s，`event_generate('<Button-1>')`，非系统鼠标）通过 `MENU→menu→4WD/4WOK→4WD/4WR 14M→4WOK/KEY90→status 14M`；
-- 复核后最终 gate：__V34FINALGATE__；final clean-clone：__V34FINALCLEAN__。
+- 复核后最终 gate（HEAD 043bf18，14:36:17–14:42:56）：**631 passed, 0 skipped, 1 warning in 366.50 s**（pytest 367.3 / verify_all 20.1 / verify_lv 10.7 / consistency 0.8）；四项 **398.9 s**；AV 148；wrapper exit 0 elapsed 399.1s → `_analysis/m103_gate_final_631.txt`。复核后 verify_evening（14:46:01，exit0）、selfcheck（14:46:04，exit0）、demo（14:46:18，exit0）→ `m103_*_final.txt`。reviewer-v30 收尾复核通过（无遗留）。final clean-clone：__V34FINALCLEAN__。
 
 ## 4. 诚实边界 / 未做
 

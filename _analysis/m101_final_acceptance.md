@@ -30,3 +30,5 @@
 ## v34.0 增补（MENU 修复）
 - 631 tests/617 defs；focused 141；无字体 136+5；全量 gate 631 passed / 387.51 s；pytest 388.4 / verify_all 22.6 / verify_lv 11.3 / consistency 0.8；四项 423.1 s；AV148；exit0；`m103_gate_full_631.txt`。
 - 细节见 `docs/PENTAX-K3II-收口-v34.0-2026-12-19.md` 与 `m102_v34_menu.md`。
+
+- 复核后最终 gate（043bf18）：631 passed / 366.50 s；verify20.1/lv10.7/consistency0.8；四项398.9s；AV148；exit0。

@@ -186,7 +186,10 @@
 | 14:25–14:26 | **v34 clean-clone（HEAD 1ae1ef8）**：zip 9,754,523 B；初始 **4018=tracked4016+2**；collect **631**（1.79 s）；selfcheck OK（3.2 s）；focused **141 passed**（6.9 s）；`--fast` **33.9 s**（四项 33.8 s；verify_all 21.7/verify_lv 11.2/consistency 0.9）；demo exit0（11.4 s） | `m103_clean_clone_v34_final.txt` |
 | 14:26–14:32 | **reviewer-v30 只读复核 v34（HEAD 1ae1ef8）**：**通过，无 Blocker/Major；1 Minor + 2 Nit**。Minor：`run_ui.py` docstring/`--realscreen` argparse help 仍写 11 键/MENU 旧文案；Nit：handler 异常被吞只显『无界面动作』；BFS attrs 未含 `_before_menu/_menu`。独立 BFS 20 万状态 / 1,424,696 转移，caption+退出还原 0 违反；5 个 v34 相关文件 62 passed；`m103_review_v34.md` | 复核 |
 | 14:32–14:35 | **reviewer 收尾修**：`run_ui.py:11` docstring + `--realscreen` argparse help 更新为 13 键 7+6/MENU 宿主菜单；`_on_direct_without_fold` handler 异常改显『宿主界面动作异常（…）』；`test_ui_realscreen.py` BFS attrs 加 `_before_menu` + 菜单 layer/index（非 menu 页折叠 None；notice 由专门测试）；另加可见 Tk `event_generate('<Button-1>')` 绑定 smoke `v34_menu_event_visible.py` 通过。`run_ui.py --help` 文案核对。 | 本轮实测 |
-| __PENDING3__ | __PENDING3_TEXT__ | 待续 |
+| 14:36:17–14:42:56 | **v34.0 复核后最终全量 gate（631，HEAD 043bf18）**（job `pwsh-b69ced6783cf41c5`，wrapper exit0）→ `_analysis/m103_gate_final_631.txt`：**631 passed, 0 skipped, 1 warning in 366.50 s**（pytest 367.3 / verify_all 20.1 / verify_lv 10.7 / consistency 0.8）；四项 **398.9 s**；**AV 148**；wrapper exit0 elapsed 399.1s | 本轮实测 |
+| 14:46:01–14:46:18 | 复核后最终 **verify_evening exit 0**（9 段 16 项 OK）、**selfcheck exit 0**（全部通过）、**demo exit 0**；日志 `m103_*_final.txt` | 本轮实测 |
+| 14:43–14:46 | reviewer-v30 收尾复核 **通过**：三处（Minor+2 Nit）修到位，无遗留；addendum 追加 `m103_review_v34.md` | 复核 |
+| __PENDING4__ | __PENDING4_TEXT__ | 待续 |
 
 ### v24.0 完成项（已编码）
 
