@@ -55,7 +55,7 @@
 | 验收项 | 判据 | 当前结果 |
 |---|---|---|
 | C3 真实系统输入 | 可见窗口 CUA 点击 MENU/4WD/4WOK 驱动真实 Tk 输入；或如实记负 | **未验证（负结果）**：后台 click dispatched=true 无输入效果；activate `FOREGROUND_DENIED`；未绕过/未用脚本伪造；报告 m112/日志入库；不冒充通过 |
-| C4 便携构建（reviewer 后） | 离线完整 CPython+Tk+unicorn/Pillow 目录+zip；必需/可选资产；不含字体/许可说明；PyInstaller 未安装事实；安全 replace/zip | **PASS（本机实测）**：plan 1,878/130,578,184B；manifest 前 1,881 文件/130,580,267B、含 manifest 1,882/130,636,958B；zip **43,038,909B（≈41.05MiB）SHA-256 e4f99069…8543b、1,882 entries**、无自检/运行产物；verify_ok=true（3 条 `-sE -B` 命令）；p0_image 必需、boot.k3s 可选已带；fonts false/PyInstaller false；unicorn wheel 无 license 文本已记录；`--replace/--zip` 安全护栏测试过 |
+| C4 便携构建（reviewer 后） | 离线完整 CPython+Tk+unicorn/Pillow 目录+zip；必需/可选资产；不含字体/许可说明；PyInstaller 未安装事实；安全 replace/zip | **PASS（本机实测）**：plan 1,878/130,578,184B；manifest 前 1,881 文件/130,580,267B、含 manifest 1,882/130,605,051B；zip **43,038,909B（≈41.05MiB）SHA-256 e4f99069…f2885765、1,882 entries**、无自检/运行产物；verify_ok=true（3 条 `-sE -B` 命令）；p0_image 必需、boot.k3s 可选已带；fonts false/PyInstaller false；unicorn wheel 无 license 文本已记录；`--replace/--zip` 安全护栏测试过 |
 | C4 便携运行 | 便携解释器独立导入/`--ui-info`/`--selfcheck`/compact125 UI；zip 解包独立 + `-sE` 隔离 | **PASS**：unicorn2.1.4/Pillow12.1.1/tkinter rc0；ui-info（sim1366+1.25→compact1034×672/eff1.25）rc0；selfcheck 全过；compact 125% 1034×672 PNG 归档（最终重建后）；zip 解包到新目录 + 投毒 `PYTHONPATH=C:\nonexistent_poison_path`，`-sE -B` info/selfcheck/screenshot 全 rc0；未在无 Python 机/未双击 bat/未非Windows，已声明 |
 | C4 UI soak（reviewer 后） | 真实 run_ui `--auto` 四窗；bounds 稳态/在 work；auto 连续；内存/CPU/句柄/GDI 趋势；30/90/300s；空窗/中途死/metrics 缺失必 fail | **PASS**：30s/90s/300s（6/18/60 采样；auto 6/6、18/18、60/60；window_counts 全 4、stable/in-work；WS 193.24→194.22/193.54→194.82/193.09→194.82 max194.86；Private max 167.29/167.62/167.27；CPUΔ1.55/6.41/20.17s；句柄494max；GDI210max）；加固 summarize 后原样本复算全 PASS；auto 按 mtime 统计（首轮 hash-only 误报已修保留历史）；不伪造交互、不外推小时级 |
 | C4 工程化/测试（reviewer 后） | tools/ui_soak.py、tools/build_portable.py、run_ui pythonw None guard、tests/test_c4_tooling.py 5；真 None/安全/空窗 fail | **PASS**：5 tests 过（soak self-test/dry-run、summarize 空窗/中途死/metrics/阈值、便携计划/资产/排除、DETACHED pythonw 真 None sentinel rc0/rc2、replace/zip 安全/缺镜像）；collect 678/源 def 664/22 focused 181/+session 198 |
@@ -88,7 +88,7 @@
 
 | 验收项 | 判据 | 当前结果 |
 |---|---|---|
-| 900s 四窗 auto soak | 180 采样；4 窗稳定/in-work；auto 连续；资源趋势；exit0 | **PASS**：auto 180/180；WS 193.08→195.14/最高195.26MiB；Private max167.43MiB；CPUΔ60.61s；句柄488–494/GDI204–210；exit0；产物 `ui_soak_900.*` |
+| 900s 四窗 auto soak | 180 采样；4 窗稳定/in-work；auto 连续；资源趋势；exit0（产物为加固前旧 schema，无 visible_bounds/raw 诊断字段；加固后 summarize 内存复算 PASS，未改写 JSON） | **PASS**：auto 180/180；WS 193.08→195.14/最高195.26MiB；Private max167.43MiB；CPUΔ60.61s；句柄488–494/GDI204–210；exit0；产物 `ui_soak_900.*` |
 | compact 125% 四窗 soak | sim1366×728；可见界 vs raw 口径厘清；自动帧/资源/稳定 | **PASS（可见界）**：CUA+DWM 可见 bounds main(165,8,1036×704)/float(9,2,623×470)/body(33,26,948×320)/controls(57,25,718×701) 全在界；raw GetWindowRect controls 底733 如实 raw=false；24 采样 auto24/24；WS 最大194.67/Private max167.17MiB；exit0 |
 | 工具加固 | ui_soak DWM/sim/原型/exit/--replace；build preflight/PID tmp/README许可/prefix；doc_guard 未来时模式；real_input_probe 入库 | **PASS**：C4/D 扩展用例（测试函数仍 684/源def670）；doc_guard 12文件0命中；real_input_probe py_compile 过、未重试前台（C3仍未验） |
 | 便携重建 | 当前 artifact zip/SHA/manifest/解包隔离全验 | **PASS**：plan1,883/130,609,951B；pre-manifest1,886/130,612,174B；post-manifest1,887/130,636,958B；zip **43,053,315B/SHA 491efc72…382ac1b/1,887 entries**；verify_ok；解包+投毒PYTHONPATH+`-sE` info/selfcheck 全过；C4 e4f99069 为历史 |

@@ -27,13 +27,14 @@
 ### 2.3 `tools/doc_guard.py` + `tools/real_input_probe.py`
 
 - doc_guard 加未来时收据措辞模式（具体见 PATTERNS；已完成措辞不误伤）并扩默认扫描至 12 文件（+本报告 m117）；当前 0 命中；坏文件测试覆盖模板/FINAL/未来时收据措辞，好文件含已完成措辞通过。
+- **残项列明**：`exit_code` 主流程、`--replace` 正向、PID tmp、prefix license、README 许可句未单独单测（已有：preflight 非法 zip 保留旧 out、`--replace` 缺失拒绝、重建+解包含许可句/NOTICES/verify_ok、自测/proc_metrics/可见界合成测试；PyInstaller 断言为 bool 保持环境无关）；不声称这些主流程全自动覆盖。
 - `tools/real_input_probe.py`（新；C3 后续可重复用）：真实可见 TkApp + stub Session/Bridge，README 注明的只测输入→宿主 UI 状态；日志 LAYOUT/每次 handle_key；默认 90s watchdog；不自动点击/不伪造；需用户/CUA 前台时使用。**本轮未重试 CUA 前台**（C3 仍负结果 m112），仅补可重复工具。
 
 ## 3. 长稳/组合复验
 
 ### 3.1 900s 四窗 `--auto`（默认 2560×1392，origin）
 
-- `tools/ui_soak.py --seconds 900 --interval 5 --settle 3 --panels --auto --tag auto900 --out _analysis/soak_v35/ui_soak_900`（运行于加固前加载的旧进程；数据由加固后 summarize 复算仍 PASS）。
+- `tools/ui_soak.py --seconds 900 --interval 5 --settle 3 --panels --auto --tag auto900 --out _analysis/soak_v35/ui_soak_900`（运行于加固前加载的旧进程；产物为旧 schema：每窗仅 `bounds`（GetWindowRect），无 `visible_bounds`/raw 诊断字段；用加固后 `summarize` 内存复算仍 PASS，未改写/重写该 JSON，保留原样为旧进程证据；raw GetWindowRect 旧四窗全在 2560×1392 work）。
 - **PASS**：180 采样，alive 全程；4 窗 ×180；bounds 稳定/在 work（旧口径 GetWindowRect 全在 work：main[8,8,1050×1332]/float[1061,7,529×447]/body[1061,668,804×319]/controls[1579,7,601×665]）；auto_updates=180、auto_update_samples=180；exit_code=0。
 - 资源：WorkingSet 首→末/最高 **193.08→195.14 / 195.26 MiB**；Private **166.16→167.19 / 167.43 MiB**；CPU Δ **60.61s**；句柄 488–494；GDI 204–210。产物 `_analysis/soak_v35/ui_soak_900.{json,csv,log}`（入库）。
 - 解读：15 分钟四窗 auto 下内存从约 193→195MiB 后平台（与 30/90/300s 同量级），句柄/GDI 稳定；不外推小时级无泄漏；不证明菜单真实交互（C3 负）。

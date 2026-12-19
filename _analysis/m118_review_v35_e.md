@@ -113,3 +113,56 @@
 ## 7. 收尾意见
 
 **无 Blocker；M1、M2 修完即可收尾（M1 是纯文档数字/历史纠正，M2 是 doc_guard 范围 + m117 收据）。** 其余 Minor/Nit 不阻断，建议顺手处理 m1、m2、m3 的说明性补丁；最终 gate/clean-clone 结果仍以主代理实跑为准。
+
+---
+
+## §addendum · 复查 `7f5f9a2`（相对 `2a3759b`；13 files，+155/−26）
+
+- 复核时点：2026-12-20 04:50 左右；`HEAD=7f5f9a2085b732ff2a0a5199208324537b46fa83`，`git status --porcelain` 为空（m118 已入库）。只读复查；未跑 pytest/gate/clone/release_check。做了：diff 全读、`doc_guard` 默认实跑（12 文件）、既有/新增正则逐行内存测试、静态测试函数计数、gate 日志与全文数字 grep。**只追加本 addendum，不改前文。**
+- **结论：M2 已闭环；M1 仅部分闭环 → 仍有 1 个剩余 Major（M1 残留，3 个活跃文档）。尚不能对 7f5f9a2 说“0 剩余 Major”。** 其余条目状态见下表。
+
+### 复查状态表
+
+| 项 | 状态 | 依据 |
+|---|---|---|
+| M1 数字混写 | **未闭环（Major 残留）** | 入口:90、收口:120 已正确恢复 C4；但 README:369、CHANGELOG:26、验收:58 仍错，见 A1 |
+| M2 doc_guard 漏扫 m117 | **闭环** | 默认扫描 12 文件含 m117，ok=true/hits=0；m117 已无 pending 词；新正则逐行验证；见 A2 |
+| m1 测试覆盖 | 部分闭环 | visible_bounds/raw 合成用例已加入且断言正确；exit_code 主流程/--replace 正向/PID tmp/prefix license/README 许可句仍无测试（Minor 保留） |
+| m2 900 旧 schema | 未处理（Minor 保留） | 入口§10:139、验收:91 仍未注明 900 产物无 visible_bounds/raw 诊断；只有 m117:36 写了旧进程 |
+| m3 首轮 raw-only 未保留 | **闭环** | m117:43 已明写“被 --replace 重跑覆盖、未入库保留”，并说明当前 raw 字段可复核 |
+| m4 m113:97 / m115 注记 | 基本闭环 | m113:97、m115:1 已改；`入口:143` 仍写“m113/m115 的 e4f99069/43,038,909 为历史”而 m115 无此串（降为 Nit） |
+| n1 CHANGELOG 残留 | 闭环 | CHANGELOG:47“1000+ 行…”已删 |
+| n2 索引 C4 行 | 闭环 | 索引:20 恢复 e4f99069…（C4 历史） |
+| n3 不外推小时级 | 基本闭环 | README:365 已补“不外推小时级/多主题/真实菜单交互无泄漏”；验收 Post-D 行仍无（非阻断） |
+
+### A1. M1 残留（Major，仍必须修）——3 个文件各 2 个错值
+
+当前 `README.md:369`、`CHANGELOG.md:26`、`docs/PENTAX-K3II-最终验收-v35.0-2026-12-20.md:58` 仍写：
+
+- `含 manifest 1,882/130,636,958B`（或 `1,882 文件/130,636,958B`）——**字节数错**：C4 历史 post-manifest 是 **130,605,051B**（130,636,958 是 post-D 新 artifact 的字节数）；`≈124.55MiB` 恰好对应 130,605,051B。
+- `SHA-256 e4f99069…8543b`——**短 suffix 错**：C4 最终 `e4f99069f672501b09c4a3873cef3094d1a4a396520fea067e964276f2885765` 的 suffix 是 **f2885765**；`8543b` 来自更早一轮 `4c0b417c…8543b`（43,035,454B，见 m113_review_v35_c4.md:15），不是 C4 最终。
+- 对照正确处：`入口:90`、`收口:120` 现在的 C4 行已写全 `1,882 / 130,605,051B / 43,038,909B / e4f99069…f2885765`；`m113:27-28` 亦是此值。故 3 个文件是漏改，m117:56“已恢复 C4 历史 e4f99069/43,038,909/plan1878 等”的表述在 3 个文件上还没兑现。
+- **修法**：3 个文件把 `1,882/130,636,958`→`1,882/130,605,051`（验收与 README 的“文件”写法相应），`e4f99069…8543b`→`e4f99069…f2885765`；随后 `git grep -n -E '1,882[^\n]{0,20}130,636,958|e4f99069…8543b'` 应为 0（m118 旧文除外）。
+
+### A2. M2 已闭环（实测）
+
+- `tools/doc_guard.py:16` `REPORT_FILES` 已加 m117；默认 `--json`：`ok=true, hits=0, scanned=12`（含 m117_post_d_hardening_soak.md）。
+- `tools/doc_guard.py:14` 新增 `待本轮[^\n]{0,20}(?:填|补)`。内存逐行验证：`__PLACEHOLDER__`、`待回填`、`FINAL_HEAD`、`最终门禁后填入`、`收尾时补录`、`待本轮提交后填` 全部命中；好文件含 `已补录；已回填并复核。` 0 命中（无 `(?<!已)` 反转误报）。
+- `_analysis/m117_post_d_hardening_soak.md` 已无 `待填|待本轮|待回填|待补|待最终|评审中|待复核` 命中；§4 实填 `2a3759b` gate；§5 实填 reviewer-e 初轮与修复；§3.2 披露首轮 raw-only 输出被覆盖。
+- `_analysis/m118_gate_v35_e_2a3759b.txt` 与 m117:51 一致：`684 passed, 1 warning in 359.19s`；四项 389.4s；wrapper exit=0 @04:47:13；AV149。
+- 测试改动未新增测试函数：静态 `def test_` 仍 **670**（78 个 `test_*.py`），C4 5 / D 6 不变；`tests/test_d_engineering.py:33-41` 的坏/好样例覆盖了新措辞与“已补录/已回填”。
+- `tests/test_c4_tooling.py:72-83` 新增的 visible vs raw 合成用例断言正确（可见界在 work + raw 越界 → pass 且 raw=false 且 bounds_basis 含 visible_bounds；反向 → fail left work area）；未新增函数，684 计数不变。
+
+### A3. 仍余的非阻断项（原 Minor/Nit 保留/降级）
+
+- **m2（Minor）**：900 产物仍为旧 schema（无 visible_bounds/raw 诊断/bounds_basis，复算仅内存）；`入口§10:139`、`验收:91` 仍未注明，只有 m117:36 写了“加固前旧进程”。建议各加半句“旧 schema / raw 全在界”。
+- **m1（Minor）**：`exit_code` 非 0/None 主流程、`--replace` 正向、PID 临时名、`--prefix` license、README 许可句仍无单测；我未在 m117/文档找到这些残项的明确“未加单测”语句（grep 无），若已承诺“文档列残”请补一行，否则保持 Minor。
+- **m4 Nit 余项**：`当前入口:143` 仍写“m113/m115 的 e4f99069/43,038,909 为 C4/Phase D 历史状态”，但 m115 无此串（只有 m113）；建议改“m113 的…”。
+- **n3 余项**：README 已补“不外推小时级”，验收 Post-D 两行仍无该限定（C4 旧行/README 有）；非阻断。
+- **新增观察（Nit，交付前注意）**：`_analysis/m118_gate_v35_e_final.txt` 与 `_analysis/m118_gate_v35_e_2a3759b.txt` **字节完全相同**（SHA-256 均 `75A96D2C…4F531`，mtime 均 04:47:13），当前无文档引用 `_final` 文件。它不是 7f5f9a2 的 gate，请勿在收尾收据引用；7f5f9a2 gate 跑完后应覆盖或删除。
+- **历史措辞 Nit**：`README.md:366` 的 Phase D 段把“收尾 doc_guard 11 文件 0 命中”改成了“12 文件 0 命中”（当时是 11，现默认 12）；如为“当前状态”措辞可接受，否则建议保留历史 11 并另注现 12。
+
+### A4. 边界
+
+未运行 pytest/全量 gate/clean-clone/release_check；684/359.19 等取自 `m118_gate_v35_e_2a3759b.txt` 与 m117；7f5f9a2 的 gate 尚未出。CUA 观察边界同前文 §6（未重复观察）。除本 addendum 外未改任何文件。
+
