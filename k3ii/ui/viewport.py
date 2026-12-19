@@ -243,6 +243,19 @@ def fit_main_size(work_area, design=DESIGN_MAIN, chrome=MAIN_CHROME, margin=VIEW
     return (min(dw, max_w), min(dh, max_h))
 
 
+def expand_client_anchor(client_rect, chrome=MAIN_CHROME):
+    """把 Tk 客户区矩形 (rootx,rooty,width,height) 保守扩成含窗框/标题栏的外框矩形。
+
+    chrome=(cw,ch) 的分配：左右各 cw//2 与 cw-cw//2；上 ch-8、下 8（Windows 标题栏约 31px、边框各 1px）。
+    用于面板避让/legacy 合法性校验，宁保守 1–8px 也不漏标题栏；不用于窗口自身 geometry。
+    """
+    ax, ay, aw, ah = (int(v) for v in client_rect)
+    cw, ch = _chrome_dims(chrome)
+    left = cw // 2
+    top = max(0, ch - 8)
+    return (ax - left, ay - top, aw + cw, ah + ch)
+
+
 def clamp_point(x, y, width, height, work_area, margin=VIEW_MARGIN):
     """把窗口左上角夹到工作区内并尽量保留留白；返回 (x,y)。
     * 窗口该轴尺寸 ≤ 工作区：自动收缩该轴有效留白（`min(margin, (avail-size)//2)`），保证整窗不越界；

@@ -25,7 +25,11 @@
 | 01:55–01:58 | C1 收尾 | reviewer addendum（M1/M2/m1–m6/N1/N2/N4 闭环，0 新 Blocker/Major，余 N6/N7 Nit）；辅助/无字体178 passed,5 skipped；clean-clone（zip 10,215,045B/tracked4049/initial4051；collect658 2.40s/selfcheck3.6s/focused166 12.7s/fast41.7s/demo15.0s 全exit0） | 全部通过；开始 C2 |
 | 01:58–02:08 | C2 实现 | plan_responsive；panel_layout（pack_region 2D/legacy_valid）；TkApp 响应式（workarea fit/定位、compact Canvas+纵/横滚动、ui_scale Tk scaling、sim 标题/状态、8 控件父级改 _parent、面板 tile/级联、恢复位置 clamp）；run_ui --ui-scale/--sim-workarea；N6/N7 修 | test_ui_panel_layout 7 + test_ui_c2_responsive 5；collect 670/源def656/22 focused178；+session195 |
 | 02:04–02:12 | C2 可见实测 | CUA 只读截图：full+3面板 bounds main(15,8,1036×1325)/float(1060,39,515×440)/controls(1578,39,587×658)/body(1060,700,790×312) 全在 work2560×1392、无叠；compact 125% bounds(165,8,1036×704)@sim1366×728，标题/状态标注；截图归档 docs/images/k3ii-v35-c2-*.png | 真实窗口实测；CUA 滚动 FOREGROUND_REQUIRED 未重试（隐藏 Tk 断言滚动） |
-| 02:12+ | C2 收尾 | 文档+m111；提交；全量 gate；辅助/无字体；clean-clone；reviewer-v35-c2 | 进行中 |
+| 02:09–02:17 | C2 gate | 提交 95cbde6；全量 gate | **670 passed/435.67s**；四项474.1s；AV149；exit0 |
+| 02:18–02:21 | C2 收尾 | 辅助/selfcheck/demo exit0；无字体190 passed,5 skipped（13.43s）；clean-clone（zip10,502,980B/tracked4056/initial4058；collect670 2.63s/selfcheck3.9s/focused178 17.7s/fast44.4s/demo15.4s 全exit0）；文档填数；等 reviewer-v35-c2 | 待复核结果 |
+| 02:21–02:23 | C3 真实输入尝试（失败记录） | 可见探针启动/布局日志；CUA 激活 FOREGROUND_DENIED；bg click（fresh screenshot 后）dispatched=true 但 Tk 无输入/无画面变化；未绕过、未重试；`m112_c3_input_probe.log` | 负结果：真实 OS 输入未验；不冒充 CUA 已验证；滚动/输入只读截图+内部事件路径为限 |
+| 02:23–02:28 | C2 reviewer 修订 | reviewer-v35-c2：0 Blocker/4 Major/6 Minor/4 Nit；修 M1（anchor∩work+inside 校验；5 组外置 anchor；负 gap/重复 id）、M2（alpha=0 已映射 canvas 1017×655/content 1017×1276/1024×1449/1218×1739、xview .835→1、yview .513→1、菜单后 1293H）、M3（客户区 anchor→expand 外框；真实 bounds 重测）、M4（三处滚轮绑定 break+root guard+高精度步长+单测）、Minor（旧模式零影响条件化/cascade 文案/legacy 严格/CLI 无效参数运行时审计/Tk scaling close 恢复）；+3 tests → collect673/源def659/22 focused181/+session198 | 修订完成；02:27 复测真实 bounds：main(15,8,1036×1325)/float(1068,7,515×440)/controls(1586,7,587×658)/body(1068,668,790×312) | 
+| 02:28+ | C2 修订收尾 | 文档计数/m111 修订；提交；重跑全量 gate；辅助/无字体；clean-clone；reviewer addendum；之后 C4 | 进行中 |
 
 ## 2. 关键决策与发现
 
@@ -39,6 +43,8 @@
 - **C2 布局发现（真实测量）**：2560×1392 工作区三面板一列高 1416–1426 > 1384 可用；旧 fallback 会把面板塞到主窗/任务栏。改 `pack_region` 2D 打包：float(515×440)+controls(587×658) 同行 1105×658，body(790×312) 在下 → 1105×973，放右侧；真实 CUA 验证主窗移到 (15,8)（外框至 1333≤1392），三面板成两行 tile_right 于 (1060/1578,39..700)，无叠不压主窗。极小屏四窗面积不足才 cascade，并在状态栏说明降级，不声称无叠。
 - **C2 滚动/缩放**：compact 用 Canvas+纵/横滚动条，8 类主控件父级改 `_parent`；隐藏 Tk 实测 full `1034x1293+8+8`、sim1366 `1034x672+158+8`（region 1276H、底可达、菜单打开后仍覆盖）、sim1024 `992x712+8+8`、125%/150% scaling≈1.6663/1.998、contentH1449/1739；只有缩放的 compact 仍左对齐 (8,8) 给面板留空间，工作区过小才居中。
 - **C2 诚实边界**：CUA 滚动因 FOREGROUND_REQUIRED 未激活/未重试，不声称真实滚轮；滚动可达性由隐藏 Tk 自动断言（scrollregion/yview/params_bottom）与可见窗口滚动条存在证明；`--sim-workarea`/`--ui-scale` 在标题/状态显式标注；真实 125/150% DPI 显示器未测；未改固件/镜像/检查点/引擎/旧屏像素。
+- **C2 复核修订教训**：① 面板排布必须对 anchor 与工作区求交并在返回前逐窗验证在界（reviewer 720 组探针 283 组越界全部来自屏外 anchor）；② withdraw 根窗的 Canvas 是 1×1，yview_moveto(1) 必到底——测试必须用 alpha=0 已映射窗口断言真实 canvas/xview/yview；③ Tk `winfo_rootx/rooty/width/height` 是客户区，不是含标题栏外框，面板避让要扩外框；④ root `<MouseWheel>` 会抢拨轮/参数值的滚轮改值，控件绑定必须 `"break"`+root 按 widget 跳过。
+- **C3 真实输入负结果**：CUA 窗口级截图/布局日志可用；需要前台的 activate 被 Windows 拒绝（FOREGROUND_DENIED），background click dispatched 但 Tk 未收到有效输入；按规则未绕过（不脚本伪造系统输入）、未重试。故真实 SendInput/UIA 路径本机本会话未验证，仅记录探针日志/负结果；C2 的滚动/菜单可达仍由映射 Tk 自动断言与可见截图支撑，不冒充真实点击/滚轮已验。
 
 ## 3. Phase A 并行侦察（只读子代理，00:04–00:20）
 

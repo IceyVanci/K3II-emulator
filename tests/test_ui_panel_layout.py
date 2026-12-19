@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """v35.0 Phase C2：工作区安全面板排布（panel_layout 纯几何 + TkApp.arrange_panels 接线，不建 Tk）。"""
 
+import pytest
+
 from k3ii.ui import panel_layout as PL
 from k3ii.ui.viewport import clamp_point
 from k3ii.ui.window_layout import WindowLayout
@@ -45,10 +47,12 @@ def test_pack_region_layouts_and_rejections():
 
 def test_plan_panel_positions_real_workarea_tile_right():
     work = (0, 0, 2560, 1392)
-    anchor = (8, 8, 1036, 1325)   # 真实主窗外框近似（fit：客户区1034+窗框，位于工作区留白）
+    # M3：Tk winfo_rootx/y/width/height 给的是**客户区**（真实 CUA 反推 main client anchor=(16,39,1034,1293)）。
+    anchor = (16, 39, 1034, 1293)
     pos, mode = PL.plan_panel_positions(anchor, ITEMS, work, gap=3, margin=2)
     assert mode == 'tile_right', mode
     assert set(pos) == {'float', 'body', 'controls'}
+    assert pos == {'float': (1053, 39), 'controls': (1571, 39), 'body': (1053, 700)}, pos
     for wid, (x, y) in pos.items():
         w, h = SIZES[wid]
         assert x >= 2 and y >= 2 and x + w <= 2560 - 2 and y + h <= 1392 - 2, (wid, pos[wid])
@@ -84,7 +88,7 @@ def test_plan_panel_positions_tile_work_and_small_cascade():
         assert x >= 2 and y >= 2 and x + w <= 1398 and y + h <= 998
     # 1366×728：四窗面积不足，连整屏 3 面板都放不下 → cascade_work，每个点仍 clamp 在工作区内。
     work = (0, 0, 1366, 728)
-    anchor = (158, 8, 1034, 672)
+    anchor = (166, 39, 1034, 672)   # compact 客户区（CUA 外框 x165+1/client y39）
     pos, mode = PL.plan_panel_positions(anchor, ITEMS, work, gap=3, margin=2)
     assert mode == 'cascade_work', mode
     for wid, (x, y) in pos.items():
@@ -96,6 +100,40 @@ def test_plan_panel_positions_tile_work_and_small_cascade():
     assert mode2 == 'cascade_work' and pos2['controls'] == (2, 0), '高 658 > 工作区 600 → y 贴工作区顶 0；x=2 在界内'
 
 
+def test_plan_panel_positions_anchor_outside_workarea_never_leaks():
+    """reviewer M1：anchor 在 work 外/部分越界（多显示器、拖出屏）时结果仍全在工作区内，不选坏侧边。"""
+    cases = [
+        ((1600, 100, 1034, 1293), (0, 0, 1366, 728), 'cascade_work'),   # 完全在 work 右侧；三窗工作区放不下→cascade
+        ((4000, 100, 1034, 1293), (0, 0, 2560, 1392), 'tile_work'),    # 远右；整屏打包（允许盖主窗，面板互不叠）
+        ((-4000, 100, 1034, 1293), (0, 0, 2560, 1392), 'tile_work'),  # 远左
+        ((1200, 100, 1034, 1293), (0, 0, 1366, 728), 'cascade_work'),  # 部分越右：侧边求交后不可用，禁把面板甩出右缘
+        ((-500, 100, 1034, 1293), (0, 0, 1366, 728), 'cascade_work'), # 部分越左
+    ]
+    for anchor, work, want_mode in cases:
+        pos, mode = PL.plan_panel_positions(anchor, ITEMS, work, gap=3, margin=2)
+        assert mode == want_mode, (anchor, mode)
+        for wid, (x, y) in pos.items():
+            w, h = SIZES[wid]
+            assert x >= work[0] + 2 and y >= work[1] + 2, (anchor, wid, pos[wid])
+            assert x + w <= work[0] + work[2] - 2 and y + h <= work[1] + work[3] - 2, (anchor, wid, pos[wid], work)
+        if mode != 'cascade_work':
+            assert not _overlap_any(pos, SIZES), (anchor, mode)
+    # 偏移工作区 + anchor 在 work 外：同样不越界。
+    work = (100, 50, 2560, 1392)
+    pos, mode = PL.plan_panel_positions((4000, 100, 1034, 1293), ITEMS, work, gap=3, margin=2)
+    assert mode == 'tile_work'
+    for wid, (x, y) in pos.items():
+        w, h = SIZES[wid]
+        assert x >= 102 and y >= 52 and x + w <= 2658 and y + h <= 1440
+    # 负 gap / 重复 id 显式拒绝，不产出坏几何。
+    with pytest.raises(ValueError):
+        PL.plan_panel_positions((16, 39, 1034, 1293), ITEMS, (0, 0, 2560, 1392), gap=-1, margin=2)
+    with pytest.raises(ValueError):
+        PL.plan_panel_positions((16, 39, 1034, 1293), ITEMS, (0, 0, 2560, 1392), gap=3, margin=-1)
+    with pytest.raises(ValueError):
+        PL.plan_panel_positions((16, 39, 1034, 1293), [('float', 515, 440), ('float', 100, 100)], (0, 0, 2560, 1392))
+
+
 def test_legacy_positions_valid_and_overlap_helpers():
     work = (0, 0, 2560, 1440)
     anchor = (293, 234, 800, 1199)
@@ -103,6 +141,13 @@ def test_legacy_positions_valid_and_overlap_helpers():
     # 使用与旧 arrange 输出一致的高度（刻意给足间隔）验证合法。
     items = [('float', 480, 370), ('body', 640, 250), ('controls', 520, 640)]
     assert PL.legacy_positions_valid(good, items, anchor, work)
+    # anchor 必须在 work 内（M3/小项：外框越界/负尺寸不合法）；位置/尺寸必须是正整数坐标。
+    assert not PL.legacy_positions_valid(good, items, (2500, 234, 800, 1199), work), 'anchor 越出 work → 不合法'
+    assert not PL.legacy_positions_valid(good, items, (-10, 234, 800, 1199), work)
+    assert PL.legacy_positions_valid(good, items, anchor, work), '前提保持不变'
+    assert not PL.legacy_positions_valid({**good, 'float': (1105.0, 148)}, items, anchor, work), '非整数坐标不合法'
+    assert not PL.legacy_positions_valid(good, [('float', 0, 370), ('body', 640, 250), ('controls', 520, 640)], anchor, work)
+    assert not PL.legacy_positions_valid(good, [('float', 480, 370), ('body', 640, 250), ('controls', 520, 640)] + [('body', 1, 1)], anchor, work), '重复 id 不合法'
     assert not PL.legacy_positions_valid(good, items, (1105, 148, 800, 300), work), '压主窗 → 不合法'
     bad_oob = dict(good); bad_oob['controls'] = (1105, 850)
     assert not PL.legacy_positions_valid(bad_oob, items, anchor, work), '越出工作区 → 不合法'
@@ -142,9 +187,10 @@ class _FPanel:
     def update_state(self, *a, **k): pass
 
 
-def _fake_app(work=None, anchor_rect=(8, 8, 1036, 1325), panel_sizes=None):
+def _fake_app(work=None, anchor_rect=(16, 39, 1034, 1293), panel_sizes=None):
     from k3ii.ui.app import TkApp
     app = TkApp.__new__(TkApp)
+    app._responsive = True   # v35 C2 仅响应式启用 workarea/外框扩展
     app.root = _FRoot(*anchor_rect, work=work)
     app.window_layout = WindowLayout()
     app._panels = {k: _FPanel(v) for k, v in (panel_sizes or {}).items()}
@@ -156,28 +202,31 @@ def _fake_app(work=None, anchor_rect=(8, 8, 1036, 1325), panel_sizes=None):
 
 
 def test_app_arrange_panels_uses_workarea_and_tile_then_cascade():
-    # 实际工作区 2560×1392（任务栏 48px）：旧单列 1416/1426 放不下 → tile_right，全部在工作区内、不压主窗。
+    # 实际工作区 2560×1392：客户区 anchor(16,39,1034,1293) 先扩成保守外框 (8,7,1050,1333)；
+    # 旧单列 1416/1426 放不下 → tile_right，全部在工作区内、不压外框。
     app = _fake_app(work=(0, 0, 2560, 1392), panel_sizes=SIZES)
     pos = app.arrange_panels()
     assert app._panel_layout_mode == 'tile_right', app._panel_layout_mode
     assert set(pos) == set(SIZES)
+    assert pos == {'float': (1061, 7), 'controls': (1579, 7), 'body': (1061, 668)}, pos
     for wid, (x, y) in pos.items():
         w, h = SIZES[wid]
         assert x >= 2 and y >= 2 and x + w <= 2558 and y + h <= 1390
-        assert not PL.rect_overlap((x, y, w, h), app.root.rect)
+        assert not PL.rect_overlap((x, y, w, h), (8, 7, 1050, 1333)), '不压扩出的主窗外框'
         assert app._panels[wid].pos == (x, y)
     assert not _overlap_any(pos, SIZES)
     assert any('小屏安全降级' in s for s in app._statuses), app._statuses
     # 小屏 1366×728：cascade_work，每窗仍完全在工作区内（可能覆盖主窗，面积不足的诚实降级）。
-    app2 = _fake_app(work=(0, 0, 1366, 728), anchor_rect=(158, 8, 1034, 672), panel_sizes=SIZES)
+    app2 = _fake_app(work=(0, 0, 1366, 728), anchor_rect=(166, 39, 1034, 672), panel_sizes=SIZES)
     pos2 = app2.arrange_panels()
     assert app2._panel_layout_mode == 'cascade_work', app2._panel_layout_mode
     for wid, (x, y) in pos2.items():
         w, h = SIZES[wid]
         assert x >= 2 and y >= 2 and x + w <= 1364 and y + h <= 726, (wid, pos2[wid])
         assert app2._panels[wid].pos == (x, y)
+    assert any('极小屏逐窗贴边' in s for s in app2._statuses), app2._statuses
     # 旧 100% 2560×1440 全屏（无任务栏）：单列仍合法 → legacy，旧几何/状态不提示降级。
-    app3 = _fake_app(work=(0, 0, 2560, 1440), anchor_rect=(293, 108, 1036, 1325), panel_sizes=SIZES)
+    app3 = _fake_app(work=(0, 0, 2560, 1440), anchor_rect=(16, 39, 1034, 1293), panel_sizes=SIZES)
     pos3 = app3.arrange_panels()
     assert app3._panel_layout_mode == 'legacy', app3._panel_layout_mode
     assert not any('小屏安全降级' in s for s in app3._statuses)
@@ -187,7 +236,8 @@ def test_open_panel_restores_saved_position_clamped_into_workarea():
     from k3ii.ui.app import TkApp
     from k3ii.ui.window_layout import WindowLayout
     app = TkApp.__new__(TkApp)
-    app.root = _FRoot(158, 8, 1034, 672, sw=1366, sh=728, work=(0, 0, 1366, 728))
+    app._responsive = True
+    app.root = _FRoot(166, 39, 1034, 672, sw=1366, sh=728, work=(0, 0, 1366, 728))
     app.window_layout = WindowLayout()
     p = _FPanel((515, 440))
     app._panels = {'float': p}
@@ -200,10 +250,11 @@ def test_open_panel_restores_saved_position_clamped_into_workarea():
     app._last_capture = None; app._last_state = {}; app._shot_count = 0; app._shot_until = 0.0
     assert app.open_panel('float') is True
     assert p.pos == clamp_point(-500, 999, 515, 440, (0, 0, 1366, 728), margin=4) == (4, 284)
-    # 屏内保存位置保持不变（111,222）；fake root 无屏幕方法时旧行为不变。
+    # 非响应式（旧模式）：不 clamp，保存位置原样应用。
     class _BareRoot: pass
-    app2 = _app_bare(_BareRoot(), p, (111, 222))
-    assert app2.open_panel('float') is True and p.pos == (111, 222)
+    p2 = _FPanel((515, 440))
+    app2 = _app_bare(_BareRoot(), p2, (-500, 999))
+    assert app2.open_panel('float') is True and p2.pos == (-500, 999), '旧模式零影响：无 _responsive 不 clamp'
 
 
 def _app_bare(root, panel, saved):

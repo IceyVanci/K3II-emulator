@@ -80,22 +80,29 @@
 - **修订后 clean-clone**（HEAD `b28ad24`，01:56:02–01:57:18）：`clean_clone_c1_final.zip` **10,215,045 B**；`_audit_cleanclone_c1_final` +2 资产；tracked **4049** / initial **4051**；collect **658（2.40s，exit0 3.0s）**；selfcheck 3.6s；focused 166（12.7s）；fast_gate 41.7s（verify_all 27.1 / verify_lv 13.6 / consistency 0.9；四项 41.6s）；demo 15.0s；全 exit0（`m110_clean_clone_c1_final.txt`）。
 - **reviewer-v35-c1 addendum（`m110_review_v35_c1.md` §7）**：M1/M2 闭环；m1–m6 闭环；N1/N2/N4 闭环；**0 新 Blocker/Major，无修复回归**；余 Nit N6（resolve_ui_scale docstring 未写 round）/N7（非 dict Mapping/set 迭代与 parse_sim 下划线数字）在 C2 修；N5 时点项由本节实跑闭环。
 
-## 8. Phase C2（响应式主窗/滚动宿主/`--ui-scale`/安全面板排布；评审中）
+## 8. Phase C2（响应式主窗/滚动宿主/`--ui-scale`/安全面板排布；reviewer 修复后）
 
 > 基线 `6bacc3e`（C1 最终收据）；本阶段只改宿主 Tk 窗口布局/缩放/面板排布，不改固件/镜像/检查点/引擎/示意屏像素；真实 125/150% DPI 显示器未测，`--ui-scale`/`--sim-workarea` 为显式模拟。
 
-### 8.1 交付
+### 8.1 交付（含 reviewer-v35-c2 修订）
 
-- `viewport.plan_responsive`；`panel_layout.py`（pack_region/plan_panel_positions/legacy_positions_valid）；`TkApp` responsive：工作区 fit/定位、compact 纵+横滚动宿主、`--ui-scale` Tk scaling、`--sim-workarea` 模拟标题/状态；`arrange_panels` 工作区 2D 打包/级联；`open_panel` 保存位置 clamp；C1 N6/N7 修复。
-- 测试：+12（`test_ui_panel_layout.py` 7 + `test_ui_c2_responsive.py` 5）→ collect **670**（658+12）；源 def **656**；22 UI focused **178 passed**；+session 195 passed（15.05s）。
-- 真实窗口（CUA 只读）：full+3 面板 bounds 全在 2560×1392 内且无叠：main(15,8,1036×1325)、float(1060,39,515×440)、controls(1578,39,587×658)、body(1060,700,790×312)；compact 125%：bounds(165,8,1036×704) 落在 sim 1366×728，标题含「模拟工作区 1366×728」，状态栏「紧凑布局…可滚动…模拟工作区…UI 缩放 1.25x」。截图 `docs/images/k3ii-v35-c2-*.png`。
-- 隐藏 Tk 子进程：full `1034x1293+8+8`；sim1366 `1034x672+158+8`，scrollregion 1276H、yview 可到底、菜单打开后仍覆盖；sim1024 `992x712+8+8`；125%/150% scaling≈1.6663/1.998，contentH 1449/1739，滚动可达底；sim2560+1.25 compact 且滚动。
-- 边界：`--sim-workarea`/`--ui-scale` 是显式模拟（标题/状态/JSON）；CUA 滚动请求 FOREGROUND_REQUIRED 未重试（不声称真实滚轮已验；滚动由隐藏 Tk 断言+可见滚动条证明）；极小屏 tile_work/cascade 可能覆盖主窗；未发布/未碰引擎。
+- `viewport.plan_responsive` + `expand_client_anchor`（客户区→保守外框 16×40）；`panel_layout.py`（pack_region / plan_panel_positions / legacy_positions_valid）；`TkApp` responsive：工作区 fit/定位、compact 纵+横滚动宿主、`--ui-scale` Tk scaling（close 恢复）、`--sim-workarea` 模拟标题/状态；`arrange_panels` 工作区 2D 打包/级联；`open_panel` 保存位置 clamp（均仅响应式生效，旧模式零影响）；C1 N6/N7 修复。
+- **reviewer-v35-c2（`m111_review_v35_c2.md`，95cbde6 vs 6bacc3e）**：0 Blocker / 4 Major / 6 Minor / 4 Nit。已修：
+  - M1：tile_right/left 用 anchor∩work 可见矩形，返回前逐窗在界/不压窗；anchor 全在 work 外→tile_work/cascade；负 gap/重复 id 拒绝；新增 5 组外置 anchor+偏移 work 测试。
+  - M2：隐藏 Tk 改 alpha=0 已映射（非 withdraw）；断言 canvas 实际 1017×655、content 1017×1276/1024×1449/1218×1739、xview .993/.835→1、yview .513→1；菜单打开后 content/region 1017×1293、仍可到底。
+  - M3：`arrange_panels` 取 winfo 客户区 anchor(16,39,1034,1293)，扩为 (8,7,1050,1333) 保守外框后校验/排布；报告/测试更正 anchor 口径并 02:27 重测真实 bounds。
+  - M4：拨轮画布/值标签/参数值标签 `<MouseWheel>` 绑定返回 `"break"`；root 滚动处理跳过这些 widget；高精度 |delta|<120 仍 ±1 格；单测+静态绑定断言。
+  - Minor：旧模式零影响条件化（测试非响应式 (-500,999) 保持）；cascade 文案如实说明超大窗可溢出；legacy 整数/正尺寸/anchor 在界/重复 id；CLI 无效参数运行时审计无 Tk/引擎/资产；恢复 Tk scaling；高精度滚轮。
+- 测试：+15（`test_ui_panel_layout.py` 8 + `test_ui_c2_responsive.py` 7）→ collect **673**（658+15）；源 def **659**；22 UI focused **181 passed**；+session **198 passed**。
+- 真实窗口（CUA 只读，修订后 02:27）：full+3 面板 bounds 全在 2560×1392 内且无叠：main(15,8,1036×1325)、float(1068,7,515×440)、controls(1586,7,587×658)、body(1068,668,790×312)；compact 125%：bounds(165,8,1036×704) 落在 sim 1366×728，标题「模拟工作区 1366×728」，状态栏「紧凑布局…可滚动…模拟工作区…UI 缩放 1.25x」。截图 `docs/images/k3ii-v35-c2-*.png`。
+- 映射隐藏 Tk：full `1034x1293+8+8`；sim1366 root `1034x672+158+8`、canvas 1017×655 mapped、content 1017×1276、yview [0,.5133]→[.4934,1]；sim1024 root 992×712+8+8、canvas 975×695；125% content1024×1449、xview [0,.9932]→[.0068,1]；150% content1218×1739、xview [0,.835]→[.165,1]；full+1.25 content1033×1449、xview [0,.9845]→[.0155,1]；script scaling≈1.6663/1.998。
+- 边界：`--sim-workarea`/`--ui-scale` 是显式模拟（标题/状态/JSON）；CUA 滚动/点击因 FOREGROUND_REQUIRED/FOREGROUND_DENIED 未成功（未绕过；滚动由映射隐藏 Tk 断言+可见滚动条证明；真实输入尝试记 m112）；极小屏 tile_work 可覆盖主窗（互不叠）或 cascade 超大窗可贴边溢出；未发布/未碰引擎；未做 C3 真实输入/C4。
 
-### 8.2 收据（待回填）
+### 8.2 收据
 
-- 提交：待填（C2_COMMIT）。
-- 全量 gate：待填（`_analysis/m111_gate_v35_c2.txt`）。
-- 辅助/无字体：待填（预期无字体 190 passed? 178+17=195，其中5 skipped →190 passed,5 skipped）。
-- clean-clone：待填（`_analysis/m111_clean_clone_v35_c2.txt`）。
-- reviewer-v35-c2：待填。
+- 初轮 `95cbde6`（gate 670 passed/435.67s；nofont190+5；clean-clone 全过）为历史，被复核修订后收据取代。
+- **修订后提交**：待填（C2_FIX_COMMIT）。
+- **修订后全量 gate**：待填（`_analysis/m111_gate_v35_c2_final.txt`）。
+- **修订后辅助/无字体**：待填（预期无字体 193 passed,5 skipped；181+17=198）。
+- **修订后 clean-clone**：待填（`_analysis/m111_clean_clone_v35_c2_final.txt`）。
+- **reviewer-v35-c2 addendum**：待回填。

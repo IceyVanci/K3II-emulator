@@ -27,7 +27,7 @@ from .ui_theme import (DEFAULT_UI_THEME, UI_THEMES, apply_ui_theme_tree, next_ui
 from .window_layout import WindowLayout, WINDOW_LABELS, WINDOW_ORDER, arrange_positions
 from .viewport import (VIEW_COMPACT, VIEW_FULL, UI_SCALE_DEFAULT, MAIN_CHROME, VIEW_MARGIN,
                        clamp_point, fit_main_size, get_dpi_ratio, normalize_work_area,
-                       plan_responsive, resolve_ui_scale, work_area_for_root)
+                       plan_responsive, resolve_ui_scale, work_area_for_root, expand_client_anchor)
 from .panel_layout import legacy_positions_valid, plan_panel_positions
 
 # 机壳层（C1-2）：纯几何在 body.py，Tk 适配在 body_canvas.py。
@@ -241,6 +241,7 @@ class TkApp:
         if plan["apply_tk_scaling"]:
             try:
                 # Tk scaling 单位=像素/点（96 DPI 默认 96/72）；显式 --ui-scale 或 auto DPI>1 时按比例设字体。
+                self._tk_scaling_before = float(self.root.tk.call("tk", "scaling"))
                 self.root.tk.call("tk", "scaling", (96.0 / 72.0) * float(plan["effective_scale"]))
             except Exception:
                 pass
@@ -283,9 +284,18 @@ class TkApp:
         if not self._compact_mode or self._scroll_canvas is None:
             return
         try:
+            widget = getattr(event, "widget", None)
+            if widget is not None:
+                # 拨轮/参数值自带滚轮改值语义（控件绑定返回 "break" 已阻断 root；这里再防重复/非标准派发）。
+                specials = tuple(self._dial_canvases.values()) + tuple(self._dial_value_labels.values()) + tuple(self._param_labels.values())
+                if any(widget is w for w in specials):
+                    return
             delta = int(getattr(event, "delta", 0) or 0)
             if delta:
-                self._scroll_canvas.yview_scroll(int(-delta / 120.0), "units")
+                steps = int(-delta / 120.0)
+                if steps == 0:
+                    steps = -1 if delta > 0 else 1   # 高精度滚轮 |delta|<120 也滚 1 格
+                self._scroll_canvas.yview_scroll(steps, "units")
         except Exception:
             pass
 
@@ -647,7 +657,7 @@ class TkApp:
             self.dial_frame.grid_columnconfigure(idx, weight=1)
             cv = tk.Canvas(cell, width=112, height=112, bg=bg, highlightthickness=0, cursor="hand2")
             cv.pack(side="left")
-            cv.bind("<MouseWheel>", lambda e, d=dial: self._on_dial_wheel(d, e))
+            cv.bind("<MouseWheel>", lambda e, d=dial: (self._on_dial_wheel(d, e), "break")[1])
             cv.bind("<ButtonPress-1>", lambda e, d=dial: self._dial_drag_start(d, e))
             cv.bind("<B1-Motion>", lambda e, d=dial: self._dial_drag_move(d, e))
             cv.bind("<ButtonRelease-1>", lambda e, d=dial: self._dial_drag_end(d, e))
@@ -677,7 +687,7 @@ class TkApp:
             vl.pack(side="left", padx=3)
             tk.Button(vrow, text="+", width=2,
                       command=lambda d=dial: self._turn_dial(d, 1)).pack(side="left")
-            vl.bind("<MouseWheel>", lambda e, d=dial: self._on_dial_wheel(d, e))
+            vl.bind("<MouseWheel>", lambda e, d=dial: (self._on_dial_wheel(d, e), "break")[1])
             self._dial_value_labels[dial] = vl
             tk.Label(side, text="滚轮 / 横向拖动 旋转 · 点轮心 = 重置所控参数", anchor="w",
                      fg="#888888", bg=bg, font=("Microsoft YaHei UI", 7)).pack(fill="x", pady=(2, 0))
@@ -922,7 +932,7 @@ class TkApp:
             val.pack(side="left", padx=4)
             tk.Button(cell, text="+", width=2,
                       command=lambda k=row["key"]: self._step_param(k, 1)).pack(side="left")
-            val.bind("<MouseWheel>", lambda e, k=row["key"]: self._step_param(k, 1 if getattr(e, "delta", 0) > 0 else -1))
+            val.bind("<MouseWheel>", lambda e, k=row["key"]: (self._step_param(k, 1 if getattr(e, "delta", 0) > 0 else -1), "break")[1])
             self._param_labels[row["key"]] = val
 
         self.param_notebook = None
@@ -1371,8 +1381,8 @@ class TkApp:
                 try:
                     _px, _py = int(_pp[0]), int(_pp[1])
                     # v35 C2：恢复位置时夹回当前工作区（换分辨率/任务栏/DPI 后避免面板在屏外丢失）；
-                    # fake root 无屏幕方法/无 size_hint 时保持旧行为。
-                    if hasattr(self.root, "winfo_screenwidth"):
+                    # 仅响应式模式（realscreen main_size/sim/scale）生效，旧模式零影响；fake root 无屏方法保持旧行为。
+                    if getattr(self, "_responsive", False) and hasattr(self.root, "winfo_screenwidth"):
                         try:
                             _work = work_area_for_root(self.root)
                             _pw, _ph = panel.size_hint()
@@ -1424,10 +1434,11 @@ class TkApp:
         return self.open_panel(key)
 
     def arrange_panels(self):
-        """按主窗矩形在工作区内排布已开面板；返回 {id:(x,y)}（v35 C2：workarea + 安全打包）。
-        先尝试旧 right/left/below 单列策略（收紧 gap→3/margin→2，100%/2560×1440 的旧几何保持）；
-        仅当旧结果越出工作区/压主窗/面板互叠时，改用 `panel_layout.plan_panel_positions` 的
-        右侧/左侧 2D 打包（如 float+controls 一行、body 在下）或整屏工作区打包/极小屏级联。
+        """按主窗矩形排布已开面板；返回 {id:(x,y)}（v35 C2：仅响应式模式用 workarea + 安全打包）。
+        * 非响应式（旧 --fwmenu/--body 等）完全走旧屏幕坐标/旧 anchor/旧 arrange，零行为变化；
+        * 响应式：winfo 给的是**客户区** anchor，先 `expand_client_anchor` 保守扩成含标题栏/边框的外框，再读
+          工作区；先尝试旧 right/left/below 单列（收紧 gap→3/margin→2）并用外框校验；不合法才用
+          `plan_panel_positions`（tile_right/left/work、cascade）。
         """
         wl = getattr(self, "window_layout", None)
         panels = getattr(self, "_panels", None) or {}
@@ -1435,15 +1446,20 @@ class TkApp:
             return {}
         try:
             self.root.update_idletasks()
-            anchor = (int(self.root.winfo_rootx()), int(self.root.winfo_rooty()),
-                      int(self.root.winfo_width()), int(self.root.winfo_height()))
+            client_anchor = (int(self.root.winfo_rootx()), int(self.root.winfo_rooty()),
+                             int(self.root.winfo_width()), int(self.root.winfo_height()))
             screen = (int(self.root.winfo_screenwidth()), int(self.root.winfo_screenheight()))
         except Exception:
             return {}
-        try:
-            work = work_area_for_root(self.root)
-        except Exception:
-            work = (0, 0, int(screen[0]), int(screen[1]))
+        if getattr(self, "_responsive", False):
+            anchor = expand_client_anchor(client_anchor, MAIN_CHROME)
+            try:
+                work = work_area_for_root(self.root)
+            except Exception:
+                work = (0, 0, int(screen[0]), int(screen[1]))
+        else:
+            anchor = client_anchor
+            work = (0, 0, int(screen[0]), int(screen[1]))   # 旧模式：整屏坐标/行为保持
         wl_x, wl_y, work_w, work_h = work
         items = []
         for key in WINDOW_ORDER:
@@ -1484,7 +1500,10 @@ class TkApp:
                 pass
         if mode not in ("legacy", "empty") and callable(getattr(self, "_set_status", None)):
             try:
-                self._set_status("面板排布：小屏安全降级（%s；全部限制在工作区内）" % mode, sticky=1.8)
+                if mode == "cascade_work":
+                    self._set_status("面板排布：极小屏逐窗贴边（%s；面板左上角在工作区内，超出工作区的超大面板允许贴边溢出；可手动移动/关闭）" % mode, sticky=2.2)
+                else:
+                    self._set_status("面板排布：小屏安全降级（%s；面板全部限制在工作区内）" % mode, sticky=1.8)
             except Exception:
                 pass
         return pos
@@ -1822,6 +1841,11 @@ class TkApp:
             self.session.close()
         except Exception:
             pass
+        if getattr(self, "_tk_scaling_before", None) is not None:
+            try:
+                self.root.tk.call("tk", "scaling", float(self._tk_scaling_before))
+            except Exception:
+                pass
         # 【E57 · 2026-12-16 可选加固】app.close() 也走 E49 的兜底（与 run_ui._close_session 同一个函数）：
         # 线程若仍卡在 emu_start 里（thread_alive_after_close）→ flush + os._exit(0)，跳过 finalize。
         from .session import hard_exit_if_thread_alive

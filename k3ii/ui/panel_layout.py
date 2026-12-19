@@ -35,14 +35,37 @@ def _inside(pos, size, work):
     return x >= l and y >= t and x + w <= l + ww and y + h <= t + hh
 
 
+def _intersect_rect(a, b):
+    """两个 (x,y,w,h) 的交集矩形；无面积交集（只碰边/角不算）返回 None。"""
+    ax, ay, aw, ah = (int(v) for v in a)
+    bx, by, bw, bh = (int(v) for v in b)
+    x0, y0 = max(ax, bx), max(ay, by)
+    x1, y1 = min(ax + aw, bx + bw), min(ay + ah, by + bh)
+    if x1 <= x0 or y1 <= y0:
+        return None
+    return (x0, y0, x1 - x0, y1 - y0)
+
+
 def legacy_positions_valid(positions, items, anchor, work_area):
-    """旧 arrange_positions 的返回是否已安全：每个面板在工作区内、互不重叠、不压主窗 anchor。"""
+    """旧 arrange_positions 的返回是否已安全：位置为整数、尺寸正、面板在工作区内/互不重叠/不压主窗 anchor，
+    且主窗 anchor 自身完全在工作区内（anchor 应已由调用方扩成含标题栏的外框）。"""
     work = normalize_work_area(work_area)
-    size_map = {str(wid): (int(w), int(h)) for wid, w, h in items}
+    size_map = {}
+    for wid, w, h in items:
+        if isinstance(w, bool) or isinstance(h, bool) or not isinstance(w, int) or not isinstance(h, int) or w <= 0 or h <= 0:
+            return False
+        wid = str(wid)
+        if wid in size_map:
+            return False
+        size_map[wid] = (w, h)
     if set(positions) != set(size_map):
         return False
     ax, ay, aw, ah = (int(v) for v in anchor)
+    if aw <= 0 or ah <= 0 or not _inside((ax, ay), (aw, ah), work):
+        return False
     for wid, (x, y) in positions.items():
+        if isinstance(x, bool) or isinstance(y, bool) or not isinstance(x, int) or not isinstance(y, int):
+            return False
         w, h = size_map[wid]
         if not _inside((x, y), (w, h), work):
             return False
@@ -85,6 +108,8 @@ def pack_region(items, avail_w, avail_h, gap=PANEL_GAP_DEFAULT):
     avail_w, avail_h = int(avail_w), int(avail_h)
     if not items or gap < 0 or avail_w <= 0 or avail_h <= 0:
         return None
+    if len({wid for wid, _w, _h in items}) != len(items):
+        return None
     if any(w <= 0 or h <= 0 or w > avail_w or h > avail_h for _wid, w, h in items):
         return None
     n = len(items)
@@ -123,40 +148,68 @@ def pack_region(items, avail_w, avail_h, gap=PANEL_GAP_DEFAULT):
 def plan_panel_positions(anchor, items, work_area, gap=PANEL_GAP_DEFAULT, margin=PANEL_MARGIN_DEFAULT):
     """旧策略不合法时的安全排布。返回 `(positions, mode)`：
     mode ∈ `{'empty','tile_right','tile_left','tile_work','cascade_work'}`。
-    所有位置均在 work_area 内；tile_right/tile_left 不压主窗 anchor；tile_work 允许覆盖主窗；cascade 允许重叠。
+    * tile_right/tile_left：仅使用**anchor 与 work 的交集**计算侧边可用区，返回前逐窗验证在工作区内且不压
+      主窗可见部分；anchor 完全在 work 外（多显示器/拖出屏）时不选侧边，直接退 tile_work/cascade。
+    * tile_work：整工作区 2D 打包，所有面板在工作区内且互不重叠（允许覆盖主窗）。
+    * cascade_work：极小屏逐点 clamp；左上角在工作区内，超出工作区的超大面板贴左/上缘并允许溢出。
+    gap<0/margin<0/重复 id 抛 ValueError（不静默产出坏几何）。
     """
     work = normalize_work_area(work_area)
     l, t, ww, hh = work
-    gap, margin = int(gap), max(0, int(margin))
+    gap, margin = int(gap), int(margin)
+    if gap < 0 or margin < 0:
+        raise ValueError("gap/margin 不能为负: gap=%r margin=%r" % (gap, margin))
     items = [(str(wid), int(w), int(h)) for wid, w, h in items]
     if not items:
         return {}, 'empty'
+    if len({wid for wid, _w, _h in items}) != len(items):
+        raise ValueError("面板 id 重复: %r" % ([wid for wid, _w, _h in items],))
     ax, ay, aw, ah = (int(v) for v in anchor)
     region_h = hh - 2 * margin
     if region_h <= 0 or ww - 2 * margin <= 0:
         # 工作区比留白还小：直接逐点 clamp（不可再谈留白）
         pos = {wid: clamp_point(l, t, w, h, work, margin=0) for wid, w, h in items}
         return pos, 'cascade_work'
-    # 1) 主窗右侧
-    rx0 = ax + aw + gap
-    r_avail = (l + ww - margin) - rx0
-    if r_avail > 0:
-        packed = pack_region(items, r_avail, region_h, gap)
-        if packed:
-            rel, (uw, uh) = packed
-            y0 = max(t + margin, min(ay, t + hh - margin - uh))
-            pos = {wid: (rx0 + rx, y0 + ry) for wid, (rx, ry) in rel.items()}
-            return pos, 'tile_right'
-    # 2) 主窗左侧（块右缘贴主窗左缘-gap）
-    l_avail = (ax - gap) - (l + margin)
-    if l_avail > 0:
-        packed = pack_region(items, l_avail, region_h, gap)
-        if packed:
-            rel, (uw, uh) = packed
-            x0 = (ax - gap) - uw
-            y0 = max(t + margin, min(ay, t + hh - margin - uh))
-            pos = {wid: (x0 + rx, y0 + ry) for wid, (rx, ry) in rel.items()}
-            return pos, 'tile_left'
+    # 主窗在 work 内的可见矩形（交集）；anchor 全在 work 外则没有侧边可依附 → 直接 tile_work/cascade。
+    anchor_eff = _intersect_rect((ax, ay, aw, ah), work)
+    base_y = anchor_eff[1] if anchor_eff is not None else t + margin
+
+    def _side_ok(pos):
+        if anchor_eff is None:
+            return False
+        for wid, (x, y) in pos.items():
+            w, h = next((w, h) for iw, w, h in items if iw == wid)
+            if not _inside((x, y), (w, h), work):
+                return False
+            if rect_overlap((x, y, w, h), anchor_eff):
+                return False
+        return True
+
+    # 1) 主窗可见部分右侧（从交集右缘起；anchor 超过 work 右缘则 r_avail<=0）
+    if anchor_eff is not None:
+        rx0 = anchor_eff[0] + anchor_eff[2] + gap
+        r_avail = (l + ww - margin) - rx0
+        if r_avail > 0:
+            packed = pack_region(items, r_avail, region_h, gap)
+            if packed:
+                rel, (uw, uh) = packed
+                y0 = max(t + margin, min(base_y, t + hh - margin - uh))
+                pos = {wid: (rx0 + rx, y0 + ry) for wid, (rx, ry) in rel.items()}
+                if _side_ok(pos):
+                    return pos, 'tile_right'
+    # 2) 主窗可见部分左侧（块右缘贴交集左缘-gap；anchor 在 work 左缘外则 l_avail<=0）
+    if anchor_eff is not None:
+        left_bound = anchor_eff[0] - gap
+        l_avail = left_bound - (l + margin)
+        if l_avail > 0:
+            packed = pack_region(items, l_avail, region_h, gap)
+            if packed:
+                rel, (uw, uh) = packed
+                x0 = left_bound - uw
+                y0 = max(t + margin, min(base_y, t + hh - margin - uh))
+                pos = {wid: (x0 + rx, y0 + ry) for wid, (rx, ry) in rel.items()}
+                if _side_ok(pos):
+                    return pos, 'tile_left'
     # 3) 整屏工作区（可能与主窗重叠，但全在工作区内且面板互不重叠）
     packed = pack_region(items, ww - 2 * margin, region_h, gap)
     if packed:
@@ -164,7 +217,8 @@ def plan_panel_positions(anchor, items, work_area, gap=PANEL_GAP_DEFAULT, margin
         x0 = l + margin + max(0, (ww - 2 * margin - uw) // 2)
         y0 = t + margin + max(0, (region_h - uh) // 2)
         pos = {wid: (x0 + rx, y0 + ry) for wid, (rx, ry) in rel.items()}
-        return pos, 'tile_work'
+        if all(_inside((x, y), next((w, h) for iw, w, h in items if iw == wid), work) for wid, (x, y) in pos.items()):
+            return pos, 'tile_work'
     # 4) 极小屏级联：全部 clamp 进工作区（可能彼此/主窗重叠；由调用方在状态栏提示）
     pos = {}
     for idx, (wid, w, h) in enumerate(items):

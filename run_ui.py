@@ -166,6 +166,9 @@ def main(argv=None):
     args = ap.parse_args(argv)
     from k3ii.ui.viewport import parse_sim_workarea, resolve_ui_scale, viewport_info
     # v35 C2：参数在启动引擎/读镜像前校验；非法值直接退出 2，不落入正常 UI 启动。
+    if args.ui_scale is not None and str(args.ui_scale).strip() == "":
+        print("参数错误：ui-scale 不能为空（auto 或 0.75..2.00）")
+        return 2
     try:
         resolve_ui_scale(args.ui_scale, 1.0)
     except ValueError as exc:
