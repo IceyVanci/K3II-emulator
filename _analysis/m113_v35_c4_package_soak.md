@@ -1,6 +1,6 @@
 # m113 · v35.0 Phase C4：便携打包评估（离线 CPython+Tk 目录/zip）+ UI soak（30/90/300s）+ 工具脚本
 
-> 2026-12-20 02:52 本机起；基线 `a36dc45`（Phase C2 最终收据）。性质：工具/评估/长稳；不改固件/镜像/检查点/引擎/示意屏像素；**未发布、未上传、未签名**；`_analysis/refs/portable_v35/` 为 ignored 本地产物。
+> 2026-12-20 02:52 本机起；最终便携重建 03:18、C4 soak 02:55–03:04；基线 `a36dc45`（Phase C2 最终收据）。性质：工具/评估/长稳；不改固件/镜像/检查点/引擎/示意屏像素；**未发布、未上传、未签名**；`_analysis/refs/portable_v35/` 为 ignored 本地产物。
 
 ## 1. 交付
 
@@ -47,7 +47,7 @@
 - 命令：`tools/ui_soak.py --seconds N --interval 5 --settle 3 --panels --auto --tag autoN --out _analysis/soak_v35/ui_soak_N`
 - 实际启动：`python.exe -u run_ui.py --realscreen --ui-theme origin --auto --float-monitor --body-window --controls-window`（非测试桩；真实 Tk/引擎/检查点）。
 - 采样：Win32 `EnumWindows/GetWindowRect`（仅本进程可见 TkTopLevel，包含不可见 resize border，故比 CUA 可见 bounds 略大）、`GetProcessMemoryInfo`（WorkingSet/PrivateUsage/Peak）、`GetProcessTimes`（kernel/user CPU）、`GetProcessHandleCount`、`GetGuiResources`（GDI/USER）、`_analysis/frame*.png` mtime+size+sha256；5s 一次；settle 3s；结束 `WM_CLOSE` 关闭。
-- **auto 判定**：`--auto` 每 1.5s `session.run(100_000)` 后写回屏幕 PNG；示意屏 PNG 视觉字节不变但 mtime 更新。首次 30s 仅比较 sha 误报 `auto_updates=0`（已保留在 `ui_soak_30_initial_metric.*`）；修正为 mtime/hash 变化并按采样点统计连续写盘（`auto_update_samples` ≥ 样本数−2）。
+- **auto 判定**：`--auto` 每 1.5s `session.run(100_000)` 后写回屏幕 PNG；示意屏 PNG 视觉字节不变但 mtime 更新。首次 30s 仅比较 sha 误报 `auto_updates=0`（已保留在 `ui_soak_30_initial_metric.*`）；修正为 mtime/hash 变化并按采样点统计连续写盘（加固后 `auto_update_samples` ≥ max(2, 样本数−1)，最多容忍 1 个边界未命中；实测 6/6、18/18、60/60）。
 - 边界：不合成输入、不点菜单（C3 CUA 前台被拒不绕过，m112）；soak 证明自动帧持续/四窗稳定/资源趋势，不证明菜单真实点击可操作；GDI/USER 数值含 Tk 子窗，未做泄漏判定阈值以外的长期外推。
 - **reviewer-v35-c4 修复**：M2：window_counts 保留空窗采样，任一采样窗数≠期望即 fail；`alive` 中途死亡/单个存活采样 metrics 缺失也 fail；auto 阈值 `max(2,N-1)`（允许最多 1 个边界未命中），30/90/300 原样本用加固 summarize 复算仍全 PASS（6/6、18/18、60/60；window_counts 全 4）。M3 安全见 §2.3。Minor：首轮 metric 旧 schema 保留说明；soak 产物 12 个已入库（非 ignored）；`--check-only`/隔离/许可缺口已修或记录。
 
@@ -78,13 +78,19 @@
 - 首轮 30s soak 的 auto 误报（见 §3.1）已修并保留原记录；另一条 30s 通过样本 `auto_update_samples=6/6`。
 - 控制台显示日文/中文标题乱码是 PowerShell 代码页，JSON/CSV 文件为 UTF-8；报告按 JSON 键值。
 
-## 6. 收据（reviewer 修复后待最终 gate 回填）
+## 6. 收据
 
-- 初轮提交：`266df44`（gate 677 passed/364.82s/四项396.3s/AV149/exit0；clean-clone 首轮因主代理错写 `test_ui_c4_tooling.py` 文件名 focused/no-font 未跑，已改 `test_c4_tooling.py` 重跑；作为历史）。
-- **reviewer-v35-c4 初轮**（`_analysis/m113_review_v35_c4.md`）：**0 Blocker / 3 Major / 9 Minor / 8 Nit**；修复 M1（detached pythonw 真实 None + sentinel rc0/rc2）、M2（空窗/中途死亡/metrics 缺失/auto 连续阈值）、M3（--replace/--zip 安全、先校验后覆盖、拒绝危险路径）；Minor：-sE 隔离/clean notices/自检产物清理/检查清单/`--check-only` 缺资产/soak 产物入库口径/初始 metric 说明；unicorn 无 license 文本已记录缺口。addendum 待复核。
-- **修订后提交**：待填（C4_FIX_COMMIT）。
-- 测试：待填（预期 collect 678 = 673 + 5 C4；源 def 664；22 UI focused 181；+session 198）。
-- 全量 gate：待填（`_analysis/m113_gate_v35_c4_final.txt`）。
-- 辅助/无字体：待填。
-- clean-clone：待填（`_analysis/m113_clean_clone_v35_c4_final.txt`）。
-- reviewer-v35-c4 addendum：待回填。
+- 初轮提交：`266df44`（gate 677 passed/364.82s/四项396.3s/AV149/exit0；clean-clone 首轮因主代理错写测试文件名 focused/no-font 未跑，后修正；历史）。
+- **reviewer-v35-c4 初轮**（`_analysis/m113_review_v35_c4.md`）：**0 Blocker / 3 Major / 9 Minor / 8 Nit**；修复 M1（detached pythonw 真实 None + sentinel rc0/rc2）、M2（空窗/中途死亡/metrics 缺失/auto 阈值）、M3（--replace/--zip 安全、先校验后覆盖、拒绝危险路径）；Minor：-sE 隔离/clean notices/自检产物清理/检查清单/`--check-only` 缺资产/soak 产物入库口径/初始 metric 说明；unicorn 无 license 文本已记录缺口。
+- **修订后提交**：**`70db64a`**（v35.0 Phase C4 复核修复；10 files changed +294/−71）。
+- 测试：collect **678**（673+5）；源 def **664**；22 UI focused **181**；+session 198；新增 `tests/test_c4_tooling.py` 5。
+- **修订后全量 gate**（HEAD `70db64a`，2026-12-20 03:29:55 本机）：`_analysis/m113_gate_v35_c4_final.txt`：**678 passed, 0 skipped, 1 warning in 361.92s**（pytest 362.6s；verify_all 19.7s；verify_lv 10.4s；consistency 0.8s；四项 **393.5s**；AV149；exit0）。
+- **修订后辅助/无字体**（HEAD `70db64a`）：verify_evening / selfcheck / demo --fast 全 exit0（结论全部通过；`m113_verify_c4_final.txt` / `m113_selfcheck_c4_final.txt` / `m113_demo_c4_final.txt`）；无字体 **198 passed, 5 skipped in 17.24s** exit0（`m113_nofont_c4_final.txt`；22 UI focused + C4 5 + session = 24 文件）。
+- **修订后 clean-clone**（HEAD `70db64a`，03:30:40–03:31:45）：`_analysis/refs/clean_clone_c4_final.zip` **10,640,722 B**；`_audit_cleanclone_c4_final` +2 资产；**tracked 4077 / initial 4079**；collect **678（2.17s；exit0 2.6s）**；selfcheck 3.0s；focused（22 UI + C4）**186 passed（18.2s）**；fast gate **30.8s**（verify_all 19.5 / verify_lv 10.5 / consistency 0.8；四项 30.7s；exit0）；demo 10.8s；全 exit0（`m113_clean_clone_v35_c4_final.txt`）。
+- **reviewer-v35-c4 addendum**（`m113_review_v35_c4.md` §addendum）：**M1–M3 均闭环；0 Blocker / 0 剩余 Major**；独立确认 zip 43,038,909B/SHA e4f99069…f2885765/1,882 entries、`_analysis` 仅 p0_image、-sE 隔离 ENABLE_USER_SITE=False、detached pythonw None sentinel、加固 summarize 原样本全 PASS。余非阻断 Minor/Nit：`proc_metrics` Win32 返回值未检查；`PORTABLE_README` 许可句与 NOTICES 有措辞矛盾（NOTICES 已说明 unicorn 缺口）；`--replace` 先删旧 out 再校验 zip（无效 zip 可能先毁旧构建目录，但不会删非本工具目录）；`.tmp` 可预测名；`csv_contract` 测试名/CSV 未直接断言、pyinstaller 环境断言；验收表 C2 行旧“未做 C3/C4”措辞已注明时点；zip 非字节可复现（SHA 仅本次构建；未声称可复现）。
+
+## 7. 复核后残余与口径
+
+- 本轮结束可接受残余（不阻断）：上列 6 Minor+2 Nit 均为证据/健壮性增强项，不影响 M1–M3 闭环/门禁/产品路径；后续若继续改 tools，可先补 Win32 API 返回值检查、把 `--replace` 的 zip 目标校验提前到删旧目录前、用 ASCII/UTF-8 BOM 的 bat、固定 zip mtime 做可复现构建；当前 zip SHA 只对应该次本地产物。
+- 便携目录在 C4 最终构建后未再运行（验证在 zip 解包临时目录执行后删除），当前目录=manifest 快照 1,882 文件/130,605,051B；若用户运行会在 `_analysis/` 与根产生 frame/debug.log，属预期运行产物，不在 zip/manifest 计数内。
+- C3 真实输入仍未验（m112 负结果，前台拒绝未绕过）；soak 30/90/300s 不证明菜单真实点击；不外推小时级无泄漏。

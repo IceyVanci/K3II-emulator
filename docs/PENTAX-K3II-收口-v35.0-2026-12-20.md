@@ -96,7 +96,7 @@
 - 测试：+15（`test_ui_panel_layout.py` 8 + `test_ui_c2_responsive.py` 7）→ collect **673**（658+15）；源 def **659**；22 UI focused **181 passed**；+session **198 passed**。
 - 真实窗口（CUA 只读，修订后 02:27）：full+3 面板 bounds 全在 2560×1392 内且无叠：main(15,8,1036×1325)、float(1068,7,515×440)、controls(1586,7,587×658)、body(1068,668,790×312)；compact 125%：bounds(165,8,1036×704) 落在 sim 1366×728，标题「模拟工作区 1366×728」，状态栏「紧凑布局…可滚动…模拟工作区…UI 缩放 1.25x」。截图 `docs/images/k3ii-v35-c2-*.png`。
 - 映射隐藏 Tk：full `1034x1293+8+8`；sim1366 root `1034x672+158+8`、canvas 1017×655 mapped、content 1017×1276、yview [0,.5133]→[.4934,1]；sim1024 root 992×712+8+8、canvas 975×695；125% content1024×1449、xview [0,.9932]→[.0068,1]；150% content1218×1739、xview [0,.835]→[.165,1]；full+1.25 content1033×1449、xview [0,.9845]→[.0155,1]；script scaling≈1.6663/1.998。
-- 边界：`--sim-workarea`/`--ui-scale` 是显式模拟（标题/状态/JSON）；CUA 滚动/点击因 FOREGROUND_REQUIRED/FOREGROUND_DENIED 未成功（未绕过；滚动由映射隐藏 Tk 断言+可见滚动条证明；真实输入尝试记 m112）；极小屏 tile_work 可覆盖主窗（互不叠）或 cascade 超大窗可贴边溢出；未发布/未碰引擎；未做 C3 真实输入/C4。
+- 边界：`--sim-workarea`/`--ui-scale` 是显式模拟（标题/状态/JSON）；CUA 滚动/点击因 FOREGROUND_REQUIRED/FOREGROUND_DENIED 未成功（未绕过；滚动由映射隐藏 Tk 断言+可见滚动条证明；真实输入尝试记 m112）；极小屏 tile_work 可覆盖主窗（互不叠）或 cascade 超大窗可贴边溢出；未发布/未碰引擎；C2 时点未做 C3 真实输入/C4（见 §9）。
 
 ### 8.2 收据
 
@@ -107,7 +107,7 @@
 - **修订后 clean-clone**（HEAD `94b282e`，02:49:13–02:50:23）：`clean_clone_c2_fix.zip` **10,520,665 B**；`_audit_cleanclone_c2_fix` +2 资产；tracked **4058** / initial **4060**；collect **673（2.24s，exit0 2.8s）**；selfcheck 3.4s；focused **181（18.4s）**；fast gate **34.1s**（verify_all 20.9 / verify_lv 11.5 / consistency 1.6；四项 34.0s）；demo 11.8s；全 exit0（`m111_clean_clone_c2_fix_final.txt`）。
 - **reviewer-v35-c2 addendum**：M1–M4 全部闭环，**0 Blocker / 0 剩余 Major**；840 组纯几何 BAD 0；余 5 条 Nit/Minor 不阻断（pack_region 重复 id 返回 None、真实滚轮 event_generate 未跑（C3 前台限制已声明）、固定 chrome 高 DPI 未验（已声明）、alpha=0 探针 sleep、口径小项）。C1 Nit N6/N7 已修。真实 OS 输入 C3 负结果见 m112，未冒充已验。
 
-## 9. Phase C3 / C4（真实输入负结果 + 便携评估 + UI soak；待最终 gate/复核）
+## 9. Phase C3 / C4（真实输入负结果 + 便携评估 + UI soak；reviewer 复核通过）
 
 > 基线 `a36dc45`（C2 最终收据）；C3 只做可见探针/只读截图尝试；C4 不改固件/镜像/检查点/引擎/像素，不发布/不上传。
 
@@ -121,10 +121,13 @@
 - `tools/ui_soak.py` 真实四窗 `--auto` soak：30s/90s/300s 全 PASS（6/18/60 采样；4 窗每次；bounds 稳定全在 work；auto 6/6、18/18、60/60；WS 193.1–194.9MiB；Private 165.9–167.6MiB；CPU Δ 1.55/6.41/20.17s；句柄491–494；GDI204–210）。auto 字节不变需按 mtime 统计（首轮 30s hash-only 误报 0 保留历史）；加固 summarize（M2）：空窗采样/中途死/metrics 缺失 fail、auto 阈值 max(2,N−1)；原样本复算全 PASS。soak 不伪造交互（C3 前台拒绝，菜单真实点击未验）。产物共 12 文件入库 `_analysis/soak_v35/`（非 ignored）。
 - `tests/test_c4_tooling.py` **5 tests**（soak self-test/dry-run、summarize 失败路径强化、便携 check-only 计划/资产/排除、DETACHED pythonw 真 None guard、build safety replace/zip/缺镜像）→ collect **678**（673+5）；源 def **664**；22 focused 181；+session 198。`run_ui.py` stdout/stderr None guard（真 None 验证，reviewer M1）。截图 `docs/images/k3ii-v35-c4-portable-compact-s125.png`（最终重建后更新）；报告 `_analysis/m113_v35_c4_package_soak.md`、reviewer `_analysis/m113_review_v35_c4.md`。
 
-### 9.3 收据（reviewer 修复后待最终 gate 回填）
+### 9.3 收据
 
-- 初轮提交：`266df44`（gate 677 passed/364.82s/四项396.3s/AV149/exit0；clean-clone 首轮因测试文件名笔误 focused/no-font 未跑，已修正并旧数据作废，作为历史）。
-- **reviewer-v35-c4 初轮**（`m113_review_v35_c4.md`）：**0 Blocker / 3 Major / 9 Minor / 8 Nit**；修订：M1 detached pythonw 真 None sentinel rc0/rc2；M2 window_counts 空窗/中途死/metrics 缺失/auto 阈值；M3 `--replace/--zip` 安全（仅本工具构建目录、拒绝危险路径/任意 zip、先校验后原子替换）；Minor `-sE` 隔离、自检产物清理、notices/许可缺口、`--check-only` 缺资产、加固 summarize、文档口径。addendum 待复核。
-- **修订后提交**：待填（C4_FIX_COMMIT）；测试 collect **678**（673+5）；源 def **664**；22 focused 181；+session 198。
-- **修订后全量 gate**：待填（`_analysis/m113_gate_v35_c4_final.txt`）；**辅助/无字体**：待填（预期 198 passed,5 skipped）；**clean-clone**：待填（`_analysis/m113_clean_clone_v35_c4_final.txt`）；reviewer addendum：待回填。
+- 初轮提交：`266df44`（gate 677 passed/364.82s/四项396.3s/AV149/exit0；clean-clone 首轮因测试文件名笔误 focused/no-font 未跑，后修正；历史）。
+- **reviewer-v35-c4 初轮**（`m113_review_v35_c4.md`）：**0 Blocker / 3 Major / 9 Minor / 8 Nit**；修订：M1 detached pythonw 真 None sentinel rc0/rc2；M2 window_counts 空窗/中途死/metrics 缺失/auto 阈值；M3 `--replace/--zip` 安全（仅本工具构建目录、拒绝危险路径/任意 zip、先校验后原子替换）；Minor `-sE` 隔离、自检产物清理、notices/许可缺口、`--check-only` 缺资产、加固 summarize、文档口径。
+- **reviewer-v35-c4 addendum**：**M1–M3 全部闭环；0 Blocker / 0 剩余 Major**；余非阻断 6 Minor+2 Nit（proc_metrics 返回值、PORTABLE_README 许可措辞、replace 先删旧 out 后验 zip、tmp 名、csv_contract 名/环境断言、zip 非可复现；详见 m113 §6/§7）。
+- **修订后提交**：**`70db64a`**（v35.0 Phase C4 复核修复；10 files +294/−71）；测试 collect **678**（673+5）；源 def **664**；22 focused 181；+session 198。
+- **修订后全量 gate**（HEAD `70db64a`，03:29:55）：`_analysis/m113_gate_v35_c4_final.txt`：**678 passed, 0 skipped, 1 warning in 361.92s**（pytest 362.6s；verify_all 19.7s；verify_lv 10.4s；consistency 0.8s；四项 393.5s；AV149；exit0）。
+- **修订后辅助/无字体**：verify_evening/selfcheck/demo exit0；无字体 **198 passed, 5 skipped in 17.24s** exit0（`m113_*_c4_final.txt` / `m113_nofont_c4_final.txt`）。
+- **修订后 clean-clone**（HEAD `70db64a`，03:30:40–03:31:45）：zip **10,640,722 B**；`_audit_cleanclone_c4_final` +2 资产；tracked **4077** / initial **4079**；collect **678（2.17s；exit0 2.6s）**；selfcheck 3.0s；focused（22 UI + C4）**186（18.2s）**；fast gate **30.8s**（verify_all 19.5 / verify_lv 10.5 / consistency 0.8；四项 30.7s）；demo 10.8s；全 exit0（`m113_clean_clone_v35_c4_final.txt`）。
 - 边界：C3 真实输入未验；便携未发布/未签名/未在无 Python 干净机或非 Windows 验；未双击 bat 交互；soak 30/90/300s 仅本机 96DPI 单屏 origin 四窗 auto，不外推小时级无泄漏；不改固件/镜像/检查点/引擎/旧屏像素。

@@ -2,7 +2,7 @@
 
 > **最新入口**（优先于 [v34.0 入口](PENTAX-K3II-当前入口-v34.0-2026-12-19.md) 及更早；v35.0 长程目标见 [长期自主完善计划 v35.0](PENTAX-K3II-长期自主完善计划-v35.0-2026-12-19.md)）。
 > 触发：用户 2026-12-20 00:01（本机时间）要求「根据表单自主执行长程任务，持续到 09:30 再收尾」→ 建立 goal 并按计划先做 **Phase B（Menu P2）**；随后继续 Phase C / A / D。
-> 基线：`266df44`（Phase C4 初轮）；当前测试 **678 项**（源文件 `def test_` 664；22 UI focused 181 passed；C4 工具 5 tests；Phase B 最终 gate 见 §2；Phase C1 修订后 gate 见 §5；Phase C2 修订后 gate 见 §6；Phase C3/C4 复核修订后 gate 见 §7 待回填）；报告 `_analysis/m108_v35_menu_p2.md`、`_analysis/m110_v35_c1_viewport.md`、`_analysis/m111_v35_c2_responsive.md`、`_analysis/m111_review_v35_c2.md`、`_analysis/m112_c3_real_input.md`、`_analysis/m113_v35_c4_package_soak.md`。
+> 基线：`70db64a`（Phase C4 最终收据）；当前测试 **678 项**（源文件 `def test_` 664；22 UI focused 181 passed；C4 工具 5 tests；Phase B 最终 gate 见 §2；Phase C1 修订后 gate 见 §5；Phase C2 修订后 gate 见 §6；Phase C3/C4 门禁/复核见 §7）；报告 `_analysis/m108_v35_menu_p2.md`、`_analysis/m110_v35_c1_viewport.md`、`_analysis/m111_v35_c2_responsive.md`、`_analysis/m111_review_v35_c2.md`、`_analysis/m112_c3_real_input.md`、`_analysis/m113_v35_c4_package_soak.md`。
 
 ## 0. 现在是什么（Phase B：宿主演示菜单 P2）
 
@@ -73,12 +73,12 @@
 - **CLI**：`--ui-scale auto|0.75..2.0`、`--sim-workarea WxH`（`--ui-info` 或 `--realscreen`；其它 exit2）；非法/非有限 scale 启动前 exit2；`--ui-info` 输出 `ui_scale_effective`。C1 N6/N7 同步修复（round docstring、拒绝 Mapping/set/下划线/带符号 sim、纯数字 WxH）。
 - **测试（reviewer 修订后）**：新 `test_ui_panel_layout.py` **8** + `test_ui_c2_responsive.py` **7**（含 5 个已映射 alpha=0 子进程隐藏 TkApp 场景、M1 外置 anchor、M4 滚轮不抢拨轮/参数、CLI 无效参数运行时审计无 Tk/引擎/资产）；`test_ui_viewport.py` 仍 10（N7 内加断言）。collect **673**（658+15）；源 def **659**；22 UI focused **181 passed**；+session 17 = 198 passed。
 - **实测证据**：真实 CUA 截图 [全屏 100% 主窗](images/k3ii-v35-c2-full-main.png)、[控制窗](images/k3ii-v35-c2-full-controls.png)、[紧凑 1366×728 模拟 + 125%](images/k3ii-v35-c2-compact-1366x728-s125.png)；映射隐藏 Tk（M2 修复实测）：sim1366 根窗 `1034x672+158+8`、**canvas 1017×655 mapped**、content 1017×1276、yview [0,.5133]→[.4934,1]；sim1024 canvas 975×695；125% content 1024×1449、xview [0,.9932]→[.0068,1]、yview [0,.4520]→[.5480,1]；150% content 1218×1739、xview [0,.835]→[.165,1]、yview [0,.3767]→[.6233,1]；full+1.25 content 1033×1449、xview [0,.9845]→[.0155,1]；菜单打开后 content/region 1017×1293、yview 可到底。
-- **边界**：只改宿主 Tk 窗口/字体/滚动/位置；不改固件/镜像/检查点/引擎/示意屏像素；`--sim-workarea`/`--ui-scale` 显式模拟并在标题/状态/JSON 标注；未验证真实 125/150% DPI 显示器；CUA 滚动尝试 FOREGROUND_REQUIRED 未重试（滚动可达由已映射隐藏 Tk 断言+可见滚动条证明）；极小屏四窗面积不足会 tile_work（覆盖主窗但面板互不叠）或 cascade（左上贴边，超大窗允许溢出）；不谎称无叠。真实 SendInput/C3 被 FOREGROUND_DENIED 拒绝，未绕过；打包与长稳/C4 未做。
+- **边界**：只改宿主 Tk 窗口/字体/滚动/位置；不改固件/镜像/检查点/引擎/示意屏像素；`--sim-workarea`/`--ui-scale` 显式模拟并在标题/状态/JSON 标注；未验证真实 125/150% DPI 显示器；CUA 滚动尝试 FOREGROUND_REQUIRED 未重试（滚动可达由已映射隐藏 Tk 断言+可见滚动条证明）；极小屏四窗面积不足会 tile_work（覆盖主窗但面板互不叠）或 cascade（左上贴边，超大窗允许溢出）；不谎称无叠。真实 SendInput/C3 被 FOREGROUND_DENIED 拒绝，未绕过；打包与长稳/C4 在 C2 时点未做（见 §7）。
 - **reviewer-v35-c2（`m111_review_v35_c2.md`）**：初轮 0 Blocker / 4 Major / 6 Minor / 4 Nit；修订：M1 anchor∩work+inside 校验/外置 anchor→tile_work/cascade + 5 组测试；M2 alpha=0 映射探针断言真实 canvas/xview/yview/菜单滚动；M3 客户区 anchor 扩外框+重测 bounds；M4 三处控件绑定 `"break"`+root guard+高精度步长+单测；Minor 旧模式零影响条件化、cascade 文案、legacy 严格性、CLI 运行时审计、恢复 Tk scaling、重复 id/负 gap。addendum：M1–M4 全部闭环，0 Blocker/0 剩余 Major（见下）。
 - **reviewer-v35-c2 addendum**：M1–M4 全部闭环，**0 Blocker / 0 剩余 Major**；840 组纯几何 BAD 0；余 5 条 Nit/Minor 不阻断（pack_region 重复 id 返回 None、event_generate 未跑真实滚轮—C3 前台限制、固定 chrome 高 DPI 未验、alpha=0 探针 sleep 固定、口径小项）。
 - **收据（修订后）**：提交 **`94b282e`**（14 files +472/−145）；全量 gate HEAD `94b282e` @02:48:25：**673 passed, 0 skipped, 1 warning in 351.74s**（pytest 352.9s；verify_all 19.1s；verify_lv 10.2s；consistency 1.3s；四项 **383.5s**；AV149；exit0；`_analysis/m111_gate_v35_c2_final.txt`）；辅助 verify/selfcheck/demo exit0；无字体 **193 passed, 5 skipped in 16.80s**；clean-clone HEAD `94b282e`（02:49:13–02:50:23）：zip **10,520,665B** / tracked **4058** / initial **4060**，collect **673（2.24s）** / selfcheck 3.4s / focused **181（18.4s）** / fast gate **34.1s**（verify_all 20.9 / verify_lv 11.5 / consistency 1.6；四项 34.0s）/ demo 11.8s 全 exit0（`_analysis/m111_clean_clone_c2_fix_final.txt`）。初轮 `95cbde6`（670/435.67s/clean 全过）为历史。C1 Nit N6/N7 已修复；真实 OS 输入 C3 负结果见 m112，未冒充。
 
-## 7. Phase C3 / C4（真实输入负结果 + 便携评估 + UI soak；待最终 gate/复核）
+## 7. Phase C3 / C4（真实输入负结果 + 便携评估 + UI soak；reviewer 复核通过）
 
 ### 7.1 C3 真实输入 smoke（负结果，未绕过）
 
@@ -99,8 +99,9 @@
 - 诚实：auto 帧按 1.5s 写 PNG，但示意屏视觉字节相同（hash 不变，mtime 变）；首轮 30s 仅看 hash 误报 0（保留 `ui_soak_30_initial_metric.*` 旧度量历史，缺 auto_update_samples），已修为 mtime+hash 并统计采样命中；soak 不合成输入/不点菜单（C3 前台拒绝），证明自动帧连续/窗口稳定/资源趋势，不证明菜单真实点击，不外推小时级无泄漏。加固 summarize 后未重跑长稳（仅判定逻辑加固，原样本复算全 PASS）。报告 `_analysis/m113_v35_c4_package_soak.md`、reviewer `_analysis/m113_review_v35_c4.md`。
 - `tests/test_c4_tooling.py` **5 tests**（soak self-test/dry-run、summarize 失败路径强化、便携 check-only 计划/资产/排除、detached pythonw 真 None guard、build safety replace/zip/缺镜像）→ collect **678**（673+5）；源 def **664**；22 focused 181；+session 198。
 
-### 7.4 收据（待回填）
+### 7.4 收据
 
-- reviewer-v35-c4 初轮（`m113_review_v35_c4.md`）：**0 Blocker / 3 Major / 9 Minor / 8 Nit**；修订：M1 detached pythonw 真 None、M2 空窗/中途死/metrics 缺失/auto 阈值、M3 `--replace/--zip` 安全；Minor `-sE` 隔离/验证自检产物清理/notices/许可缺口/安全边界/加固 summarize。addendum 待复核。
-- 初轮提交 `266df44`（gate 677 passed/364.82s/四项396.3s/AV149/exit0）为历史。**修订后提交**：待填（C4_FIX_COMMIT）。
-- **修订后全量 gate**：待填（`_analysis/m113_gate_v35_c4_final.txt`）；**辅助/无字体**：待填（预期 198 passed,5 skipped）；**clean-clone**：待填（`_analysis/m113_clean_clone_v35_c4_final.txt`）；reviewer addendum：待回填。
+- **reviewer-v35-c4 初轮**（`m113_review_v35_c4.md`）：**0 Blocker / 3 Major / 9 Minor / 8 Nit**；修订：M1 detached pythonw 真 None、M2 空窗/中途死/metrics 缺失/auto 阈值、M3 `--replace/--zip` 安全；Minor `-sE` 隔离/验证自检产物清理/notices/许可缺口/安全边界/加固 summarize。
+- **reviewer-v35-c4 addendum**：**M1–M3 全部闭环；0 Blocker / 0 剩余 Major**；余非阻断 6 Minor+2 Nit（proc_metrics 返回值检查、PORTABLE_README 许可措辞、replace 先删后验 zip、tmp 名、csv_contract 名/环境断言、zip 非可复现；详见 m113 §6/§7）。
+- 初轮提交 `266df44`（gate 677 passed/364.82s/四项396.3s/AV149/exit0）为历史。**修订后提交 `70db64a`**（10 files +294/−71）。
+- **修订后全量 gate**（HEAD `70db64a`，03:29:55）：**678 passed, 0 skipped, 1 warning in 361.92s**（pytest 362.6s；verify_all 19.7s；verify_lv 10.4s；consistency 0.8s；四项 393.5s；AV149；exit0；`_analysis/m113_gate_v35_c4_final.txt`）；**辅助/无字体**：verify/selfcheck/demo exit0，无字体 **198 passed, 5 skipped in 17.24s**；**clean-clone**（HEAD `70db64a`，03:30:40–03:31:45）：zip **10,640,722B** / tracked **4077** / initial **4079**，collect 678（2.17s）/ selfcheck 3.0s / focused **186**（18.2s）/ fast gate 30.8s（verify_all 19.5 / lv 10.5 / consistency 0.8；四项 30.7s）/ demo 10.8s 全 exit0（`m113_clean_clone_v35_c4_final.txt`）。

@@ -78,3 +78,48 @@
 2. 修 M3 安全校验（resolve repo、限定 out、zip 路径保护）并加单测。
 3. m3/m4/m7/m8 文案与许可修正（报告数字、ignored 口径、初轮 schema、许可文本说明）。
 4. 其余 Minor/Nit 可按时间取舍；不改数据本身。修完请重跑 C4 相关测试与最终 gate/clean-clone 并回填 m113 §6。
+
+---
+
+## §addendum · 70db64a 复核（M1–M3 闭环；0 Blocker / 0 剩余 Major）
+
+> 只读复核 `266df44→70db64a`（10 files，+294/−71）；未改代码/测试/文档/数据，未跑 pytest/gate（lead 重跑中）；独立复算 zip/manifest、用加固 summarize 复算原 soak 样本、便携 `-sE` sys.path 探针、pythonw 双流 None 探针。
+> 上轮报告已随 70db64a 入库：`git diff 266df44 70db64a -- _analysis/m113_review_v35_c4.md` 为**纯新增 80 行、无删行**（无 addendum）；我未改其正文，本 §addendum 为追加。
+
+### 结论
+
+- **M1、M2、M3 均闭环；0 Blocker、0 剩余 Major。** 该 commit 未改 `run_ui.py` 产品逻辑，只改工具/测试/文档/数据口径。
+- 独立复算（新最终产物）：plan **1,878 / 130,578,184B**；目录 manifest 前 **1,881 / 130,580,267B**、含 manifest **1,882 / 130,605,051B**；zip **43,038,909B**、SHA-256 `e4f99069f672501b09c4a3873cef3094d1a4a396520fea067e964276f2885765`、**1,882 entries**、testzip None、解压总字节 130,605,051；zip 内 `_analysis` 仅 `p0_image.bin`，无 `frame_selfcheck_*`/`debug.log`（`k3ii/ui/frame_cache.py` 属正常代码，非产物）；`verify_ok=true`，verified_commands **3 条 `-sE -B` 全 rc0**（import、ui-info、selfcheck）。
+- 用加固后的 `summarize` 对 30/90/300 原样本复算：**全 PASS**、`fail_reasons=[]`、`window_counts` 全 4、auto 6/18/60、samples 6/18/60、alive_end True（未重跑长稳；原样本文件未改）。
+- 便携 `-sE -B` 独立探针（投毒 `PYTHONPATH=C:\nonexistent_poison_path`）：`ENABLE_USER_SITE=False`、`sys.path` 无 user-site、无 poison 项，rc0。
+
+### M1 — 闭环（测试真的进入 None guard）
+
+- 新 `tests/test_c4_tooling.py:100-138`：用 `DETACHED_PROCESS|CREATE_NO_WINDOW`、`stdin/stdout/stderr=None` 的 pythonw 包装器，先写 sentinel `out_none`/`err_none`，再 `runpy.run_path(run_ui.py, run_name='__main__')`（`sys.argv=['run_ui.py','--ui-info']`）与 `run_ui.main(['--ui-info','--ui-scale','9'])`；断言 sentinel 均 True、rc1=0、rc2=2。旧 `capture_output` 路径已删。
+- 我独立复核：detached 无重定向下 `sys.stdout is None and sys.stderr is None` 为真（rc0），`capture_output=True` 下为假（rc5）；`run_ui.main` 确有 `argv` 参数（run_ui.py:124）；detached pythonw 跑真实 `run_ui.py --ui-info` rc0、`--ui-scale 9` rc2。lead 报 sentinel out_none/err_none=true 与我的探针一致（我未再跑 pytest）。闭环。
+
+### M2 — 闭环（窗口数/存活/metrics/auto 判定加固）
+
+- `tools/ui_soak.py:133` `diagrams=[s.get('windows') or [] for s in samples]` 保留空窗；:146 任一 `alive=False` fail；:149 任一采样窗数≠期望 fail；:153-154 存活采样 metrics 缺失 fail；:160 auto 阈值 `max(2, len(samples)-1)`；`:156` `window_counts` 含全部样本。
+- 新测试 `tests/test_c4_tooling.py:61-73` 覆盖：中途空窗（`window_counts == [1,0,1]` 且 fail）、metrics None fail、N=2 2/2 过、N=3 2/3 过而 1/3 不过、2 采样 1/2 不过。原 30/90/300 样本复算全 PASS（6/18/60，全中 4 窗）。闭环。
+- 仅余文案：`_analysis/m113_v35_c4_package_soak.md:50` 还写 `auto_update_samples ≥ 样本数−2`，与 :52 的 N−1、代码 :160 不一致（见下 R1，不阻断）。
+
+### M3 — 闭环（破坏性路径保护 + 缺资产报错 + 测试）
+
+- `tools/build_portable.py:100-131`：resolve repo、校验 run_ui、拒 repo 根/其父/盘符根、拒 `--zip` 在 out 内；`--replace` 仅允许 `PORTABLE_MANIFEST.json` schema=`portable-build-v1` 目录或空目录；既有 zip 需同名 manifest；:234-248 改 `.tmp`+`os.replace`；`plan_groups` 缺 p0_image 抛明确 SystemExit（:47-49）。
+- 新 `tests/test_c4_tooling.py:141-164` 覆盖：任意非空 victim 不删、repo 根/父/盘符根拒绝、任意既有 zip 不覆盖、zip 在 out 内拒绝、缺 p0 check-only 明确报错。代码静态核对+独立复算通过。闭环。
+
+### 仍余 / 新见（均 Minor 或 Nit；不阻断）
+
+1. **R1（Minor，文档残留）** `_analysis/m113_v35_c4_package_soak.md:50` 仍写 `auto_update_samples ≥ 样本数−2`，而代码 :160 已是 `max(2,N−1)`（:52 已改 N−1）；统一为 N−1/“最多 1 个边界未命中”。
+2. **R2（Minor，前 m2 部分）** `ui_soak.py:153-154` 只拦 `metrics` 缺失（None/空），未拦 `proc_metrics`（:68-88）Win32 查询返回值未检查造成的“非空全 0/错值”；`GetProcessMemoryInfo/GetProcessTimes/GetProcessHandleCount/GetGuiResources` 失败时仍可能有非空 dict。建议校验返回值并拒 working_mb<=0/handles<=0 的样本。
+3. **R3（Minor，前 m4 部分）** `tools/build_portable.py:174` 的 PORTABLE_README 仍写“CPython/Tcl-Tk/unicorn/Pillow 各自许可随其 dist-info/LICENSE 文件”，与新增 NOTICES（unicorn 无独立 license 文本；Tcl 实际仅随 Tk `license.terms`）矛盾；请把 README 那句改为指向 `PORTABLE_THIRD_PARTY_NOTICES.txt`/“unicorn 仅元数据、再分发需补 BSD 全文”。
+4. **R4（Minor，安全顺序）** `build_portable.py:109-122` 先 rmtree/rmdir 旧 out，之后 :123-131 才校验既有 zip/其 manifest。故 `--replace` + 一个无效的既有 `--zip` 会先删掉原本有效的旧 out 再报错；应把全部拒绝校验前置（先 preflight 完再删）。测试场景 3 用不存在的 new_out，未捕获此序。
+5. **R5（Minor，新增临时文件）** `build_portable.py:234,240-243,246-248` 的 `<zip>.tmp` / `<zip>.manifest.json.tmp` 为可预测名，先写后删/替换且不检查旧存在；若无关同名文件已存在会被覆盖/删除。建议 `tempfile.mkstemp(dir=...)` 唯一临时名并只清理本次创建的。
+6. **R6（Minor，前 m9 残留）** `tests/test_c4_tooling.py:38-73` 名称 `..._csv_contract` 仍无任何 CSV 断言；:87 仍断言 `pyinstaller_available is False`（宿主事实、装过 PyInstaller 即红）；`build()` 的 verify/manifest/清理路径仍无单测。
+7. **R7（Nit）** `docs/PENTAX-K3II-最终验收-v35.0-2026-12-20.md:51` C2 表仍写“未做 C3 真实输入/C4”（历史行，无“C2 时点”注）；`_analysis/m113_v35_c4_package_soak.md:23` 标题“最终构建 2026-12-20 02:54”与 :26 的“03:18”不一致；`docs/PENTAX-K3II-自主推进-v35.0-2026-12-20.md:34,55` 保留旧 43,035,454/4c0… 为 02:52 时点历史行（有 timestamp，可接受）。
+8. **R8（Nit）** `-sE` 已覆盖 bat/README/verify/解包实测，但 `tests/test_c4_tooling.py:126-129` 的 pythonw 测试仍不带 `-sE`（默认 user-site 可参与 import）；建议加 `-sE` 与生产口径统一。
+
+### 收口建议
+
+- M1–M3 可以宣告闭环；R1–R8 为非阻断文案/健壮性项（R4/R5 建议顺手修或记录）。待 lead 的修订后 gate/clean-clone 实跑回填内容后，addendum 即可作为 reviewer 闭环记录。

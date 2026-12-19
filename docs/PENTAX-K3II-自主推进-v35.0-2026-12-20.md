@@ -36,7 +36,9 @@
 | 03:04–03:08 | C3/C4 文档+提交 | m112（C3 负结果）；m113（便携+soak）；入口/收口/验收/进度/README；提交 C4；后续 gate/clone/reviewer | 进行中 |
 | 03:08–03:12 | C4 初轮 gate | 提交 266df44；全量 gate | 677 passed/364.82s；四项396.3s；AV149；exit0 @03:12:42 |
 | 03:12–03:22 | C4 reviewer 修订 | reviewer-v35-c4：0 Blocker/3 Major/9 Minor/8 Nit；M1 detached pythonw 真 None sentinel（out_none/err_none true, rc0/rc2）；M2 summarize 空窗/中途死/metrics 缺失 fail + auto 阈值 N−1；M3 --replace/--zip 安全（仅本工具目录、拒危险路径/任意 zip、原子替换）；Minor -sE 隔离、验证自检产物清理、notices（unicorn 无 license 文本记录）、--check-only 缺资产、加固复算 30/90/300 全 PASS | +1 C4 test → collect678/源def664；便携重建最终 zip 43,038,909B/SHA e4f99069…f2885765/1,882 entries/含 manifest 目录 130,605,051B；解包+投毒 PYTHONPATH 隔离实测全过 |
-| 03:22+ | C4 复审收尾 | 填 m113/入口/收口/验收/README；提交修订；重跑全量 gate/辅助/无字体/clean-clone；reviewer addendum；之后 Phase A/D | 进行中 |
+| 03:23–03:30 | C4 复审 gate | 提交 70db64a；reviewer-v35-c4 addendum（M1–M3 闭环，0 Blocker/0 剩余 Major；余 6 Minor+2 Nit 非阻断）；全量 gate | **678 passed/361.92s**；四项393.5s；AV149；exit0 @03:29:55 |
+| 03:30–03:33 | C4 复审收尾 | 辅助/selfcheck/demo exit0；无字体198 passed,5 skipped（17.24s）；clean-clone（zip10,640,722B/tracked4077/initial4079；collect678 2.17s/selfcheck3.0s/focused186 18.2s/fast30.8s/demo10.8s全exit0）；填收据 | C4 完成；进入 Phase A/D |
+| 03:33+ | Phase A 时间盒 | E1 wakecore / E2 C-Core diag / E3 工作位上限（只读） | 进行中 |
 
 ## 2. 关键决策与发现
 
