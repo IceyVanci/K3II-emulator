@@ -232,4 +232,5 @@
 | 23:38–23:40 | **reviewer 收尾同轮修**：`saved_sched` 六字段（_pending_irq/_irq_due/_due_irq/_wfi_resume/_cpsr_pending/_stop_reason）开头保存、finally 还原；回归断言 after_sched==before_sched 且 before pending 非 None；实测 tap 前后全同；92 targeted 通过；文档 Nit 改 | 本轮实测 |
 | 23:39:22–23:45:55 | **v34.2 复核后最终全量 gate（634，含 saved_sched）**（job `pwsh-53baebe05cad45ed`，wrapper exit0）→ `m105_gate_final_634.txt`：**634 passed, 0 skipped, 1 warning in 397.38 s**（pytest 398.0 / verify_all 22.1 / verify_lv 11.6 / consistency 0.7）；四项 **432.4 s**；**AV 149**；退出0 elapsed 432.5s（之前 GPR 后 gate 634 passed/389.96s/423.8s→`m105_gate_full_634.txt`） | 本轮实测 |
 | 23:47–23:49 | **v34.2 verify_evening exit0**（23:49:16，9 段 16 项 OK）、**selfcheck exit0**（23:49:19，全部通过）、**demo exit0**（23:49:32）；日志 `m105_verify_evening.txt`/`m105_selfcheck.txt`/`m105_demo_fast.txt` | 本轮实测 |
-| 23:50– | 提交 v34.2 复核收尾；final clean-clone；doc audit/consistency；填数 | 下续 |
+| 23:50–23:51 | **v34.2 final clean-clone（HEAD 0cfc7f9）**：zip 9,790,812 B；tracked 4025；初始 4027=tracked4025+2；collect 634（1.64s）；selfcheck OK 3.1s；focused 142（16.0s）；--fast 33.4s（33.3s；21.3/11.3/0.7）；demo exit0（12.0s）；`m105_clean_clone_v342_final.txt` | 本轮实测 |
+| 23:51–23:54 | 写 clean 报告/填占位；doc audit+consistency；最终提交；交付（v34.2） | 本轮实测 |
