@@ -166,3 +166,30 @@
 
 未运行 pytest/全量 gate/clean-clone/release_check；684/359.19 等取自 `m118_gate_v35_e_2a3759b.txt` 与 m117；7f5f9a2 的 gate 尚未出。CUA 观察边界同前文 §6（未重复观察）。除本 addendum 外未改任何文件。
 
+---
+
+## §addendum-2 · 复查 `9f40621`（父 `7f5f9a2`；6 files，+62/−8）
+
+- 复核时点：2026-12-20 04:58 左右；`HEAD=9f4062190f07a3c0b7b621371b7306ba81a855b2`，`git status --porcelain` 为空、tracked **4104**。只读复查：diff 全读、全文 grep、`doc_guard.py` 实跑、gate 日志内容/哈希核对；未跑 pytest/gate/clone/release_check。只追加本 addendum。
+- **结论：0 Blocker / 0 剩余 Major；M1 闭环（M2 在 7f5f9a2 已闭环）。** 原 2 Major 均闭环；原 Minor 已修或如实列残；仅余非阻断 Nit。
+
+### 已核实（M1 闭环）
+
+- **3 处残留全部改正**：`README.md:369`、`CHANGELOG.md:26`、`最终验收:58` 现为 `1,882/130,605,051B` 与 `e4f99069…f2885765`；全文 grep 在活跃文档中已无 `1,882/130,636,958`、无 `e4f99069…8543b`（`8543b` 仅存于历史 m113_review 的早轮 `4c0b417c…` 记录及 m118 旧文）。`入口:90`、`收口:120` 仍正确；C4 五处口径一致（plan 1,878/130,578,184B、pre 1,881/130,580,267B、post 1,882/130,605,051B、zip 43,038,909B、1,882 entries、e4f99069…f2885765）。
+- **历史/当前分离**：README Phase D 恢复“11 文件 0 命中”，Post-D 行保留“12 文件 0 命中”（已核）；`入口:143` 已改为仅 m113 持有 e4f99069/43,038,909 历史，m115 另句。
+- **900 旧 schema 注明**：`入口§10:139`、`验收:91` 已加“加固前旧 schema、无 visible_bounds/raw 诊断字段、summarize 内存复算 PASS、未改写 JSON”；`m117:36` 同。m2 闭环。
+- **残项列明**：`m117:30` 明列 exit_code 主流程 / --replace 正向 / PID tmp / prefix license / README 许可句未单独单测、PyInstaller bool、preflight 负例与重建/解包覆盖；不再以“全自动覆盖”表述。原 m1 作为已披露残项接受，不阻断。
+- **gate**：`_analysis/m118_gate_v35_e_7f5f9a2.txt` 实读：`684 passed, 1 warning in 358.26s`；四项 388.5s；AV149；wrapper exit=0 @04:56:35。其 SHA-256 `C8F343F6…34AEB` 与 `m118_gate_v35_e_final.txt` 相同，旧 `2a3759b` 日志为 `75A96D2C…4F531`，二者已区分（前轮重复问题消除）。
+- `doc_guard.py` 实跑：`PASS；扫描 12 文件，命中 0`；测试函数仍 670 / 684 未变；`m118_review_v35_e.md` addendum 已随 9f40621 入库。
+
+### 剩余 Nit（均不阻断）
+
+- m117 §5 / 入口 §10 / 验收表尚未写入 7f5f9a2 的 gate 358.26s 与 reviewer-e addendum-2 收据（预计由收尾文档提交补；现 doc_guard 0 命中不代其已写）。
+- 验收 Post-D 表仍未复述“不外推小时级”（README:365 已有）；不影响诚实边界。
+- gate 日志位于 `.gitignore:13 _analysis/*.txt`（未入库，与 m116 先例一致）；若收尾称“日志另存”，读者应以本地产物为准，必要可在收尾说明。
+
+### 边界
+
+未运行 pytest/全量 gate/clean-clone/release_check；358.26/684/388.5/04:56:35 取自 lead 的 gate 日志实读。未重复 CUA。除本 addendum-2 外未改任何文件。
+
+
