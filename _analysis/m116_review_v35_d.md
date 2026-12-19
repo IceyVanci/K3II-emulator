@@ -90,3 +90,49 @@
 3. 处理 M2/m1–m6：至少修真实日志抽取/失败摘要/文档边界、`--allow-dirty` warn 或严格测试、`--files` 文档错误、坏历史链接；再生成最终 reviewer addendum（本报告不替代最终收据）。
 
 *本报告由 reviewer-v35-d 只读复核生成；未运行 pytest/全量 CI，未修改代码/测试/既有文档/产物。*
+---
+
+## Addendum（2026-12-20 复核修订提交 `af3240e`）
+
+- **复核对象**：`HEAD af3240e`（相对父 `5ed8bf9`；对比前版 `b11ca43`）。只读检查 `git show/diff/ls-tree/status`、新工具/测试全文与差分、独立运行 `doc_guard`/`collect_receipts`、内存边界样例、链接/AST/实际 zip-manifest 核对。**未运行 pytest/全量 gate/clean-clone/UI**，正式全量重跑结果以主代理为准。
+- **复核时状态**：复核开始 `git status --porcelain` 为空；HEAD 树内无 `c2probe|pytest-of|pytest-cache-files|debug.log`；根目录无 `c2probe*`/`debug.log`（仅剩被 ignore 的 `pytest-cache-files-kfjtjjyy`、`pytest-cache-files-twnn_17f` 空/缓存目录，不进 HEAD/status）。追加本 addendum 后报告文件变为已修改未提交，需纳入收尾提交；除此未改任何文件。
+
+### 结论
+
+**0 Blocker；1 Major 尚未闭环（M1）；M2 代码/测试已闭环、余 1 项文档 Minor；B1 已闭环。** 其余为 Minor/Nit，不阻断。`af3240e` 比 `b11ca43` 明显收敛，但**不能把 af3240e 当作“最终收据已填完”的最终交付提交**：m115 仍有 5 个 `FINAL_*` 占位标记和 1 处“最终门禁后填入”，而 doc_guard 对它们仍返回全绿。
+
+### 原 findings 逐项闭环判断
+
+#### B1 — **已闭环**
+- `git diff --stat b11ca43 HEAD` 显示 `c2probe_ok734gl1/frame.png | Bin 23209 -> 0 bytes`；`git ls-tree -r --name-only HEAD` 无 `c2probe`/`pytest-of`/`pytest-cache-files`/`debug.log`；`git status --porcelain` 复核时为空；根目录 `c2probe*`/`debug.log` 已不在磁盘。
+- `.gitignore` 末尾新增 `c2probe_*/`、`debug.log`（连同已有 `pytest-of-*/`、`pytest-cache-files-*/`）；HEAD tracked 总数 **4095**（原 4095 − PNG + 本报告，最终数字以收尾提交为准）。
+- 备注：磁盘残留两个 ignored `pytest-cache-files-*` 目录（很可能测试再次生成），不影响 git 干净/树内容；打包若只走 git 跟踪物则无影响。
+
+#### M1 — **未完全闭环（仍为 Major，待收尾 docs 提交）**
+- **已改善**：m115 §4 已补初轮 `b11ca43` 的 **684 passed / 0 skipped / 1 warning / 370.21s**（独立解析 `_analysis/m116_gate_v35_d_final.txt`：`failed=0, errors=0, AV149, 四项401.6s, wrapper exit0/401.7s @03:52:44`，与 m115:45 一致）；README:7 的“684 项全绿”现在有该初轮 gate 收据支撑（但仍需 af3240e 最终 gate 替换/补证）。清单:37 已改 collect 684/源 def 670，去掉“预计”；索引:33 已改指向实际存在的 `PENTAX-K3II-审计文档-2026-12-17.md`，改动文档全部 Markdown 相对链接已独立复查 **0 坏链**；入口:126/m115:8 已改“显式位置参数”，`doc_guard.py --files` 误写修复。
+- **仍未闭环（Major）**：`_analysis/m115_phase_d_engineering.md:46-50` 仍写 `FINAL_HEAD`、`FINAL_GATE`、`FINAL_AUX`、`FINAL_CLONE`、`FINAL_ADDENDUM`，`:26` 仍写“正式 final gate/辅助/无字体/clean-clone/reviewer-v35-d 收据见 §4（最终门禁后填入）”；入口:132/收口:150/验收:84 仍写“最终收尾提交中补录/最终门禁后补录/提交后补录”。这作为“收尾待办”可如实接受，但**当前 af3240e 本身不是完成态**。
+- **守卫漏检（同属 M1，需修）**：独立运行 `tools/doc_guard.py --json` 得 `rc=0, scanned=11, hits=0`；m114/m115 已纳入默认扫描，但内存实测 `FINAL_HEAD`、`FINAL_GATE`、`最终门禁后填入` 均 **0 命中**（当前 `PATTERNS` 仅匹配 `填入本节`、有限“回填”语境和旧字面词）。因此 doc_guard 的 “11 文件 0 命中”不能证明 m115 无占位。另 `tools/doc_guard.py:5-6` docstring 仍称“历史报告与 _analysis/refs 不在默认范围”，与新增 `REPORT_FILES`（m114/m115）不符。
+- **修法**：收尾提交把 m115:26、:46-50 全部替换为实际 HEAD/gate/aux/clone/addendum 收据，并同步入口/收口/验收/清单/索引/README 顶部与进度；`doc_guard` 增加 `FINAL_[A-Z][A-Z0-9_]*`（或明确的尖括号/全大写占位标记）与“最终门禁后填入/待补录”等模式，并为这些模式加坏文件测试；更新 docstring。注意不要把完成态写成“收据已回填”（当前宽泛 `回填` 正则会把“已回填”误报为待回填）。
+
+#### M2 — **代码/测试闭环；余 1 项文档 Minor**
+- **已修复并独立验证**：真实 m113 gate 仍抽出 `{passed:678, failed:0, errors:0, skipped:0, warnings:1, seconds:361.92}`、`collect=None`、四项 393.5、AV149；真实 m113 clone 仍抽出 HEAD `70db64a`、collect 678/2.17、5 步（focused 18.2 等），且 **不再有 `pytest` 键/不伪造 186**。内存实测 `'1 failed, 677 passed, 0 skipped, 1 warning in 10.50s'` → `{passed:677, failed:1, errors:0,...}`；`'2 errors, 680 passed, 1 skipped, 2 warnings in 22.25s'` → 保留 errors=2；双摘要取最后（100→678）；缺失 gate/clone 实测退出 **rc=2**（原为 0）。测试已改为真实 clone 的双 `-q` 进度点形状，新增 failed/errors/多摘要/缺失断言。
+- **余文档 Minor**：`docs/PENTAX-K3II-最终验收-v35.0-2026-12-20.md:80` 仍写“真实日志自动抽取数字与 m113/m111 一致”；实际 m113 clone 仍无法抽到 focused 186/zip/tracked/initial（m115:23 已说明 zip/tracked None，未提 186；没有 m111 抽取收据）。建议改为“gate 核心字段与 m113 一致；clone 抽 collect/步骤/四项，focused 计数等需另据正文/完整日志”。
+- **余 Nit**：正则仅支持 failed/error/errors/deselected 作为 `passed` 的**前缀**；内存实测 `'677 passed, 1 error in 10.50s'` 与 `'1 error in 0.05s'` 返回 `None`（安全：不冒充干净通过，但会漏抽），测试未覆盖 errors 后置/纯 error；可补断言或扩展后缀解析。
+
+### 其余 Minor/Nit 复核
+- **allow-dirty（原 m1）已改善**：`tools/release_check.py:105-106` 改为 `add('git_clean', not dirty, ..., warn=(dirty and allow_dirty))`；按 `add` 规则脏树+allow-dirty → `status=warn` 且进入 `warnings`，不再误标 pass；`collect_count` 已加 `-p no:cacheprovider`（`:37`）。仍缺 `--strict` 脏树/fake zip 退 1 的测试，`--allow-dirty` 仅预览的边界仍应保持显式。
+- **zip（原 m6）已改善**：`tools/release_check.py:121-125` 增加 `zf.namelist()`/`testzip()`、`z.files == len(names)`、`len(names)>0`；实际便携 zip 独立核对 entries=1882、testzip=None，manifest `zip.files=1882`（int）匹配，真实产物可通过；新测试 fake2 改对 sha/bytes 但 files=999，确由 entries 不一致 fail。仍只校验“与旁车 manifest 的字节/SHA/条目数/可读性一致”并信任 `verify_ok`，非签名/来源验证——m115 已按本地 manifest 校验表述，可保留为边界。
+- **ci_local full（原 m3）部分改善，余 Minor**：`tools/ci_local.py:29-36` 已在 full 末尾加 `verify_evening`、`demo_fast`（测试:101 断言，静态合理）；但 `docs/PENTAX-K3II-当前入口-v35.0-2026-12-20.md:128` 与 `_analysis/m115_phase_d_engineering.md:10` 的 full 定义仍只列 `docs+全量 pytest+verify_all+verify_lv+selfcheck`，漏写新增两步；仍无 fast/full 真实运行/缺失资产/超时/非零中断测试。请收尾时同步文档并把 full 实跑收据入库。
+- **README 顶部（原 Nit）仍在**：`README.md:7` 仍标“最新（v35.0 Phase B / Menu P2）”，未反映 Phase D/35.0.0；`CHANGELOG.md:41` 仍含无解释的“Blender”；m115:22 仍写 consistency 0.85s（实测预览 0.84s）。均不阻断。
+- **新 Minor（证据保全，建议立即处理）**：m115:45 把初轮 `b11ca43` gate（03:52:44，684/370.21s）记在 `_analysis/m116_gate_v35_d_final.txt`，而 m115:47 又写最终 gate 见该文件“之后最终日志”。当前该路径只有初轮日志；若重跑沿用同名文件会**覆盖初轮证据**。建议初轮另存 `_analysis/m116_gate_v35_d_initial_b11ca43.txt` 并把 m115:45/README 的初轮引用改过去；最终版用不同文件名（或在 m115 明示覆盖关系并保留初轮副本），重跑后再回填。
+- **最终收据数字提醒**：m115:24 的 tracked 4084 属于提交前 preview `head=5ed8bf9`；af3240e HEAD 实测 tracked **4095**，最终收尾提交/clean-clone 请按实际新 HEAD 重算，不要沿用 4084/4077。commit message 仍写“doc_guard 9文件0命中”，与修订后默认 11 文件不一致（amend 时一并更新即可）。
+
+### 最终判定
+
+- **B1：closed（确认）**。
+- **M2：closed（代码与测试）；文档残留 Minor 见上**。
+- **M1：partial / 仍开放（Major）**——初轮收据、README 684 依据与 doc_guard 覆盖已补，但 af3240e 内仍存在 `FINAL_*` 占位和待填入语境且守卫漏检；必须在收尾 docs 提交彻底回填并让守卫能识别，才能宣布闭环。
+- **0 Blocker；当前剩 1 Major（M1 收尾占位/守卫漏检）**；无新增 Blocker/Major 级代码回归。
+
+*Addendum 由 reviewer-v35-d 只读复核；未运行 pytest/gate/clone/UI。*
+

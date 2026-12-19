@@ -77,7 +77,7 @@
 | 验收项 | 判据 | 当前结果 |
 |---|---|---|
 | 版本/变更日志 | VERSION=k3ii.__version__=CHANGELOG=35.0.0；CHANGELOG 含 A/B/C1/C2/C3/C4/D 摘要与未发布边界 | PASS（release_check version 一致性；tests） |
-| 占位符/自动抽数 | doc_guard 扫描有效文档无占位/回填残留，坏文件必命中；collect_receipts 从 gate/clone 日志抽取关键数字 | PASS（6 tests；真实日志自动抽取数字与 m113/m111 一致） |
+| 占位符/自动抽数 | doc_guard 扫描有效文档无占位/回填残留，坏文件必命中；collect_receipts 从 gate/clone 日志抽取关键数字 | PASS（6 tests；真实 m113 gate 抽取 678/0/1/361.92、四项393.5、AV149、wrapper exit0；真实 clone 双 -q 无摘要不伪造 pytest，仅抽到 HEAD/collect/5 步耗时） |
 | 本地分层 CI | docs 层实跑通过；fast/full 列表与 dry-run 正确；缺 p0_image 明确退出3；无网络/不上传 | PASS（ci_local docs 实跑；清单测试；工具 AST 离线） |
 | 发布前检查/清单/索引 | release_check 版本/文档/collect/资产 sha/doc_guard/跟踪安全/可选 zip；发布前清单 NO-GO/未勾选；文档索引+历史索引 | PASS（release_check schema/资产/计数/伪造 zip fail 测试；清单/索引入库；最终严格校验见入口 §9） |
 | 测试计数 | collect 684（678+6）；源 def 670；22 focused 181；D 6 | PASS |

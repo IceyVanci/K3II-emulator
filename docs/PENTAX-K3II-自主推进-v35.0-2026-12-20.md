@@ -42,7 +42,8 @@
 | 03:38–03:40 | Phase A 收尾 | 更新入口/收口/验收/README/进度；m114；提交 5ed8bf9（12 files +612/−2） | Phase A 全负归档/止损完成 |
 | 03:40–03:52 | Phase D 工程化 | 版本 35.0.0；CHANGELOG；doc_guard/collect_receipts/ci_local/release_check 工具；发布前清单/文档索引；tests/test_d_engineering.py 6 tests；m115；入口/收口/验收/README/进度 Phase D 节；首轮提交 b11ca43；全量 gate | **684 passed/370.21s**；四项401.6s；AV149；exit0 @03:52:44；doc_guard 9文件0命中；docs CI 2.55s；fast CI PASS 21.91s；release_check 预览 ok |
 | 03:52–03:58 | Phase D reviewer 修订 | reviewer-v35-d：1 Blocker/2 Major/6 Minor/2 Nit；B1 清除误入 c2probe_ok734gl1/frame.png、删 debug.log/pytest-cache、.gitignore 加 c2probe_*/debug.log、amend 清理；M1 m115/四文档/README/清单收据补录、doc_guard 扩至 m114/m115+回填/填入语境；M2 collect_receipts failed/errors/多摘要/缺失日志/真实 clone 形状，不伪造计数；Minor allow-dirty warn、collect 无 cache、zip entries/testzip、ci full 加 verify_evening/demo、索引历史链接/清单数字/扫描数 | doc_guard 11文件0命中；D tests 6 pass；release_check preview ok/warnings=[git_clean(allow-dirty)]；clean 提交后 strict |
-| 03:58+ | Phase D 收尾 | amend 提交（清 stray）；全量 gate/辅助/无字体/clean-clone；reviewer-v35-d addendum；最终收据提交；之后长程补强/复测至 09:30 | 进行中 |
+| 03:58–04:03 | Phase D 复核重验 | amend af3240e（清 c2probe/debug.log）；全量 gate | **684 passed/371.15s**；四项402.5s；AV149；exit0 @04:02:56；初轮 b11ca43 684/370.21s 日志另存 |
+| 04:03–04:07 | Phase D addendum 续修 | reviewer-d：B1 闭环、M2 代码/测试闭环、M1 余 m115 占位标记与 doc_guard 未拦；补 doc_guard 收据标记/未完成措辞模式+坏文件测试+docstring；m115 实填 af3240e 收据；计划新提交后做最终 gate/clone/addendum/收尾 | 进行中 |
 
 ## 2. 关键决策与发现
 

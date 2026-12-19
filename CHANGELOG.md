@@ -38,7 +38,7 @@
 ### Phase D · 工程化/发布准备（m115；不发布）
 - 版本 35.0.0（`VERSION` + `k3ii.__version__`）；`tools/doc_guard.py` 占位符守卫；`tools/collect_receipts.py` 从 gate/clean-clone 日志抽数；`tools/ci_local.py` docs/fast/full 本地分层 CI；`tools/release_check.py` 只读发布前检查（版本/文档/测试数/资产哈希/doc_guard/git/跟踪安全/可选便携 zip）。
 - 新增 `tests/test_d_engineering.py` 6 tests（计划 collect 684/源 def 670）；发布前清单、文档索引、m115；最终 gate/clean-clone/reviewer-v35-d 见入口收据。
-- **未发布/未上传/未签名/无 tag/无 remote push**；C3 真实输入未验、C4 便携未在无 Python 干净机/非 Windows 验证、真实 125/150% DPI 未测、soak 仅本机 30/90/300s 不外推小时级无泄漏；Blender/固件自然调度未解锁。
+- **未发布/未上传/未签名/无 tag/无 remote push**；C3 真实输入未验、C4 便携未在无 Python 干净机/非 Windows 验证、真实 125/150% DPI 未测、soak 仅本机 30/90/300s 不外推小时级无泄漏；固件自然调度未解锁。
 
 ## 前序基线
 - **v34.2**（2026-12-19，`0cfc7f9`）：uc-error 根因修复（KeyPad 保存/还原 R0–R12+LR）、host 探针加固；collect 634；仍有 149 AV 噪声为已知环境噪声。

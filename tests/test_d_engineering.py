@@ -28,10 +28,14 @@ def test_doc_guard_active_docs_and_placeholder_detection(tmp_path):
     scanned = [pathlib.Path(x).name for x in d['scanned']]
     assert 'README.md' in scanned and 'CHANGELOG.md' in scanned
     assert any('当前入口-v35.0' in n for n in scanned) and any('最终验收-v35.0' in n for n in scanned)
-    bad = tmp_path / 'bad.md'; bad.write_text('status: __PLACEHOLDER__\nreceipt: 待回填\n', encoding='utf-8')
+    assert any('m115_phase_d_engineering.md' in n for n in scanned) and any('m114_phase_a_results.md' in n for n in scanned)
+    bad = tmp_path / 'bad.md'; bad.write_text('status: __PLACEHOLDER__\nreceipt: 待回填\nfinal: FINAL_HEAD\n门禁后填入本节\n', encoding='utf-8')
     q = _run('doc_guard.py', '--json', str(bad))
     assert q.returncode == 1 and json.loads(q.stdout)['ok'] is False
-    assert {h['kind'] for h in json.loads(q.stdout)['hits']} == {'placeholder-token', 'pending-receipt'}
+    qh = json.loads(q.stdout)['hits']
+    assert {h['kind'] for h in qh} == {'placeholder-token', 'pending-receipt'}
+    toks = {h['token'] for h in qh}
+    assert '__PLACEHOLDER__' in toks and 'FINAL_HEAD' in toks and '待回填' in toks and any('填入本节' in t for t in toks), toks
     good = tmp_path / 'good.md'; good.write_text('已完成；见收据。\n', encoding='utf-8')
     assert _run('doc_guard.py', '--json', str(good)).returncode == 0
 

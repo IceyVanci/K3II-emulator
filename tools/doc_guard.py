@@ -1,16 +1,17 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""v35.0 Phase D：文档占位符/待回填守卫。
+"""v35.0 Phase D：文档占位符/未完成收据守卫。
 
-扫描当前有效交付文档（README/CHANGELOG/VERSION + docs/PENTAX-K3II-*v35.0-2026-12-20.md + 指定文件），
-拒绝 __PLACEHOLDER__/{{...}}/待填（/待回填/待复核/评审中/待最终 gate 等残留；历史报告与 _analysis/refs 不在默认范围。
-默认退出 0 当且仅当无命中；`--json` 输出 schema doc-guard-v1。
+默认扫描当前有效文档（README/CHANGELOG/VERSION + docs/PENTAX-K3II-*v35.0-2026-12-20.md）
+以及活跃阶段报告 _analysis/m114_phase_a_results.md、_analysis/m115_phase_d_engineering.md；
+拒绝占位符模板/FINAL_* 收据标记/未完成收据措辞（具体模式见 PATTERNS）。历史报告、reviewer 报告、
+_analysis/refs 不在默认范围。默认退出 0 当且仅当无命中；`--json` 输出 schema doc-guard-v1。
 """
 import argparse, json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PATTERNS = [
-    ('placeholder-token', re.compile(r'__PLACEHOLDER__|__PENDING__|\{\{[^}]*\}\}')),
-    ('pending-receipt', re.compile(r'待填（|待回填|待复核|待最终\s*gate|评审中|填入本节|回填(?:收据|本节|结果|门禁|待)|(?:收据|结果|本节|门禁).{0,8}回填')),
+    ('placeholder-token', re.compile(r'__PLACEHOLDER__|__PENDING__|FINAL_[A-Z][A-Z0-9_]*|\{\{[^}]*\}\}')),
+    ('pending-receipt', re.compile(r'待填（|待回填|待补录|待复核|待最终\s*gate|评审中|填入(?:本节|本|到|收据|结果)|回填(?:收据|本节|结果|门禁|待)|(?:收据|结果|本节|门禁).{0,8}回填')),
 ]
 REPORT_FILES = ['_analysis/m114_phase_a_results.md', '_analysis/m115_phase_d_engineering.md']
 
