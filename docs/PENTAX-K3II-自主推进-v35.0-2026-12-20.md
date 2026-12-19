@@ -12,7 +12,9 @@
 | 00:20–00:28 | B-1 核对 | m106 子代理对照 PDF 渲染页核对；纠正 A3/A4/D1/A1 层级；E-Dial 13 行、D1 LCD、HDR 组；值/默认/ASCII 边界；README/CLI 文案 | hostmenu+realscreen_menu 23 passed |
 | 00:29–00:38 | B-1 gate | 初稿四文档+README+m108；提交 `a6b2e9e`；全量 gate | 646 passed/416.35s；四项 457.9s；AV149；exit 0 |
 | 00:38–00:42 | B-1 辅助 | verify_evening/selfcheck/demo、无字体、隐藏 Tk smoke 日志、8+1 张正式图归档 | 全部 exit 0；no-font 166 passed,5 skipped；smoke 过 |
-| 00:42+ | B-1 收尾 | 文档填数；clean-clone；等 reviewer-v35-b；Phase C 侦察 | 进行中 |
+| 00:42–00:45 | B-1 初轮 clean-clone | HEAD `e16b0b9` 归档/解包；collect 646/selfcheck OK/focused 154/fast 33.4s/demo 11.9s；zip 10,145,114B；tracked 4043/initial 4045 | 全过（后被修复后最终 clone 取代） |
+| 00:46–00:54 | B-1 复核与修复 | reviewer-v35-b：0 Blocker/2 Major/5 Minor/3 Nit；m109 侦察发现 P2 caption/help 超预算；修 legend P2、证据口径（直调 vs 可见 event_generate）、缩 caption/help、panel 改值 caption 后缀、60 行全 golden、`_menu_window`/提示、capture detail 拒绝、unused import、switch_tab 归零；+2 测试 | focused 156；menu 25；布局实测 MAX_REQ1293/REQ_W1017/caption997；visible event smoke 过 |
+| 00:55+ | B-1 最终 gate/clone | 更新文档；提交修复；全量 gate；clean-clone；reviewer addendum | 进行中（最终收据见收口/入口） |
 
 ## 2. 关键决策与发现
 
@@ -26,9 +28,13 @@
 
 - 产出 `_analysis/m107_phase_a_scout.md`：确认 14 站点 0 命中闭环、表 A 39 等待者仅 8 匹配/31 零匹配、服务槽 120 中 4 真登记/116 桩、显示三兄弟零投递、display driver handle -1、C-Core 诊断 2M 非真机语义等；给出 E1–E4 最小可证伪实验与回退建议。仅为只读报告，未运行任何新模拟器实验，不声称解锁。
 
+## 3b. Phase C 并行侦察（只读子代理，00:30–00:46）
+
+- 产出 `_analysis/m109_phase_c_recon.md`：实测 Tk DPI awareness=0、work area 2560×1392（任务栏 48px）而 arrange_panels 用 1440；小屏 1366×768/1280×720 三面板 fallback 压主窗/越界；要求无 DPI/minmax/滚动。**发现 v35 P2 初版 menu root req 1240×1310 > 主窗 1034×1293、caption 1220 会横切** → 已触发本轮修（见上表）；提出 C1 viewport 纯逻辑/workarea/--ui-scale/--ui-info → C2 scroll host/小屏策略 → C3 SendInput 真实输入 smoke → C4 便携目录评估+30/90/300s soak；PyInstaller 未安装，首选离线完整 CPython+Tk 目录 zip（非 embeddable），运行期依赖 unicorn+Pillow，p0_image.bin 必需，boot.k3s 可选。仅评估，未安装/未发布/未运行长稳。
+
 ## 4. 待办（滚动）
 
-- [ ] B-1：全量 gate / verify / selfcheck / demo；commit；clean-clone；reviewer 复核（发现项闭环）。
+- [ ] B-1：reviewer 修复后最终 gate / 辅助 / clean-clone / commit；reviewer addendum。
 - [ ] C：响应式/DPI 适配设计；真实输入 smoke；便携打包评估；长稳/性能。
 - [ ] A：按 m107 的 E1–E4 做只读时间盒实验（不改固件/镜像/检查点/引擎）。
 - [ ] D：工程化（文档抽数/CI/发布准备，不发布）。

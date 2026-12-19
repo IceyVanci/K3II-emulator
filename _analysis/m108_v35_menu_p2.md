@@ -62,11 +62,14 @@
 
 ## 4. 测试与验证
 
-- `tests/test_ui_hostmenu.py`：5→12 tests（EXPECTED_TABS 全标签 golden、ASCII/唯一 id、91/60 统计、m106 类别计数、root/sub/tab/detail 值表、组子项、E-Dial 13 行回绕只读、14 页签循环/重置、91 行分类 1/13/77、detail 只读、子菜单三 HostParams/RAW 提示、只读不改变 HostParams）。
-- `tests/test_ui_realscreen_menu.py`：6→11 tests（14 页签渲染与取模/校验、detail 渲染含 13 行窗口与非法参数、子菜单渲染/校验、四页+Playback 进入退出与原像素、Playback B1/movie caption/浮层恢复、根页 info/导航/只读提示、跨类别切页签全部 14 页、子菜单改值/确认/取消、A2/A4 只读 detail 流程无副作用、P2 帮助、PNG 往返确定性）。
+- `tests/test_ui_hostmenu.py`：**12 tests**（EXPECTED_TABS 全标签 golden、ASCII/唯一 id、91/60 统计、m106 类别计数、root/sub/tab/detail 值表、**13 个只读组 60 行标签+默认值全 golden**、E-Dial 13 行回绕只读、14 页签循环/重置 + `switch_tab` 归零 sub/detail、91 行分类 1/13/77、detail 只读、`capture` 不作 detail 父项、子菜单三 HostParams/RAW 提示、只读不改变 HostParams）。
+- `tests/test_ui_realscreen_menu.py`：**13 tests**（14 页签渲染与取模/校验、detail 渲染含 13 行窗口/非法参数/capture 拒绝、`_menu_window` 纯函数与 `rows 7-13/13` 提示捕获、子菜单渲染/校验、四页+Playback 进入退出与原像素、Playback B1/movie caption/浮层恢复、根页 info/导航/只读提示、跨类别切页签全部 14 页、子菜单改值/确认/取消、A2/A4 只读 detail 流程无副作用、panel 改值后缀恢复、P2 帮助 + legend 专项断言、PNG 往返确定性）。
 - `tests/test_ui_realscreen.py`：更新 `test_play_enters_playback_and_returns_to_origin`（Playback MENU 现进 B1）；BFS 测试改为非菜单态 BFS + 13 来源等价类 MENU 进入/退出验证（原因见 §5；避免来源态×菜单内部态乘积导致超时）。
-- 计数：全仓 collect **646**（+12）；源 `def test_` **632**；19 UI focused **154 passed**；`test_ui_hostmenu + test_ui_realscreen_menu` **23 passed**；+session 17（既有全过，见 gate）。
-- 隐藏 Tk click smoke：`_analysis/refs/v35_menu_click_smoke.py` 真实 `TkApp` + `key_canvas.event_generate('<Button-1>')` 点击路径通过；日志 `_analysis/m108_v35_click_smoke.txt`。覆盖：13 键两行布局、A1 Exposure P→capture→submenu 改像素 14M/24M→4WOK confirm→4WL 回绕 E4、E4→A2 Lens 只读 detail 不写 HostParams、A4 E-Dial 4WD 到行→13 行窗口→4WU 回绕 Rotation Direction→只读提示、Playback MENU→B1→Slideshow detail→退出恢复 pb_std caption、帮助 P2 标题/退出恢复状态屏帮助。
+- 计数（reviewer 修复后）：全仓 collect **648**（634+14）；源 `def test_` **634**；19 UI focused **156 passed（8.69s，-p no:cacheprovider）**；`test_ui_hostmenu + test_ui_realscreen_menu` **25 passed**；+session 17 passed（最终 gate 见 §8）。
+- 隐藏 Tk smoke（**本地未入库脚本/日志**，`.gitignore` 忽略 `_analysis/refs/` 与 `_analysis/*.txt`；关键断言记录于此，clean clone 无法直接重放）：
+  1. `_analysis/refs/v35_menu_click_smoke.py`：hidden Tk + 真 TkApp；**直接调用 `app._on_key_click(SimpleNamespace(x,y))`**（hit_test→_press_key→handle_key→capture；**不是 Tk 事件绑定**）；PASS，日志 `_analysis/m108_v35_click_smoke.txt`。
+  2. `_analysis/refs/v35_menu_event_smoke.py`：**可见 Tk**（非 withdraw）窗口；`app.key_canvas.event_generate('<Button-1>', x=..., y=...)` 走 Tk 绑定路径；同一完整菜单旅 PASS，日志 `_analysis/m108_v35_event_smoke.txt`。**仍不是 OS 鼠标/物理键盘输入**（真实系统输入 smoke 留 Phase C）。
+  - 覆盖：13 键两行布局（7+6，640×132 内）、A1 Exposure P→capture→submenu 改像素 14M/24M→4WOK confirm→4WL 回绕 E4、E4→A2 Lens 只读 detail 不写 HostParams、A4 E-Dial 4WD 到行→13 行窗口→4WU 回绕 Rotation Direction→只读提示、Playback MENU→B1→Slideshow detail→退出恢复 pb_std caption、帮助 P2 标题/退出恢复状态屏帮助。
 - 视觉：`_analysis/refs/v35_menu_p2_visual.py` 生成 `v35_menu_p2_sheet.png`（A1/A3/A4/D1 root、E-Dial readonly index 12、Image Capture submenu），人工看图确认页签高亮/类别图标/7 行窗口/右列 fit；正式图归档 `docs/images/k3ii-v35-menu-*.png`（8 单图 + 接触表，接触表 sha256 前缀 `1cfb91ff8d23`）。
 
 ## 5. 问题、失败与调整记录（自主推进）
@@ -74,16 +77,26 @@
 - **BFS 超时**：扩展 BFS state 后首次运行 >120s 超时（也杀过残留测试作业）。写 `_v35_bfs_profile.py` 8s 剖面：seen 196,059（菜单 180,852）→ 根因=对每个可达来源态展开完整 14 页签菜单内部态（来源态×~131）。改为 BFS 不展开 KEY90，按 (page, panel_variant, pb_detail_kind) 取可达来源等价类（应覆盖 13 类）逐一验证 MENU 入口/退出恢复；之后单测 <~10s 通过。没有降低 caption 覆盖：非菜单态全部枚举，13 来源全检，比较恢复的 page/caption/回放内部状态。
 - **手写测试序列错误**：初期测试中漏 `src.capture()` 读旧 PNG、4WD 次数算错（A1 7 行 vs 旧 6 行）、`changed_keys()` 返回 tuple 非 list、`_menu.current_item()` 在 submenu 时不是 root；均按日志修正为正确断言；无放宽 product 行为。
 - **数据层级错误**：初版按 txt 行序漏/错 5 处（见 §2.2），m106 子代理 PDF 渲染核对后发现并修正；新增 91/60 计数、类别数、E-Dial 13 行/窗口、D1 LCD、A1 HDR 回归测试。
-- **子代理**：`catalog-extractor` 最终产出 m106（运行~17min；发催办后收尾）；`phase-a-scout` 产出 m107（并行只读，不跑模拟器）。两者均只写各自输出文件。
+- **子代理**：`catalog-extractor` 最终产出 m106（运行~17min；发催办后收尾）；`phase-a-scout` 产出 m107（并行只读，不跑模拟器）；`phase-c-recon` 产出 m109（并行只读，发现 P2 初版长 caption/help 超预算）；`reviewer-v35-b` 产出 m108_review_v35_b（0 Blocker / 2 Major / 5 Minor / 3 Nit）。子代理均只写各自输出文件（review addendum 后续追加）。
+- **P2 初版布局超预算（m109 发现，已修）**：初版菜单 root `reqW=1240 reqH=1310`（主窗 1034×1293），`CAPTION_MENU` 宽 1220、root helpH 346 → params 被压/长 caption 横切。缩短 caption/root help 并更新 tests token；修后 `_analysis/m108_layout_budget.txt` 实测 **MAX_REQ=1293、MAX_REQ_W=1017、captionW=997、helpH=329**。同期 reviewer M1 指出的旧图例也一并更新并复测（仍 1293/1017/997）。
+- **reviewer-v35-b 复核修复（0 Blocker / 2 Major / 5 Minor / 3 Nit）**：
+  - Major M1（已修）：`REALSCREEN_KEY_LEGEND` 原为 P1（无 Playback 内 MENU、无根页切页签/只读 detail）；改为 P2 语义并加 legend 专项断言（Playback 内进入 B1、退出回原回放页；根页 4WL/4WR 切 14 页签；4WOK 开子菜单/只读 detail/提示；detail 只读不改值）。
+  - Major M2（已修）：报告原误称 click smoke 走 event_generate；现按事实改写（直调 + 另行可见 event_generate smoke），并注明本地 ignored、clean clone 不可重放。
+  - Minor M1（已修）：`_restore_origin_caption` panel 分支改用 `panel_host_caption(..., host_params.panel_overrides())`，退出菜单立即恢复「宿主改值格」后缀；新增回归测试。
+  - Minor M2（已修）：13 个只读组 60 行标签+默认值全部 golden（EXPECTED_DETAILS）。
+  - Minor M3（已修）：新增 `_menu_window(n, sel, max_rows=7)` 纯函数并让 root/detail 共用；测试 6/7/8/13 行、全选中可见、越界、非法参数、`rows 7-13/13` 与 `rows 1-7/13` 提示文本捕获。
+  - Minor M4（已修）：`detail_children` 对 submenu 父项返回 `()`；`render_menu(layer=DETAIL_LAYER, detail_item_id='capture')` 抛 ValueError；测试覆盖。
+  - Minor M5（已记录）：A1 根值（HostParams，如 HDR AUTO）与 detail 手册默认（HDR Capture Off）可不一致，已写入本报告 §2.2/§6 与入口边界。
+  - Nit N1/N2/N3：删 unused imports（MENU_CATEGORIES/ROOT_ITEMS/hostmenu_root_values/item_default_display）；focused 19 文件清单与命令记入收口 §3；`switch_tab` 归零 sub_index/detail_index 并测试。
 
 ## 6. 诚实边界 / 未做
 
 - P2 是**宿主演示菜单目录**，不是官方菜单全文复刻：图标型默认/长句/动作默认已摘要或 `-`；语言占位；Custom Setting 字形异常保留既有命名；不冒充真机菜单树/实时设置/固件像素。
-- A1 显示值沿 P1 宿主口径，未全部改成手册默认（报告已列，避免把“菜单表默认”误当“相机当前值”）；其它页签的只读值是手册表默认或组子项数，不是实时值。
+- A1 显示值沿 P1 宿主口径，未全部改成手册默认（报告已列，避免把“菜单表默认”误当“相机当前值”）；其它页签的只读值是手册表默认或组子项数，不是实时值。**A1 根页 HDR 显示 HostParams 的 `HDR AUTO`，而只读 HDR detail 显示手册默认 `HDR Capture Off`；根/子值可不一致，分别为宿主示例与手册值。**
 - 未改 `fwmenu.py` 的固件字库菜单路径；`--camera/--fwmenu` 仍独立演示/推断边界。
-- 未做真实系统鼠标/物理键盘输入（隐藏 Tk 点击 + CUA 截图/Phase C 真实输入 smoke 后续）；屏幕不可点（下方虚拟键）；不宣称相机真实拍摄/菜单。
+- 未做真实系统鼠标/物理键盘输入（本轮为程序内 hidden/visible Tk smoke；无 CUA 实拍截图；真实系统输入留 Phase C）；屏幕不可点（下方虚拟键）；不宣称相机真实拍摄/菜单。
 
-## 7. 收口数据
+## 7. 初轮收据（HEAD `a6b2e9e`；被 §8 最终收据取代）
 
 - 提交：`a6b2e9e`（代码+测试+文档初稿；14 files changed，+2372/−373）。
 - 全量 gate（HEAD `a6b2e9e`，00:31–00:38）：`_analysis/m108_gate_v35_b.txt`：**646 passed, 0 skipped, 1 warning in 416.35s**；pytest 417.0s；verify_all 26.3s；verify_lv 13.7s；consistency 0.8s；四项 457.9s；AV 噪声 149；wrapper exit 0。
@@ -91,3 +104,11 @@
 - 隐藏 Tk smoke：`_analysis/refs/v35_menu_click_smoke.py` 通过，日志 `_analysis/m108_v35_click_smoke.txt`。
 - 文档门禁：consistency 全部一致；doc audit 未解释 0（实跑见收口 v35.0 §5）。
 - clean-clone / 独立复核：待追加（收口 v35.0 §5 后续节）。
+
+## 8. 最终收据（reviewer 修复后）
+
+- 修复后实现+文档提交：待填（FINAL_CODE_COMMIT）。
+- 最终全量 gate：待填（FINAL_GATE，日志 `_analysis/m108_gate_final.txt`）。
+- 最终辅助验证：待填（verify_evening/selfcheck/demo、无字体）。
+- 最终 clean-clone：待填（HEAD FINAL_CODE_COMMIT；`_analysis/m108_clean_clone_final.txt`/`.md`）。
+- reviewer-v35-b addendum：待复核后追加（`_analysis/m108_review_v35_b.md`）；M1/M2 与 Minor 修复见 §5。

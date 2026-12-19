@@ -55,6 +55,24 @@ GROUPS = {
     ("D2", "file_no"): 2,
 }
 
+# reviewer-v35-b Minor M2：14 个含组子项顶层行中除 A1 capture（可调子菜单）外的 13 个只读 detail 组，
+# 全部子项标签 + 默认值逐项 golden（与 _analysis/m106_manual_menu_p2_extract.md 对照）。
+EXPECTED_DETAILS = {
+    ("A1", "hdr"): (["HDR Capture", "Exposure Bracket Value", "Auto Align"], ["Off", "+/-2EV", "On"]),
+    ("A2", "lens_correction"): (["Distortion Correction", "Peripheral Illumin. Corr.", "Lat-Chromatic-Ab Adj", "Diffraction Correction"], ["Off", "Off", "On", "On"]),
+    ("A2", "drange_settings"): (["Highlight Correction", "Shadow Correction"], ["Auto", "Auto"]),
+    ("A2", "gps"): (["GPS Logging", "ASTROTRACER", "Calibration", "Additional Settings"], ["15sec./1hr./SD1", "Off", "-", "On/On"]),
+    ("A3", "live_view"): (["Contrast AF", "Focus Peaking", "Grid Display", "Histogram Display", "Highlight Alert", "Composition Adjust."], ["Face Detection", "Off", "Off", "Off", "Off", "Off"]),
+    ("A3", "electronic_level"): (["Viewfinder", "Live View"], ["Off", "On"]),
+    ("A4", "instant_review"): (["Display Time", "Zoom Review", "Save RAW Data", "Delete", "Histogram Display", "Highlight Alert"], ["1sec.", "On", "On", "On", "Off", "Off"]),
+    ("A4", "digital_preview"): (["Zoom Review", "Save Preview Image", "Histogram Display", "Highlight Alert"], ["On", "On", "Off", "Off"]),
+    ("A4", "edial_programming"): (["P", "Sv", "Tv", "Av", "TAv", "M", "B", "X", "[movie-camera icon] P", "[movie-camera icon] Av", "[movie-camera icon] TAv", "[movie-camera icon] M", "Rotation Direction"], ["Tv, Av, ->P", "-, ISO, -", "Tv, -, -", "-, Av, -", "Tv, Av, P LINE", "Tv, Av, P LINE", "-, Av, -", "-, Av, -", "-, -, -", "-, Av, P LINE", "Tv, Av, P LINE", "Tv, Av, P LINE", "Rotate Right"]),
+    ("A4", "button_customization"): (["RAW/Fx Button", "AF Button", "Preview Dial"], ["One Push File Format", "Enable AF1", "Optical Preview"]),
+    ("B1", "slideshow"): (["Display Duration", "Screen Effect", "Repeat Playback", "Auto Movie Playback"], ["3sec.", "Off", "Off", "On"]),
+    ("D1", "lcd_display"): (["Guide Display", "Auto Screen Rotation", "Display Color"], ["On", "On", "1"]),
+    ("D2", "file_no"): (["Sequential Numbering", "Reset File Number"], ["On", "-"]),
+}
+
 
 def test_catalog_covers_manual_p22_28_tabs_rows_and_is_ascii():
     """手册 Menu List p.22–28（印刷 p.20–26）：5 类 14 页签 / 91 顶层行 / 60 组内行（m106 复核）；B2 不存在。"""
@@ -162,6 +180,14 @@ def test_tab_values_defaults_and_groups_for_non_a1_tabs():
 
 
 def test_detail_children_values_and_validation():
+    inspected = set()
+    for (tab, gid), (labels, values) in EXPECTED_DETAILS.items():
+        children = detail_children(tab, gid)
+        assert [ch['label'] for ch in children] == labels, (tab, gid)
+        assert detail_values(tab, gid) == values, (tab, gid)
+        inspected.add((tab, gid))
+    assert inspected == {k for k in GROUPS if k != ('A1', 'capture')}
+    assert detail_children('A1', 'capture') == (), 'capture 是 image_capture 子菜单，不是只读 detail 父项'
     assert detail_children('A2', 'lens_correction') == (
         {'id': 'distortion_correction', 'label': 'Distortion Correction', 'default': 'Off'},
         {'id': 'peripheral_illumin', 'label': 'Peripheral Illumin. Corr.', 'default': 'Off'},
@@ -260,6 +286,10 @@ def test_tab_switching_cycles_14_tabs_only_from_root_and_resets_selection():
     d = HostMenuModel(tab='A2'); d.move(1); assert d.move(1) == 2; assert d.root_index == 2
     d.root_index = 0; assert d.enter() == 'detail'
     assert d.switch_tab(1) is None and d.layer == DETAIL_LAYER and d.tab_code == 'A2'
+    # switch_tab 一并归零 sub/detail 索引（reviewer N3）；back 后再切也不残留旧索引。
+    s2 = HostMenuModel(layer=SUBMENU_LAYER, sub_index=2)
+    assert s2.back() == 'root' and s2.switch_tab(1) == 'A2' and s2.sub_index == 0
+    assert s2.detail_index == 0 and s2.detail_item_id is None
 
 
 def test_root_enter_classifies_submenu_detail_notice_across_all_91_rows():

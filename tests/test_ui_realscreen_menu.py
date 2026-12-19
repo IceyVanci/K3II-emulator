@@ -10,7 +10,8 @@ from k3ii.ui.hostmenu import (CATEGORIES, DETAIL_LAYER, MENU_TABS, MENU_TAB_ORDE
 from k3ii.ui.hostparams import HostParams
 from k3ii.ui.realscreen import (CAPTION, CAPTION_LIVEVIEW, CAPTION_MENU, CAPTION_PANEL_C, CAPTION_PB_DETAIL,
                                 CAPTION_PB_DETAIL_MOVIE, CAPTION_PB_SELECT, CAPTION_PB_STD, CAPTION_SELECT,
-                                RealStatusSource, render_menu)
+                                REALSCREEN_KEY_LEGEND, RealStatusSource, render_menu, _menu_window)
+import k3ii.ui.realscreen as Rmod
 
 FIRST_ITEM = {
     'A1': 'exposure_mode', 'A2': 'lens_correction', 'A3': 'live_view', 'A4': 'instant_review',
@@ -87,6 +88,7 @@ def test_render_menu_detail_readonly_pages_pixels_and_validation():
                    dict(layer=DETAIL_LAYER, detail_item_id='nope'),
                    dict(tab_code='A2', layer=DETAIL_LAYER, detail_item_id='iso_auto_setting'),
                    dict(tab_code='A4', layer=DETAIL_LAYER, detail_item_id='memory'),
+                   dict(tab_code='A1', layer=DETAIL_LAYER, detail_item_id='capture'),
                    dict(tab_code='B1', layer=DETAIL_LAYER, detail_item_id='lens_correction')):
         with pytest.raises(ValueError):
             render_menu(**kwargs)
@@ -106,6 +108,58 @@ def test_render_menu_submenu_still_works_and_validates_values():
     # 默认（root, A1）与子菜单默认值 = HostParams 映射 + PEF。
     assert submenu_values(HostParams()) == ['RAW', '24M', 'BEST', 'PEF']
     assert root_values(None)['pixel_shift'] == 'OFF'
+
+
+def test_detail_window_pure_policy_and_13row_hint(monkeypatch):
+    """reviewer-v35-b Minor M3：窗口起始/行数纯函数 + E-Dial 13 行 detail_index=12 的 7 行窗口提示。"""
+    assert _menu_window(6, 0) == (0, 6) and _menu_window(6, 5) == (0, 6)
+    assert _menu_window(13, 0) == (0, 7) and _menu_window(13, 3) == (0, 7)
+    for n in (7, 8, 13):
+        for sel in range(n):
+            start, shown = _menu_window(n, sel)
+            assert shown <= 7 and start >= 0 and start + shown <= n
+            assert start <= sel < start + shown, (n, sel, start, shown)
+            assert shown == min(n, 7)
+    assert _menu_window(13, 12) == (6, 7), '13 行选最后 Rotation Direction → 显示 7–13/13'
+    assert _menu_window(13, 99) == (5, 7), '越界取模 99→8，窗口居中 start=5'
+    assert _menu_window(13, 25) == (6, 7), '越界取模 25→12 等同显示 7–13/13'
+    with pytest.raises(ValueError):
+        _menu_window(0, 0)
+    with pytest.raises(ValueError):
+        _menu_window(5, 0, max_rows=0)
+
+    seen = []
+    orig_text = Rmod._text
+    def spy(d, xy, s, *a, **k):
+        seen.append(str(s))
+        return orig_text(d, xy, s, *a, **k)
+    monkeypatch.setattr(Rmod, '_text', spy)
+    im = render_menu(tab_code='A4', layer=DETAIL_LAYER, detail_item_id='edial_programming', detail_index=12)
+    assert im.size == (480, 320)
+    assert 'rows 7-13/13  ·  read-only catalog  ·  MENU: back' in seen
+    assert any('Rotation Direction' == s for s in seen)
+    assert 'read-only' in seen and 'E-Dial Programming' in seen
+    seen.clear()
+    render_menu(tab_code='A4', layer=DETAIL_LAYER, detail_item_id='edial_programming', detail_index=0)
+    assert 'rows 1-7/13  ·  read-only catalog  ·  MENU: back' in seen
+    seen.clear()
+    render_menu(tab_code='D1', layer=DETAIL_LAYER, detail_item_id='lcd_display', detail_index=0)
+    assert '4WU/4WD: select  ·  read-only catalog (manual defaults)  ·  MENU: back' in seen
+    assert not any('rows ' in s for s in seen)
+
+
+def test_menu_restore_panel_caption_keeps_changed_suffix(tmp_path):
+    """reviewer-v35-b Minor M1：panel + 宿主改值格 → 进菜单 → 退出，caption 立即保留「宿主改值格」后缀。"""
+    src = RealStatusSource(tmp_path / 'x.png')
+    assert src.handle_key('KEY8F') is True and src.page == 'panel' and src.panel_variant == 'A'
+    assert src.set_host_param('jpeg_pixels', '14M') is True
+    info = src.capture()['info']
+    before = src.caption
+    assert '宿主改值格' in before and 'JPEG Pixels' in before
+    assert info['panel_host_overrides'] == {'jpeg_pixels': '14M'}
+    assert src.handle_key('KEY90') is True and src.page == 'menu'
+    assert src.handle_key('KEY90') is True and src.page == 'panel'
+    assert src.caption == before, '退出菜单后无需等 capture，caption 就应带完整改值后缀'
 
 
 def test_menu_enters_from_allowed_pages_and_restores_origin_state(tmp_path):
@@ -367,18 +421,27 @@ def test_menu_help_context_and_legend_for_p2(tmp_path):
     title, body = src.key_help_text()
     assert 'Status Screen' in title and 'MENU → 宿主演示菜单' in body
     assert '4WU 上' in body and '4WD 下' in body
-    assert 'MENU（KEY90）：在 Status / Control Panel / selection / Live View 页进入宿主演示菜单' in body
+    # v35 P2 常驻图例（reviewer-v35-b M1）：必须描述 P2 语义，不能仍是 P1 口径。
+    legend = REALSCREEN_KEY_LEGEND
+    assert legend in body
+    assert 'MENU（KEY90）：Status / Control Panel / selection / Live View 页进入宿主演示菜单（A1 起）' in legend
+    assert 'Playback 内也进入（B1 起，退出回原回放页/movie caption）' in legend
+    assert '4WU 上 / 4WD 下：菜单选行/detail 选子项' in legend
+    assert 'Control Panel 切 A/LV/C；菜单根页切 14 页签' in legend
+    assert '菜单根页切 14 页签' in legend and 'detail 仅提示只读' in legend and '打开只读 detail' in legend
+    assert 'Menu 子菜单改值' not in legend and 'Menu 根页进 Image Capture Settings 子菜单/子菜单确认' not in legend
     assert 'MENU 仅固件键' not in body and 'MENU 仅固件' not in body
-    assert '4WU 上 / 4WD 下：宿主演示菜单页选条目/子项' in body
-    assert '4WOK：Menu 根页进 Image Capture Settings 子菜单/子菜单确认' in body
+    assert '4WU 上 / 4WD 下：宿主演示菜单页选条目/子项' not in legend
+    assert '4WOK：Menu 根页进 Image Capture Settings 子菜单/子菜单确认' not in legend
+    assert '4WOK：根页进 Image Capture Settings 子菜单/打开只读 detail/无子项提示；子菜单确认；Playback 浮层确认。' in legend
     # 根页帮助（A1）。
     assert src.handle_key('KEY90') is True
     title, body = src.key_help_text()
     assert 'Menu（宿主演示菜单 P2）· Rec. Mode 1' in title
-    for tok in ('宿主演示菜单 P2', '5 类 14 页签只读目录', '手册 印刷 p.20–26/PDF p.22–28',
+    for tok in ('宿主演示菜单 P2', '5 类 14 页签只读目录', '印刷 p.20–26/PDF p.22–28 的 5 类 14 页签只读目录',
                 '非真机菜单树/非实时设置/非固件像素', '4WL/4WR 切页签',
-                'A1–A4→B1→C1→D1–D4→E1–E4 跨类别循环', '替代真机 Q/R 的宿主演示',
-                '4WOK 进 Image Capture Settings 子菜单/打开只读组子项/无子项给提示', 'Playback 原回放页'):
+                '14 页签跨类别循环', '替代真机 Q/R 的宿主演示',
+                '4WOK 进 Image Capture Settings 子菜单或只读组子页/提示', 'MENU 退出回原页'):
         assert tok in body, tok
     # 子菜单帮助。
     for _ in range(2):

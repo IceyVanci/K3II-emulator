@@ -355,6 +355,8 @@ def detail_children(tab_code, item_id):
         return ()
     for it in tab["items"]:
         if it["id"] == item_id:
+            if it.get("submenu"):
+                return ()
             return tuple(it.get("children") or ())
     return ()
 
@@ -426,6 +428,9 @@ class HostMenuModel:
         pos = MENU_TAB_ORDER.index(self.tab_code)
         self.tab_code = MENU_TAB_ORDER[(pos + int(delta)) % len(MENU_TAB_ORDER)]
         self.root_index = 0
+        self.sub_index = 0
+        self.detail_item_id = None
+        self.detail_index = 0
         self.notice = ""
         return self.tab_code
 

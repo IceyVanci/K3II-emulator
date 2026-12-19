@@ -57,11 +57,10 @@ from PIL import Image, ImageDraw, ImageFont
 from .hostparams import HostParams, PARAM_SPECS, STATUS_NOTE_FIELDS
 from .hostdials import HostDials, DIAL_ORDER
 from .hostmenu import (ROOT_LAYER, SUBMENU_LAYER, DETAIL_LAYER, LAYERS as MENU_LAYERS,
-                       CATEGORIES as MENU_CATEGORIES, MENU_TABS, MENU_TAB_ORDER, ROOT_ITEMS,
-                       SUBMENU_ITEMS, HostMenuModel, root_values as hostmenu_root_values,
+                       MENU_TABS, MENU_TAB_ORDER, SUBMENU_ITEMS, HostMenuModel,
                        submenu_values as hostmenu_submenu_values, tab_values as hostmenu_tab_values,
                        detail_children as hostmenu_detail_children, detail_values as hostmenu_detail_values,
-                       category_for_tab as hostmenu_category_for_tab, item_default_display as hostmenu_item_default_display)
+                       category_for_tab as hostmenu_category_for_tab)
 
 W, H = 480, 320
 BG = (15, 15, 15)
@@ -124,9 +123,9 @@ def panel_host_caption(variant, caption, overrides):
 # v22：窗口内常驻「按键说明」的图例（逐键写清作用 + 哪些键在当前示意屏无动作；非真机键义）+ 屏幕图形不可点提示
 REALSCREEN_KEY_LEGEND = (
     "DISP/KEY8F：Status → Control Panel → Shooting Info Display selection → Status 三态循环。\n"
-    "MENU（KEY90）：在 Status / Control Panel / selection / Live View 页进入宿主演示菜单（手册 印刷 p.19 / PDF p.21 顶部画面近似；非真机菜单树/非固件像素）；根页再按退出回原页。\n"
+    "MENU（KEY90）：Status / Control Panel / selection / Live View 页进入宿主演示菜单（A1 起）；Playback 内也进入（B1 起，退出回原回放页/movie caption）；根页再按退出回原页（宿主演示/非真机菜单树/非固件像素）。\n"
     "LIVE：进/出 Live View 页（占位 HUD；宿主演示入口，不是真机 K 键）。  PLAY：进/出 Playback 组（宿主演示键，不是真机回放键）。\n"
-    "4WU 上 / 4WD 下：宿主演示菜单页选条目/子项（仅菜单页动作）。4WL 左 / 4WR 右：Control Panel 页切 A / Live View / C 布局；Menu 子菜单改值（File Format / JPEG Pixels / JPEG Quality 接宿主参数；RAW File Format 仅 PEF 示例）；Playback 浮层移高亮、Histogram 切 Brightness↔RGB、Detailed Still 翻页。  4WOK：Menu 根页进 Image Capture Settings 子菜单/子菜单确认；Playback 浮层确认。\n"
+    "4WU 上 / 4WD 下：菜单选行/detail 选子项（仅菜单页）。4WL 左 / 4WR 右：Control Panel 切 A/LV/C；菜单根页切 14 页签，子菜单改值（File Format/JPEG Pixels/JPEG Quality 接宿主参数；RAW 仅 PEF 示例），detail 仅提示只读；Playback 浮层移高亮、Histogram 切 Brightness↔RGB、Detailed Still 翻页。  4WOK：根页进 Image Capture Settings 子菜单/打开只读 detail/无子项提示；子菜单确认；Playback 浮层确认。\n"
     "AF / S1 半按 / S2 全按 / KEY91：直读键；在 realscreen 示意页无页面动作（AF 未接、S1/S2 快门键、KEY91 仅 Playback Detailed 页切 Still/Movies 示例）。\n"
     "注意：屏幕上的弧线仍是手册图元（装饰，不可点）；请用下方「虚拟前/后拨轮」与「参数调节（宿主演示）」：拨轮目标各自 ◀/▶ 循环 16 项，滚轮/横向拖动旋转，轮心=重置所控参数。\n"
     "曝光模式：拨轮目标按手册 A4 E-Dial Programming 默认表自动套用（宿主简化：P 前快门/后光圈；Sv 后 ISO；Tv 前快门；Av 后光圈；TAv/M 前后；B/X 后光圈；M 绿键未做），可再手动改。\n"
@@ -268,8 +267,8 @@ CAPTION_PB_DETAIL_MOVIE = (
 )
 # v34.0/v35.0：宿主演示 Menu 页（版式印刷 p.19/PDF p.21；P2 目录来自印刷 p.20–26/PDF p.22–28；非真机菜单树/非固件像素）
 CAPTION_MENU = (
-    "背屏：宿主演示菜单（Menu P2）· 按官方手册 印刷 p.19（PDF p.21）版式近似 + 菜单表 印刷 p.20–26（PDF p.22–28）"
-    "5 类 14 页签只读目录（宿主绘制 · 仅 Image Capture Settings 子菜单接宿主参数 · 非固件像素/非真机菜单树/非实时相机设置）"
+    "背屏：宿主演示菜单 Menu P2 · 手册 印刷 p.19/PDF p.21 版式 + 印刷 p.20–26/PDF p.22–28 5 类 14 页签目录"
+    "（宿主绘制 · 仅 Image Capture Settings 可调 · 非固件像素/非真机菜单树/非实时相机设置）"
 )
 
 STATUS_ITEMS = (
@@ -1609,6 +1608,18 @@ def _menu_fit_text(d, s, size, max_width):
     return s.rstrip() + "..."
 
 
+def _menu_window(n, sel, max_rows=7):
+    """菜单窗口（纯函数）：返回 (start, shown)，保证选中项在显示窗口内；n<=max_rows 时从 0 全显。"""
+    n, max_rows = int(n), int(max_rows)
+    if n <= 0 or max_rows <= 0:
+        raise ValueError("菜单窗口参数须为正: n=%r max_rows=%r" % (n, max_rows))
+    if n <= max_rows:
+        return 0, n
+    sel = int(sel) % n
+    start = max(0, min(sel - max_rows // 2, n - max_rows))
+    return start, max_rows
+
+
 def _menu_row(d, y, rowh, label, val, sel, width=W, label_size=14, val_size=13, arrow=False):
     """一行菜单（选中反显；左标签右值；可选 ▶ 提示可进下一层）。"""
     fill = (238, 238, 238) if sel else (31, 31, 31)
@@ -1695,8 +1706,7 @@ def render_menu(layer=ROOT_LAYER, root_selected=0, sub_selected=0, root_values=N
         _text(d, (width - 12, 18), hdr, 11, ORANGE, anchor="rm")
         n = len(root_items)
         max_rows = 7
-        start = 0 if n <= max_rows else max(0, min(root_sel - max_rows // 2, n - max_rows))
-        shown = min(n, max_rows)
+        start, shown = _menu_window(n, root_sel, max_rows)
         if n <= 6:
             y0, rowh, gap, lsize, vsize = 45, 29, 3, 14, 13
         else:
@@ -1728,8 +1738,7 @@ def render_menu(layer=ROOT_LAYER, root_selected=0, sub_selected=0, root_values=N
         n = len(det_children)
         det_sel = int(detail_index) % n
         max_rows = 7
-        start = 0 if n <= max_rows else max(0, min(det_sel - max_rows // 2, n - max_rows))
-        shown = min(n, max_rows)
+        start, shown = _menu_window(n, det_sel, max_rows)
         if n <= 4:
             y0, rowh, gap, lsize, vsize = 50, 30, 6, 14, 13
         elif n == 5:
@@ -2067,9 +2076,9 @@ class RealStatusSource:
                        "4WOK 确认回根页；MENU 取消回根页；其它键不动作。")
             else:
                 title = "Menu（宿主演示菜单 P2）· %s" % m.current_tab()["title"]
-                ctx = ("当前：宿主演示菜单 P2 · %s（%s；5 类 14 页签只读目录来自手册 印刷 p.20–26/PDF p.22–28；非真机菜单树/非实时设置/非固件像素）。"
-                       "4WU/4WD 选条目；4WL/4WR 切页签（A1–A4→B1→C1→D1–D4→E1–E4 跨类别循环，替代真机 Q/R 的宿主演示）；"
-                       "4WOK 进 Image Capture Settings 子菜单/打开只读组子项/无子项给提示；MENU 退出回进入前页面（含 Playback 原回放页）；其它键不动作。"
+                ctx = ("当前：宿主演示菜单 P2 · %s（%s；印刷 p.20–26/PDF p.22–28 的 5 类 14 页签只读目录；非真机菜单树/非实时设置/非固件像素）。"
+                       "4WU/4WD 选行；4WL/4WR 切页签（14 页签跨类别循环，替代真机 Q/R 的宿主演示）；"
+                       "4WOK 进 Image Capture Settings 子菜单或只读组子页/提示；MENU 退出回原页；其它键不动作。"
                        % (m.current_tab()["title"], m.current_tab()["pages"]))
         elif page == "pb_select":
             title = "Playback · selection 浮层（宿主演示）"
@@ -2104,7 +2113,9 @@ class RealStatusSource:
     def _restore_origin_caption(self):
         """从宿主菜单退出回 _before_menu 时，按原页/变体/Playback 媒体状态恢复 caption（v35 P2）。"""
         if self.page == "panel":
-            self.caption = PANEL_CAPTIONS[self.panel_variant]
+            # panel 的正常 caption 可能带 changed-only「宿主改值格」后缀（m76/v27）；退出菜单立即还原完整文案。
+            self.caption = panel_host_caption(self.panel_variant, PANEL_CAPTIONS[self.panel_variant],
+                                              self.host_params.panel_overrides())
         elif self.page == "pb_detail" and self._pb_detail_kind == "movie":
             self.caption = CAPTION_PB_DETAIL_MOVIE
         else:

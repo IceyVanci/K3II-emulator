@@ -1,7 +1,7 @@
 # PENTAX K-3 II 固件模拟器 · 收口 v35.0（2026-12-20 · Phase B / Menu P2 首轮）
 
 > 本文件随 v35.0 长程目标逐阶段追加；当前只含 **Phase B 第 1 轮（宿主演示菜单 P2）**。后续 Phase C/A/D 的收口节由推进记录追加。
-> 基线：`ce25737`（v34.2 收口）/ 634 tests；本轮 **646 tests**（+12）；代码/测试/文档提交与 gate 收据见 §5（待跑后填）。
+> 基线：`ce25737`（v34.2 收口）/ 634 tests；本轮 **648 tests**（+14；含 reviewer 修复新增 2）；reviewer-v35-b 0 Blocker / 2 Major / 5 Minor / 3 Nit，修复与复核见 §5；gate/clean-clone 最终收据见 §5（final 待跑回填，初轮已有）。
 
 ## 1. 本轮交付
 
@@ -9,10 +9,10 @@
 |---|---|---|
 | 手册数据 | 5 类 14 页签 / **91 顶层行 + 60 组内行**；PDF 渲染页核对的层级/默认值；文本层陷阱单列 | `_analysis/m106_manual_menu_p2_extract.md`、`_analysis/m108_v35_menu_p2.md` |
 | 状态模型 | `k3ii/ui/hostmenu.py`：`CATEGORIES`/`MENU_TABS`/`MENU_TAB_ORDER`；`HostMenuModel(tab=...)`、`switch_tab()`、只读 `DETAIL_LAYER`、`detail_children/values`、`tab_values`；Image Capture 子菜单 3 HostParams 保留 | 源码 + `tests/test_ui_hostmenu.py` |
-| 渲染 | `k3ii/ui/realscreen.py::render_menu`：类别高亮/页签数/标题序号/7 行窗口/只读 detail 子页（E-Dial 13 行 7 行窗口）/可调子菜单；footer/legend 写 P2 边界 | `tests/test_ui_realscreen_menu.py`、PIL 视觉接触表 |
-| 状态机 | `RealStatusSource`：根页 4WL/4WR 切 14 页签、4WOK 进子菜单/只读 detail/提示；**Playback 内 MENU→B1**；退出恢复原页/变体/movie caption/Playback 内部状态；help/info/caption/SOURCES | `test_ui_realscreen_menu.py`、`test_ui_realscreen.py`、hidden Tk smoke |
+| 渲染 | `k3ii/ui/realscreen.py::render_menu` + `_menu_window` 纯函数：类别高亮/页签数/标题序号/7 行窗口/只读 detail 子页（E-Dial 13 行 7 行窗口）/可调子菜单；footer/legend 写 P2 边界；detail submenu 父项拒绝 | `tests/test_ui_realscreen_menu.py`、PIL 视觉接触表、`m108_layout_budget.txt` |
+| 状态机 | `RealStatusSource`：根页 4WL/4WR 切 14 页签、4WOK 进子菜单/只读 detail/提示；**Playback 内 MENU→B1**；退出恢复原页/变体（含 panel 宿主改值格后缀）/movie caption/Playback 内部状态；help/legend/info/caption/SOURCES | `test_ui_realscreen_menu.py`、`test_ui_realscreen.py`、本地 hidden/visible Tk smoke |
 | CLI/文档 | `run_ui.py` docstring/`--help`/运行模式串；README 顶部+菜单节；入口/收口/推进/验收 | 本文档集 |
-| 测试 | +12：`test_ui_hostmenu.py` 5→? / `test_ui_realscreen_menu.py` 6→?（以收集为准）+ BFS caption 测试扩展为 13 来源等价类 + Playback 恢复；collect **646** / 源 def **632**；19 UI focused **154 passed** | `pytest` 输出 |
+| 测试 | +14：`test_ui_hostmenu.py` 5→12 / `test_ui_realscreen_menu.py` 6→13（+ 修复新增 2）+ BFS caption 扩展为 13 来源等价类 + Playback 恢复；collect **648** / 源 def **634**；19 UI focused **156 passed** | `pytest` 输出 |
 
 ## 2. 手册数据核对（m106）与纠错
 
@@ -24,32 +24,36 @@
   - A1 HDR Capture 组 3（HDR Capture Off；Exposure Bracket Value +/-2EV；Auto Align On）；Image Capture Settings 组 4（手册默认 File Format JPEG / JPEG Recorded Pixels `[boxed L]` / JPEG Quality `[3 filled stars]` / RAW File Format PEF；宿主前三项显示 HostParams 当前值）。
   - 类别合计：Rec 26 顶层/51 子项；Playback 6/4；Movie 7/0；Set-up 25/5；Custom 27/0；总 91/60。
 - **口径保留**：A1 值表沿用 P1 宿主示例（`Memory Card Options 1`、`AF Assist Light ON`、`Digital Filter OFF`、`HDR Capture OFF/HDR AUTO`、`Pixel Shift OFF`、`Capture RAW 24M`）；`Exposure Mode` 改显示手册默认 `P`；C1 `Movie Capture Settings` 显示 `[FullHD]/30p`；长句/纯动作默认 `-`；Language/W 为 ASCII 占位；E1–E4 保留项目命名并记录异常。
+- **根/子值差异（reviewer M5）**：A1 根页 HDR 跟 HostParams（默认 `HDR AUTO`），HDR Capture 只读 detail 显示手册默认 `Off`；detail 是手册值示例、非实时设置，两者不必一致。
 
 ## 3. 测试与验证（当前）
 
-- collect **646**（+12）；源 `def test_` **632**；19 UI focused 文件 **154 passed**；`test_ui_hostmenu.py` + `test_ui_realscreen_menu.py` 共 **23 passed**。
+- collect **648**（634+14）；源 `def test_` **634**；19 UI focused 文件 **156 passed**；`test_ui_hostmenu.py` + `test_ui_realscreen_menu.py` 共 **25 passed**。
+- focused 选择集（19 文件，`-o addopts= -p no:cacheprovider -q`）：`test_ui_hostmenu.py test_ui_realscreen_menu.py test_ui_window_actions.py test_ui_body_view.py test_ui_realscreen.py test_ui_panel_hostsync.py test_ui_hostparams.py test_ui_hostdials.py test_ui_window_layout.py test_ui_panels.py test_ui_keybindings.py test_ui_controls_widgets.py test_ui_controls_panel.py test_ui_matrix_keys.py test_ui_keylabels.py test_ui_ui_theme.py test_ui_ui_theme_app.py test_ui_ui_prefs.py test_ui_ui_prefs_app.py`。
 - 回归网：`test_playback_caption_matches_state_for_all_reachable_states` 改造为：非菜单态完整 BFS（跳过 MENU 的内部状态乘积）+ 13 类来源（status/panel A·LV·C/select/liveview/pb_std/pb_select/pb_detail still·movie/pb_hist/pb_hist_rgb/pb_none）逐一验证 MENU 入口（A1/B1）与退出恢复。避免 P2 menu(14 tabs×rows) × 来源态大乘积导致测试超时。
-- 隐藏 Tk smoke：`_analysis/refs/v35_menu_click_smoke.py` 通过；日志 `_analysis/m108_v35_click_smoke.txt`。
+- 隐藏/可见 Tk smoke（本地 ignored，不入 clean clone；断言摘要见 m108 §4）：`v35_menu_click_smoke.py`（`_on_key_click` 直调）与 `v35_menu_event_smoke.py`（可见 Tk `event_generate('<Button-1>')` 绑定路径）均通过；日志 `m108_v35_click_smoke.txt` / `m108_v35_event_smoke.txt`。
+- 布局预算：初版 P2 menu root `1240×1310`/caption 1220/help 346 超主窗；缩短 caption/root help、更新 legend 后 hidden Tk 实测 **MAX_REQ=1293 / MAX_REQ_W=1017 / captionW=997 / helpH=329**（`_analysis/m108_layout_budget.txt`）。
+- 回归补强（reviewer）：legend P2 专项断言；panel 改值后缀退出即恢复；13 组 60 子项标签+默认值 golden；`_menu_window` 纯函数 + `rows 7-13/13` 提示捕获；`capture` detail 拒绝；`switch_tab` 归零 sub/detail 索引；unused imports 清理。
 - 视觉：8 张单图 + 接触表归档 `docs/images/k3ii-v35-menu-*.png`（480×320 宿主 PIL 渲染；图内文字为画面内建标注）；接触表见入口文档 §2。
-- 全量 gate（HEAD `a6b2e9e`）：**646 passed, 0 skipped, 1 warning in 416.35s**（四项 457.9s；AV 149；exit 0；`_analysis/m108_gate_v35_b.txt`）。clean-clone：待跑（见 §5）。
+- 全量 gate 初轮（HEAD `a6b2e9e`）：**646 passed, 0 skipped, 1 warning in 416.35s**（四项 457.9s；AV 149；exit 0；`_analysis/m108_gate_v35_b.txt`）。最终 HEAD 的 gate/clean-clone 待回填（见 §5）。
 
 ## 4. 诚实边界 / 已知未做（Phase B 范围）
 
 - 仍是宿主演示菜单：非固件像素、非真机菜单树、非实时相机设置；仅 Image Capture Settings 的 3 项改 HostParams（RAW PEF 示例），其余只读。
 - 图标型/长句默认值、`Language/W`、E-Dial 电影图标行、Custom Setting E1–E4 字形异常均如上明示；不声称全表逐字复刻。
-- 未做：真实输入点击（仅隐藏 Tk 回调 + 后续 Phase C 真输入 smoke）；屏幕本身不可点；无发布/打包；固件自然链路未动（Phase A 仅只读侦察，见 `m107_phase_a_scout.md`）。
+- 未做：真实 OS 输入（仅本地 Tk 直调 + 可见 event_generate 绑定 smoke；Phase C 真输入 smoke）；屏幕本身不可点；无发布/打包；固件自然链路未动（Phase A 仅只读侦察，见 `m107_phase_a_scout.md`）；无 CUA 实拍窗图（图均为宿主 PIL 渲染）。
 - 旧 `--camera/--fwmenu` 固件字库菜单路径与 `k3ii/ui/fwmenu.py` 未改。
 
 ## 5. 验证收据
 
-- 实现/文档提交：`a6b2e9e`（v35.0 Phase B P2；14 files changed, +2372/−373；含 m106/m107/m108 与四份 v35 文档初稿）。
-- 全量 gate：`_analysis/m108_gate_v35_b.txt`（2026-12-20 00:31–00:38 本机）：pytest 417.0s → **646 passed, 1 warning in 416.35s**；verify_all 26.3s（严格基线通过）；verify_lv 13.7s；consistency 0.8s；四项全部通过 457.9s；AV 噪声 149 行；wrapper exit 0（00:38:46）。
-- verify_evening/selfcheck/demo：全部 exit 0（`_analysis/m108_verify_evening.txt` 结论全部通过；`m108_selfcheck.txt` 自检结果全部通过；`m108_demo_fast.txt` exit 0）；均 00:41:39 前后完成。
-- 无字体：166 passed, 5 skipped in 8.59s，exit 0（`_analysis/m108_nofont.txt`；WINDIR 指向不存在字体目录，20 个 UI/session 文件）。
-- 文档门禁：consistency 全部一致（入口 646 / README 646 / 源 def 632 / collect 646）；doc audit 命中 166、已解释 166、未解释 0（注意：m108/m106 新增文本会+命中；收口复核时以实际输出为准）。
+- **初轮**（reviewer 修复前）：实现/文档提交 `a6b2e9e`；gate 收据提交 `e16b0b9`；全量 gate HEAD `a6b2e9e` **646 passed, 1 warning in 416.35s**（四项 457.9s、AV149、exit0、`_analysis/m108_gate_v35_b.txt`）；verify_evening/selfcheck/demo exit0；无字体 166 passed,5 skipped；clean-clone HEAD `e16b0b9` 646 collected / selfcheck OK / focused 154 / fast 33.4s / demo 11.9s（zip 10,145,114 B；tracked 4043/initial 4045）——**已被 reviewer 修复后的最终收据取代**，仅作历史。
+- reviewer-v35-b：`_analysis/m108_review_v35_b.md`（初轮 0 Blocker / 2 Major / 5 Minor / 3 Nit；核心状态机/数据无功能错误；Major M1 legend P1 残留、M2 报告误称 event_generate 与本地证据；all fixed in working tree；复核 addendum 待回填）。
+- **最终实现+文档提交**：待填（FINAL_CODE_COMMIT）。
+- **最终全量 gate**（HEAD FINAL_CODE_COMMIT）：待填（日志 `_analysis/m108_gate_final.txt`；预期 648 passed / 0 skipped）。
+- **最终辅助验证**：待填（verify_evening/selfcheck/demo、无字体；预期无字体 168 passed,5 skipped）。
+- **最终 clean-clone**（HEAD FINAL_CODE_COMMIT）：待填（`_analysis/m108_clean_clone_final.txt`/`.md`；zip 字节/tracked/initial/collect/focused/fast/demo）。
+- 文档门禁：最终 consistency 全部一致；doc audit 未解释 0（待最终实跑回填）。
 - 图片：`docs/images/k3ii-v35-menu-*.png`（8 单图 + 接触表；其中 `k3ii-v35-menu-contact-sheet.png` sha256 前缀 `1cfb91ff8d23`）。
-- clean-clone（HEAD TBD）：待跑。
-- reviewer-v30 / reviewer-v35-b 独立复核：待收。
 
 ## 6. 下一阶段
 

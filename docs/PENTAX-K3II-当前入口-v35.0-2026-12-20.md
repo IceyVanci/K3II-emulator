@@ -2,7 +2,7 @@
 
 > **最新入口**（优先于 [v34.0 入口](PENTAX-K3II-当前入口-v34.0-2026-12-19.md) 及更早；v35.0 长程目标见 [长期自主完善计划 v35.0](PENTAX-K3II-长期自主完善计划-v35.0-2026-12-19.md)）。
 > 触发：用户 2026-12-20 00:01（本机时间）要求「根据表单自主执行长程任务，持续到 09:30 再收尾」→ 建立 goal 并按计划先做 **Phase B（Menu P2）**；随后继续 Phase C / A / D。
-> 基线：`dbddfe8`（v35 计划文档）/ 软件基线 `ce25737`（v34.2 收口，634 tests）；当前测试 **646 项**全绿（源文件 `def test_` 632；19 UI focused 154 passed）；报告 `_analysis/m108_v35_menu_p2.md`。
+> 基线：`dbddfe8`（v35 计划文档）/ 软件基线 `ce25737`（v34.2 收口，634 tests）；当前测试 **648 项**（源文件 `def test_` 634；19 UI focused 156 passed；最终全量 gate 收据见 §2）；报告 `_analysis/m108_v35_menu_p2.md`；独立复核 `_analysis/m108_review_v35_b.md`。
 
 ## 0. 现在是什么（Phase B：宿主演示菜单 P2）
 
@@ -18,7 +18,8 @@
   - MENU：子页/只读子页取消回 root（清提示）；root 退出回进入前页面（panel 保留 C/LV 变体 caption；Playback 恢复 page/caption/内部选项状态）。
 - **屏幕**：宿主 PIL 480×320；顶部 5 类图标当前类别橙色 + 对应页签数（1–4）高亮 + 类别/页序号（如 `Rec. Mode 2/4`）；7 行窗口；只读组子页与可调子菜单各自版式；footer 标 `host demo menu P2 · layout manual print p.19 (PDF p.21) · catalog print p.20-26 (PDF p.22-28)` + `not firmware pixels / not live camera settings · only Image Capture Settings has host edits`。
 - **未改**：旧 status / panel（A·LV·C）/ select / liveview / Playback 画面与默认像素（仅 menu 像素新增/变化）；键条仍 13 键 7+6；主窗固定 1034×1293；固件/镜像/检查点/引擎/逆向后基线全部未动。
-- **测试**：collect **646**（634 + 12）；源 def **632**；19 UI focused **154 passed**；隐藏 Tk click smoke（`_analysis/refs/v35_menu_click_smoke.py`）覆盖 13 键布局、A1 子菜单改值/确认、跨类别回绕 E4、A2 只读 detail、A4 E-Dial 13 行回绕、Playback B1→pb_std 恢复、帮助文本；全量 gate / clean-clone 收据见下节。
+- **测试**：collect **648**（634 + 14）；源 def **634**；19 UI focused **156 passed**；`test_ui_hostmenu.py` 12 + `test_ui_realscreen_menu.py` 13 = 25 passed；隐藏 Tk 直调 smoke + 可见 Tk `event_generate('<Button-1>')` 绑定 smoke 均过（本地 `_analysis/refs` ignored；覆盖 13 键布局、A1 子菜单改值/确认、跨类别回绕 E4、A2 只读 detail、A4 E-Dial 13 行回绕、Playback B1→pb_std 恢复、帮助文本）；最终全量 gate / clean-clone 收据见 §2 / 收口。
+- **布局预算（reviewer/Phase C 侦察发现并修）**：P2 初版菜单 root `reqW=1240 reqH=1310`、caption 宽 1220（> 主窗 1034，help 346），经缩短 caption/root help/更新 legend 后实测 **MAX_REQ=1293、MAX_REQ_W=1017、captionW=997、helpH=329**，与 v34.1 主窗预算一致（`_analysis/m108_layout_budget.txt`）。
 
 ## 1. 怎么试
 
@@ -32,10 +33,10 @@
 
 ## 2. 验证摘要
 
-- 测试：collect **646** / 源 def **632**；focused 19 UI 文件 **154 passed**；`test_ui_hostmenu.py` + `test_ui_realscreen_menu.py` 23 passed；+session 17 passed（见 gate）。
-- **全量 gate（HEAD `a6b2e9e`，2026-12-20 00:38:46 本机）**：**646 passed, 0 skipped, 1 warning in 416.35s**（pytest 417.0s；verify_all 26.3s；verify_lv 13.7s；consistency 0.8s；四项 **457.9s**；AV 噪声 149 行；wrapper exit 0；日志 `_analysis/m108_gate_v35_b.txt`）。
-- 辅助：verify_evening exit 0（全部通过）；`run_ui.py --selfcheck` exit 0（全部通过）；`run_demo.py --fast` exit 0；无字体（WINDIR 指向无字体目录，20 UI/session 文件）**166 passed, 5 skipped in 8.59s** exit 0（`_analysis/m108_nofont.txt`、`m108_verify_evening.txt`、`m108_selfcheck.txt`、`m108_demo_fast.txt`）。
-- 隐藏 Tk click smoke：`_analysis/refs/v35_menu_click_smoke.py` 通过（日志 `_analysis/m108_v35_click_smoke.txt`）。
+- **测试**：collect **648** / 源 def **634**；focused 19 UI 文件 **156 passed**；`test_ui_hostmenu.py` + `test_ui_realscreen_menu.py` 25 passed；+session 17 passed（见最终 gate）。
+- **全量 gate 初轮（HEAD `a6b2e9e`，00:38:46）**：646 passed / 416.35s / 四项 457.9s / AV149 / exit 0（`_analysis/m108_gate_v35_b.txt`）。**reviewer 修复后的最终 gate（HEAD 待填，日志 `_analysis/m108_gate_final.txt`）**：待跑回填（见收口 §5）。
+- 辅助初轮：verify_evening / selfcheck / demo exit 0；无字体初轮 166 passed, 5 skipped；最终修复后结果回填。
+- 隐藏 Tk smoke：本地 `_analysis/refs/v35_menu_click_smoke.py`（`_on_key_click` 直调；非 Tk 绑定）与 `v35_menu_event_smoke.py`（可见 Tk `event_generate('<Button-1>')` 绑定路径）均通过；日志 `m108_v35_click_smoke.txt` / `m108_v35_event_smoke.txt`。**两者均为本地 ignored 证据，不是 OS 真实鼠标/键盘输入；clean clone 不能直接重放（关键断言见 m108 §4）。**
 - 视觉（宿主 PIL，480×320）：[接触表](images/k3ii-v35-menu-contact-sheet.png)（第一行 Lens Correction 只读 / E-Dial 只读 7–13/13 / Image Capture 子菜单 / Playback B1；第二行 A1/A2/A4/D1 根页）；单图 `docs/images/k3ii-v35-menu-{a1-root,a2-root,a4-root,d1-root,playback-b1,a2-lens-readonly,a4-edial-readonly,image-capture-submenu}.png`。
 - Clean-clone / reviewer：见 [收口 v35.0](PENTAX-K3II-收口-v35.0-2026-12-20.md)（待跑项会在完成后补录）。
 
@@ -45,9 +46,10 @@
 - **不是完整复刻**：图标型默认值（JPEG 像素 `[boxed L]`、品质 `[3 filled stars]`、Movie Capture `[FullHD]/30p`、E-Dial 4 个电影摄影机图标模式行）以 ASCII 描述；长句默认（A4 Memory 等）和纯动作/空默认显示 `-`；`Language/W` 是印刷 `Language/言語` 的 ASCII 占位（Arial 无 CJK）；E-Dial 默认三元组按渲染页以 ASCII `->P`/`P LINE` 归一化。
 - **Custom Setting 页签命名**：文本层/ToUnicode 与项目既有口径为 **E1–E4**；m106 发现 PDF 渲染字形/个别正文似显示 `C1–C4`（字体异常，内容边界清晰）。本实现保留 **E1–E4** 避免与 Movie C1 冲突，并在报告记录该异常，不声称已解官方命名差异。
 - A1 的 `Exposure Mode`（手册 *1 仅在 U1/U2/U3 等模式出现）在目录中始终展示，默认 P；`Memory Card Options / AF Assist Light / Digital Filter / HDR Capture / Pixel Shift Resolution` 等 A1 行值沿用 P1 的宿主示例/HostParams 口径（如 `1 / ON / OFF / HDR AUTO`），不全是手册默认原文（如手册 `Sequential Use / On / No Filter / Off`）——报告逐条列出。
+- **根值与只读 detail 值可不一致**：A1 根页 HDR 跟随 HostParams（默认显示 `HDR AUTO`），进入 HDR Capture 只读 detail 显示手册默认 `Off`；detail 是手册默认/示例（非实时设置），不保证与根页宿主示例一致。
 - 没有发布、没有改固件/镜像/检查点/引擎、没有写真实固件 UI；不宣称真机菜单可达或真实拍摄。
 
 ## 4. 文档地图
 
-- v35.0（本入口、[收口](PENTAX-K3II-收口-v35.0-2026-12-20.md)、[自主推进](PENTAX-K3II-自主推进-v35.0-2026-12-20.md)、[最终验收](PENTAX-K3II-最终验收-v35.0-2026-12-20.md)）；报告 `_analysis/m108_v35_menu_p2.md`；手册提取 `_analysis/m106_manual_menu_p2_extract.md`；Phase A 侦察 `_analysis/m107_phase_a_scout.md`；旧 v34.2 [修复](PENTAX-K3II-修复-v34.2-2026-12-19.md)。
+- v35.0（本入口、[收口](PENTAX-K3II-收口-v35.0-2026-12-20.md)、[自主推进](PENTAX-K3II-自主推进-v35.0-2026-12-20.md)、[最终验收](PENTAX-K3II-最终验收-v35.0-2026-12-20.md)）；报告 `_analysis/m108_v35_menu_p2.md`；独立复核 `_analysis/m108_review_v35_b.md`；手册提取 `_analysis/m106_manual_menu_p2_extract.md`；Phase A 侦察 `_analysis/m107_phase_a_scout.md`；Phase C 侦察 `_analysis/m109_phase_c_recon.md`；旧 v34.2 [修复](PENTAX-K3II-修复-v34.2-2026-12-19.md)。
 - 历史：[v34.0 入口](PENTAX-K3II-当前入口-v34.0-2026-12-19.md)、[v34.0 收口](PENTAX-K3II-收口-v34.0-2026-12-19.md)、[最终验收 v24–v33](PENTAX-K3II-最终验收-v24-v33-2026-12-19.md)。
