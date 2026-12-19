@@ -23,7 +23,7 @@
 - CUA 可见探针：后台 `win.click` dispatched 但 Tk 无 handle_key/画面变化；`app.activate()` 被 Windows `FOREGROUND_DENIED`；未绕过/未用脚本伪造输入/未重试。真实 SendInput/UIA 本会话未验证，不冒充通过；需用户将窗口置前重跑。日志 `_analysis/m112_c3_input_probe.log`；报告 m112。
 
 ### Phase C4 · 便携评估 + UI soak + 工具（m113）
-- 新 `tools/build_portable.py`：实际构建离线完整 CPython 3.13.12+Tcl/Tk+unicorn 2.1.4+Pillow 12.1.1 目录/zip（非 PyInstaller、非 embeddable；PyInstaller 未安装）：plan 1,883/130,609,951B；目录 manifest 前 1,886 文件/130,612,174B、含 manifest 1,882/130,636,958B；zip 43,053,315B（1,887 entries，SHA-256 `491efc72…382ac1b` 仅本次本机构建，非可复现构建）；`-sE -B` 隔离 user-site/PYTHONPATH；安全 `--replace/--zip`；不含 Windows 字体；`PORTABLE_THIRD_PARTY_NOTICES` 记录 unicorn wheel 无 license 文本；`p0_image.bin` 必需、`boot.k3s` 可选。
+- 新 `tools/build_portable.py`：实际构建离线完整 CPython 3.13.12+Tcl/Tk+unicorn 2.1.4+Pillow 12.1.1 目录/zip（非 PyInstaller、非 embeddable；PyInstaller 未安装）：plan 1,878/130,578,184B；目录 manifest 前 1,881 文件/130,580,267B、含 manifest 1,882/130,636,958B；zip 43,038,909B（1,882 entries，SHA-256 `e4f99069…8543b` 仅本次本机构建，非可复现构建）；`-sE -B` 隔离 user-site/PYTHONPATH；安全 `--replace/--zip`；不含 Windows 字体；`PORTABLE_THIRD_PARTY_NOTICES` 记录 unicorn wheel 无 license 文本；`p0_image.bin` 必需、`boot.k3s` 可选。
 - 新 `tools/ui_soak.py`：真实四窗 `--auto` soak 30/90/300s 全 PASS（6/18/60 采样、4 窗稳定在 work、auto 6/6、18/18、60/60；WS 193.24–194.99MiB；Private 165.86–167.62MiB；CPUΔ 1.55/6.41/20.17s；句柄491–494、GDI204–210）；加固 summarize（空窗/中途死/metrics 缺失 fail、阈值 N−1）；不伪造交互。
 - `run_ui.py` pythonw stdout/stderr None guard（DETACHED pythonw 真 None sentinel rc0/rc2 验证）；`tests/test_c4_tooling.py` 5 tests；便携 compact 125% 截图 `docs/images/k3ii-v35-c4-portable-compact-s125.png`。
 - 证据：初轮 `266df44` 677/364.82s；复核修复 `70db64a` gate **678 passed/361.92s/四项393.5s/AV149/exit0**；无字体 198 passed/5 skipped；clean-clone 全过；reviewer-v35-c4 addendum M1–M3 闭环、0 剩余 Major（6 Minor+2 Nit 非阻断）；报告 m113 + `m113_review_v35_c4.md`。
@@ -43,8 +43,8 @@
 ### Post-D 加固与长稳复验（m117，2026-12-20 04:16–05:00）
 - `tools/ui_soak.py`：DWM 可见外框（`DwmGetWindowAttribute(9)`）与 GetWindowRect 并记；in-work/stable 以可见外框为准并保留 raw 诊断；`--sim-workarea` 作为越界判据；Win32 显式原型+返回值检查；exit_code 必须0；既有输出需 `--replace`；`--check`/self-test 保持。
 - `tools/build_portable.py`：zip 预检先于删旧 out；唯一 PID 临时名；README 许可句与 NOTICES 一致；license 元数据用 `--python-prefix`；重建当前 artifact：plan 1,883/130,609,951B、manifest 前 1,886/130,612,174B、含 manifest 1,887/130,636,958B、zip **43,053,315B / SHA-256 `491efc7273c3e2d8141bedf4c5f9b922b2e7fc7f9c4e9bd8c36d0c1dc382ac1b` / 1,887 entries**（C4 时 e4f99069… 为历史）；解包投毒 PYTHONPATH + `-sE` 全过。
-- `tools/doc_guard.py`：未来时收据措辞（具体模式见 PATTERNS）纳入模式；默认 11 文件 0 命中。`tools/real_input_probe.py` 可重复 C3 探针入库（未重试前台，C3 仍未验）。
-- 长稳：900s 四窗 auto **PASS**（180 采样/auto 180/180；WS 193.08→195.14/最高195.26MiB；Private max167.43MiB；CPUΔ60.61s；句柄488–494/GDI204–210）；120s compact 125% 四窗（sim1366×728）**可见界 PASS**（24 采样/auto24/24；CUA+DWM 可见 [165,8,1036×704]/[9,2,623×470]/[33,26,948×320]/[57,25,718×701] 全在界；GetWindowRect 因不可见边框超5px 如实记录为 raw=false）；1000+ 行测试自动/手动准备。
+- `tools/doc_guard.py`：未来时收据措辞（具体模式见 PATTERNS）纳入模式；默认 12 文件 0 命中。`tools/real_input_probe.py` 可重复 C3 探针入库（未重试前台，C3 仍未验）。
+- 长稳：900s 四窗 auto **PASS**（180 采样/auto 180/180；WS 193.08→195.14/最高195.26MiB；Private max167.43MiB；CPUΔ60.61s；句柄488–494/GDI204–210）；120s compact 125% 四窗（sim1366×728）**可见界 PASS**（24 采样/auto24/24；CUA+DWM 可见 [165,8,1036×704]/[9,2,623×470]/[33,26,948×320]/[57,25,718×701] 全在界；GetWindowRect 因不可见边框超5px 如实记录为 raw=false）。
 - 最终 post-D gate/clean-clone/reviewer 收据见入口 §10；未发布/未上传/未签名/无 tag/无 remote。
 
 ## 前序基线

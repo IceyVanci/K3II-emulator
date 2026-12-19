@@ -69,6 +69,18 @@ def test_soak_summarize_failure_paths(tmp_path):
     outside = [sample(0, True, 2000, 8, 1.0, 100), sample(5, True, 2000, 8, 1.5, 101)]
     bad2 = mod.summarize(outside, work, args, {'auto_updates': 10, 'auto_update_samples': 2, 'frames': {}})
     assert not bad2['pass'] and any('left work area' in r for r in bad2['fail_reasons'])
+    # DWM 可见外框 vs raw GetWindowRect：可见界在 work 而 raw 越界时按可见口径 pass 且 raw 诊断 false；反向必须 fail。
+    def with_bounds(base, raw, vis):
+        return {**base, 'windows': [{'title': 'main', 'bounds': raw, 'visible_bounds': vis}]}
+    raw_out = [with_bounds(good[0], [2000, 8, 1034, 1293], [8, 8, 1034, 1293]),
+               with_bounds(good[1], [2000, 8, 1034, 1293], [8, 8, 1034, 1293])]
+    sv = mod.summarize(raw_out, work, args, {'auto_updates': 10, 'auto_update_samples': 2, 'frames': {}})
+    assert sv['pass'] and sv['all_bounds_in_workarea'] and not sv['all_getwindowrect_in_workarea'], sv
+    assert 'visible_bounds' in sv['bounds_basis']
+    vis_out = [with_bounds(good[0], [8, 8, 1034, 1293], [2000, 8, 1034, 1293]),
+               with_bounds(good[1], [8, 8, 1034, 1293], [2000, 8, 1034, 1293])]
+    bad2b = mod.summarize(vis_out, work, args, {'auto_updates': 10, 'auto_update_samples': 2, 'frames': {}})
+    assert not bad2b['pass'] and any('left work area' in r for r in bad2b['fail_reasons']), bad2b
     bad3 = mod.summarize(good, work, args, {'auto_updates': 0, 'auto_update_samples': 0, 'frames': {}})
     assert not bad3['pass'] and any('auto frame writes not sustained' in r for r in bad3['fail_reasons'])
     dead = [good[0], sample(5, False, 8, 8, 1.5, 100) | {'windows': []}]

@@ -26,7 +26,7 @@
 
 ### 2.3 `tools/doc_guard.py` + `tools/real_input_probe.py`
 
-- doc_guard 新增 `最终门禁后填入`、`(?<!已)补录`（未来时收据措辞）模式；默认仍扫 11 文件（README/CHANGELOG/VERSION + 4 v35 文档 + 清单/索引 + m114/m115），当前 0 命中；坏文件测试覆盖 FINAL_*、待回填、填入本节、补录（已补录不误伤由模式设计保证）。
+- doc_guard 加未来时收据措辞模式（具体见 PATTERNS；已完成措辞不误伤）并扩默认扫描至 12 文件（+本报告 m117）；当前 0 命中；坏文件测试覆盖模板/FINAL/未来时收据措辞，好文件含已完成措辞通过。
 - `tools/real_input_probe.py`（新；C3 后续可重复用）：真实可见 TkApp + stub Session/Bridge，README 注明的只测输入→宿主 UI 状态；日志 LAYOUT/每次 handle_key；默认 90s watchdog；不自动点击/不伪造；需用户/CUA 前台时使用。**本轮未重试 CUA 前台**（C3 仍负结果 m112），仅补可重复工具。
 
 ## 3. 长稳/组合复验
@@ -40,18 +40,19 @@
 
 ### 3.2 120s compact 125% 四窗（`--sim-workarea 1366x728 --ui-scale 1.25`）——发现并厘清边界口径
 
-- 首次用 GetWindowRect-only 判据运行：fail `window bounds left work area`；控制窗 raw `[50,25,732,708]` 底部 733 > 728 5px（其余 3 窗在界）。
+- 首次用 GetWindowRect-only 判据运行：fail `window bounds left work area`；控制窗 raw `[50,25,732,708]` 底部 733 > 728 5px（其余 3 窗在界）。**原始首轮 raw-only 输出文件随后被 `--replace` 重跑覆盖、未入库保留**；该首轮 fail_reasons 与 raw bounds 依当时终端输出/记录转述（未再重跑 raw-only 模式）；当前 `ui_soak_compact125_120.json` 为可见界判据重跑产物，其中仍保留 raw `bounds` 与 `all_getwindowrect_in_workarea=false`。
 - **CUA 可见窗口实测**（只读 getWindows）：main `(165,8,1036×704)` → 右1201/底712；float `(9,2,623×470)` → 右632/底472；body `(33,26,948×320)` → 右981/底346；controls `(57,25,718×701)` → 右775/底726。**全部可见窗口在 1366×728 内**；DWM ExtendedFrame 值 `[165,8,1036,704]/[9,2,623,470]/[33,26,948,320]/[57,25,718,701]` 与 CUA 完全一致。结论：5px 是 GetWindowRect 的不可见 resize border（raw 732×708 vs visible 718×701），不是可见窗口越界/布局回归；原 C2 可见 bounds 声明成立。
 - 加固 soak 使用 DWM 可见外框判据后重跑 120s：**PASS**：24 采样、4 窗×24、auto 24/24、bounds 稳定可见在 sim 工作区 1366×728；`all_bounds_in_workarea=true`（visible）、`all_getwindowrect_in_workarea=false`（raw 控制窗底733，如实保留）；exit_code=0。资源：WS 193.16→194.66/194.67 MiB；Private 165.93→167.08/167.17 MiB；CPU Δ7.13s；句柄491–494；GDI206–208。产物 `ui_soak_compact125_120.{json,csv,log}`（入库）。
 - 诚实边界：compact 四窗在 1366×728 下走级联、面板互相覆盖且压主窗（C2 已知并声明）；sim workarea 是显式模拟；soak 不发真实输入。
 
 ## 4. 测试/收据
 
-- 测试计数保持 **684**（源 def 670；22 UI focused 181；C4 5 + D 6）；加固扩展既有用例：`test_soak_self_test_and_dry_run`（sim workarea 合法/非法、既有输出未 --replace 拒绝）、`test_portable_safety...`（旧构建目录+非法 zip 预检顺序保留旧目录）、`test_doc_guard...`（最终门禁后填入/补录/FINAL_*）；`test_c4_tooling.py` 自测/解包不受影响。
-- 收据：待本轮提交后填（见 §5 更新）。
+- 测试计数保持 **684**（源 def 670；22 UI focused 181；C4 5 + D 6）；加固扩展既有用例：`test_soak_self_test_and_dry_run`（sim workarea 合法/非法、既有输出未 --replace 拒绝）、`test_portable_safety...`（旧构建目录+非法 zip 预检顺序保留旧目录）、`test_doc_guard...`（收据模板/未来时措辞；好文件含已完成措辞）；`test_c4_tooling.py` 自测/解包不受影响。
+- 收据：加固提交 `2a3759b` 全量 gate **684 passed, 0 skipped, 1 warning in 359.19s**（pytest 359.8s；verify_all 18.9s；verify_lv 10.1s；consistency 0.7s；四项 389.4s；AV149；exit0 @04:47:13；`_analysis/m118_gate_v35_e_2a3759b.txt`）。
 
 ## 5. 提交与最终门禁（本轮收尾记录）
 
-- 提交：待填（见收尾提交/入口 §10）。
-- 全量 gate/辅助/无字体/clean-clone/reviewer：待填。
+- 加固提交：`2a3759b`（Post-D 加固与长稳；上列 gate 已过）。
+- **reviewer-v35-e 初轮**（`_analysis/m118_review_v35_e.md`）：**0 Blocker / 2 Major / 4 Minor / 3 Nit**：M1 C4 历史与 post-D 当前 artifact 数字混写（本修订恢复 C4 历史 e4f99069/43,038,909/plan1878 等，当前新值仅在 Post-D 段/清单）；M2 doc_guard 未扫 m117 且含未完成措辞（本修订扩至 12 文件、加未来时/本轮模式、实填本报告、测试覆盖正向与已完成措辞不误伤）；Minor/Nit 处理：m113:97 当前目录快照改注、m115 注记纠正、索引 C4 行恢复历史、CHANGELOG 去残留句、新增 visible_bounds 合成样本测试（旧样本 fallback/可见界 in-work/raw 诊断）、首轮 raw-only 输出被覆盖如实披露、补“不外推小时级”。
+- **本轮修订提交与最终收据**：紧接 `2a3759b` 的修订提交（HEAD 见 `git log`）含工具模式/测试/文档/m117 修正；其全量 gate、辅助/无字体、clean-clone、reviewer-v35-e addendum 与 release_check strict 结果由收尾文档提交在本节与入口 §10 记录（不改变未发布边界）。
 - 文档需同步：README/CHANGELOG/发布前清单/入口/收口/验收/文档索引/m113/m115（旧 portable hash/SHA 为 C4 历史；当前 artifact 以本报告新 hash 为准；标注 C4 历史 vs post-D 重建）；最终 release_check strict 以新 hash 校验通过。
