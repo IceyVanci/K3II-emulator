@@ -8,7 +8,7 @@
     python run_ui.py --no-capture    # 启动时不自动抓帧
     python run_ui.py --fwtext        # 屏幕区用**固件自己的字库渲染器**画状态（B2 档）
     python run_ui.py --camera        # 一条命令看虚拟相机（= --body --fwmenu）
-    python run_ui.py --realscreen    # 手册示意屏（路线 A）：四屏 + Playback 组；11 键 2 行；v23 常驻按键说明 + 独立虚拟前/后拨轮 + 16 项/5 组参数台（宿主演示）
+    python run_ui.py --realscreen    # 手册示意屏（路线 A）：四屏 + Playback 组 + 宿主演示菜单（MENU/4WU/4WD/4WOK/4WL/4WR）；v34 起 13 键 2 行（7+6）；v23 常驻按键说明 + 独立虚拟前/后拨轮 + 16 项/5 组参数台（宿主演示）
     python run_ui.py --realscreen --float-monitor   # v24.0：另开独立『浮动屏幕（宿主镜像）』窗（1×/2×、Pin、抓一帧；镜像主窗示意屏，非固件画面）
     python run_ui.py --realscreen --body-window     # v24.0：另开独立『机身窗』（三面矢量机体 + 屏/肩屏宿主镜像 + dark/studio 主题；点击仅映射 MENU/AF/S1）
     python run_ui.py --realscreen --controls-window # v25.0：另开独立『控制窗』（模式拨盘 8 模式 + 对焦方式 3 按钮 + 快捷操作 + 快捷键说明；宿主 Controls）
@@ -21,7 +21,11 @@
   * 屏幕画布：优先显示**固件自己上传的一帧**；拿不到就退到状态面板（并写明「固件尚未绘制」）；
   * 按键区：AF / S1 / S2 / DISP(KEY8F) / MENU(KEY90) / KEY91（直读键；只走各自已接通的折叠快路径：
     S1→mode 3、KEY91→mode 2，其余不假折叠）；--fwmenu/--camera 另有矩阵导航键
-    4WU/4WD/4WL/4WR/4WOK（第二行；走固件采样 0x0209BFE8）；
+    4WU/4WD/4WL/4WR/4WOK（第二行；走固件采样 0x0209BFE8）。
+  * --realscreen v34 起 13 键 2 行（7+6）：6 直读 + LIVE + PLAY + 4WU/4WD/4WL/4WR/4WOK；
+    MENU 在 Status/Control Panel/selection/Live View 页进/出宿主演示菜单（手册 印刷 p.19/PDF p.21
+    顶部 6 项 + Image Capture Settings 4 项示例；4WU/4WD 选、4WOK 进/确认、4WL/4WR 子菜单改 HostParams；
+    宿主演示，非真机菜单树/非固件像素；Playback 内 MENU 与页签切换留 P2）；
   * 状态栏：指令数 / tick / 停机原因 / 帧数 / 按键脏标记。
 
 注意：按键折叠会让调度器停摆（已记录），所以抓帧前会自动用检查点恢复一次（约 1.4 s）。
@@ -110,7 +114,9 @@ def main(argv=None):
                     help="手册示意屏（路线 A）：按 K-3 II 官方手册 印刷 p.10/12/13/11/14/15（PDF p.12/14/15/13/16/17）近似复刻："
                          "Status Screen → Control Panel（A→Live View→C 三变体；A/LV 24/28、C 20/28；panel 页 4WL/4WR 宿主演示循环）→ Shooting Info Display selection"
                          "（取景器 4 选项 · 仅显示）；DISP/KEY8F 三态循环；LIVE 宿主演示键进 Live View（占位 + 26 字段 HUD）；"
-                         "m60 键条 11 键 2 行：加 PLAY（宿主演示键，非真机 Playback 键）+ 4WL/4WR/4WOK → Playback 组"
+                         "v34 键条 13 键 2 行（7+6）：6 直读 + LIVE + PLAY + 4WU/4WD/4WL/4WR/4WOK；MENU(KEY90) 在 status/panel/select/liveview 进/出宿主演示菜单"
+                         "（手册 印刷 p.19/PDF p.21 顶部 6 项 + Image Capture Settings 4 项示例；4WU/4WD 选、4WOK 进/确认、4WL/4WR 子菜单改 HostParams；非真机菜单树/非固件像素；页签/Playback 菜单留 P2）；"
+                         "m60 Playback 组：PLAY（宿主演示键，非真机 Playback 键）+ 4WL/4WR/4WOK →"
                          "（Standard / 5 项 selection 浮层 / Histogram Brightness·RGB；Detailed Still 46 项 / Movies 28 项）；回放画面皆占位，非固件像素；"
                          "v23：常驻『按键说明』（逐键+当前页上下文）；独立『虚拟前/后拨轮』（目标各自循环 16 项，滚轮/横向拖动旋转，轮心=重置所控参数）+ 5 组『参数调节（宿主演示）』台（16 项，−/+ 或滚轮）；只重画 Status/Live View 示意值，不写固件/机内状态")
     ap.add_argument("--float-monitor", action="store_true",

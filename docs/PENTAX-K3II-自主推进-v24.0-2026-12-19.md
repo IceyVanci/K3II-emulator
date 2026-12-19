@@ -184,7 +184,9 @@
 | 14:21–14:24 | **v34.0 verify_evening exit 0**（14:23:39，9 段 16 项 OK）；`--selfcheck` exit 0（14:23:42，全部通过）；`run_demo --fast` exit 0（14:23:53）；日志 `m103_verify_evening.txt`/`m103_selfcheck.txt`/`m103_demo_fast.txt` | 本轮实测 |
 | 14:24 | 提交 v34.0 = **`1ae1ef8`**（22 files changed, 905 insertions(+), 52 deletions(-)；tracked 4016；含报告/入口/收口/截图 3 张/新模块/新测试） | git log |
 | 14:25–14:26 | **v34 clean-clone（HEAD 1ae1ef8）**：zip 9,754,523 B；初始 **4018=tracked4016+2**；collect **631**（1.79 s）；selfcheck OK（3.2 s）；focused **141 passed**（6.9 s）；`--fast` **33.9 s**（四项 33.8 s；verify_all 21.7/verify_lv 11.2/consistency 0.9）；demo exit0（11.4 s） | `m103_clean_clone_v34_final.txt` |
-| 14:26– | reviewer-v30 只读复核 v34（在跑）；待其结论；doc audit/consistency+最终提交；真实窗口留给用户实测 MENU | （下续） |
+| 14:26–14:32 | **reviewer-v30 只读复核 v34（HEAD 1ae1ef8）**：**通过，无 Blocker/Major；1 Minor + 2 Nit**。Minor：`run_ui.py` docstring/`--realscreen` argparse help 仍写 11 键/MENU 旧文案；Nit：handler 异常被吞只显『无界面动作』；BFS attrs 未含 `_before_menu/_menu`。独立 BFS 20 万状态 / 1,424,696 转移，caption+退出还原 0 违反；5 个 v34 相关文件 62 passed；`m103_review_v34.md` | 复核 |
+| 14:32–14:35 | **reviewer 收尾修**：`run_ui.py:11` docstring + `--realscreen` argparse help 更新为 13 键 7+6/MENU 宿主菜单；`_on_direct_without_fold` handler 异常改显『宿主界面动作异常（…）』；`test_ui_realscreen.py` BFS attrs 加 `_before_menu` + 菜单 layer/index（非 menu 页折叠 None；notice 由专门测试）；另加可见 Tk `event_generate('<Button-1>')` 绑定 smoke `v34_menu_event_visible.py` 通过。`run_ui.py --help` 文案核对。 | 本轮实测 |
+| __PENDING3__ | __PENDING3_TEXT__ | 待续 |
 
 ### v24.0 完成项（已编码）
 

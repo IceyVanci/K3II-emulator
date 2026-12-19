@@ -49,6 +49,7 @@
 ## 3. 证据
 
 - 隐藏 Tk 点击路径 smoke `_analysis/refs/v34_menu_click_smoke.py`（真实 TkApp，hidden root）：13 键 rect 13 个 → 两行 y=6/69（各 7/6），全部在 640×132 内；`_on_key_click` 计算 MENU/4WD/4WOK/4WR/4WL 矩形中心逐一触发：page status→menu→4WD root_index=1→4WOK layer=image_capture→4WD+4WR jpeg_pixels 24M→14M（notice `JPEG Recorded Pixels: 14M`）→4WL 24M→4WOK layer root `confirmed (host demo): JPEG Recorded Pixels`→MENU exit status；status 文本显示「按键 KEY90：宿主界面动作…」；全部通过。
+- 可见 Tk 事件绑定补充（`_analysis/refs/v34_menu_event_visible.py`，真实映射窗口 3s 自动关闭；Tk `event_generate('<Button-1>')` 发到 mapped key_canvas，非 `_on_key_click` 直调、非系统鼠标）：`start status → MENU: menu → 4WD/4WOK: image_capture root_index=1 → 4WD/4WR: 14M notice JPEG Recorded Pixels: 14M → 4WOK+KEY90: status 14M`；绑定路径通过。
 - 真实可见窗口截图（CUA 只读截图；`run_ui.py --realscreen --auto --float-monitor --body-window --controls-window`）：13 键 7+6 两行，主窗 1036×1308、float 515×440@(1083,10)、body 790×312@(1083,458)、controls 587×658@(1083,778)，无叠（主窗高度 1240→1308 来自更长的按键说明，2560×1440 内）。`docs/images/k3ii-v34-realscreen-13keys-status.png`（`AC9EEC97E4C158F0DF2C5CB88F9513F2951494724A122BE3C3ACF27AE30B97D8`）。
 - 可见 TkApp 菜单画面（`_analysis/refs/v34_menu_visual_demo.py` 用真实 TkApp+RealStatusSource 自动按 MENU/导航供截图；**不是系统鼠标点击**）：`docs/images/k3ii-v34-menu-root.png`（`6178AB5C53E49301A189F532A503C25C3BB99BF8251B7AE4C1B323D64259D99B`）、`docs/images/k3ii-v34-menu-submenu.png`（`B2D0B486104E8FE2EC837614E77C97EFD268876FD2C1512AF9B44D83ECA0B18F`；JPEG Recorded Pixels 14M、notice 同步）。
 - CUA 实际系统点击尝试返回 timeout（未重放；未把该次输入当作证据）；真实鼠标/键盘输入证据仍只在早先 m51/v23 外部记录；本次按钮路径以隐藏 Tk `_on_key_click` 实测 + 用户实测为准。
@@ -74,3 +75,10 @@
 - Playback 内 MENU 暂不动作；`--camera/--fwmenu` 原固件字库菜单路径与根页 MENU no-op 语义未改（m46 仍为独立演示）。
 - 按键条 11→13 使主窗帮助文案增高 68px（1240→1308）；2560×1440 内四窗无叠；更小屏沿用自适应兜底未穷举。
 - 首次 CUA 系统输入点击超时，未声称真实鼠标点击；用户桌面实测为准。无 soak 新增长稳。
+
+## 7. reviewer-v30 独立复核（14:25–14:32）与收尾修（14:32–14:35）
+
+- **结论：通过，无 Blocker/Major；1 Minor + 2 Nit**（`m103_review_v34.md`）。独立 BFS 20 万状态/1,424,696 转移：caption 一致性/进菜单 `_before_menu==原 page`/退出还原 0 违反（restored=26,115）；v34 五个相关测试文件 62 passed；631 collect 复核。
+- 已修 Minor：`run_ui.py` docstring 与 `--realscreen` argparse help 更新为 v34 13 键 7+6 + MENU 宿主菜单描述（`--help` 与 README/运行文案一致）。
+- 已修 Nit：`_on_direct_without_fold` 异常改显示『按键 X：宿主界面动作异常（…）』；BFS attrs 加入 `_before_menu` 及 menu layer/index（非 menu 页折叠为 None；notice 仍由 menu 专门测试覆盖）；另补可见 Tk `event_generate` 绑定 smoke（非系统鼠标）：`start status → event MENU: menu → 4WD/4WOK: image_capture root_index=1 → 4WD/4WR: 14M notice → 4WOK+KEY90: status 14M`。
+- 复核后最终 gate 结果：见 §6/收口（`m103_gate_final_631.txt`）。

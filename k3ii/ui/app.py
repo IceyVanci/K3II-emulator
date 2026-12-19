@@ -1554,14 +1554,18 @@ class TkApp:
         "没有已验证折叠快路径的直读键：不拿 mode 2 冒充折叠，只做界面动作。"
         handler = getattr(self.screen, "handle_key", None)
         handled = False
+        handler_err = None
         if handler is not None:
             try:
                 handled = bool(handler(name))
-            except Exception:
+            except Exception as exc:
                 handled = False
+                handler_err = exc
         if handled:
             self._set_status("按键 %s：宿主界面动作（无已验证固件折叠快路径，不写固件状态）" % name, sticky=2.0)
             self.capture(clean=False)
+        elif handler_err is not None:
+            self._set_status("按键 %s：宿主界面动作异常（%s）" % (name, handler_err), sticky=2.5)
         else:
             self._set_status("按键 %s：无已验证的固件折叠快路径（只接 KEY91→mode2、S1→mode3）；本页无界面动作"
                              % name, sticky=2.0)

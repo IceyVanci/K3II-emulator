@@ -1209,17 +1209,24 @@ def test_playback_caption_matches_state_for_all_reachable_states(tmp_path):
     from collections import deque
     from k3ii.ui.realscreen import (RealStatusSource, CAPTION_PB_DETAIL, CAPTION_PB_DETAIL_MOVIE, PANEL_CAPTIONS)
     from k3ii.ui.keylabels import REALSCREEN_KEY_ORDER
-    attrs = ("page", "caption", "_before_live", "_before_playback", "_pb_mode",
+    from k3ii.ui.hostmenu import HostMenuModel
+    attrs = ("page", "caption", "_before_live", "_before_playback", "_before_menu", "_pb_mode",
              "_pb_sel", "_pb_detail_part", "_pb_detail_kind", "panel_variant")
+    n = len(attrs)   # menu layer/index 紧随其后（仅 menu 页有意义；其它页折叠为 None 防状态爆炸）
 
     def make(state):
         s = RealStatusSource(tmp_path / "x.png")
-        for a, v in zip(attrs, state):
+        for a, v in zip(attrs, state[:n]):
             setattr(s, a, v)
+        if state[n] is not None:
+            s._menu = HostMenuModel(layer=state[n], root_index=state[n + 1], sub_index=state[n + 2])
         return s
 
     def state_of(s):
-        return tuple(getattr(s, a) for a in attrs)
+        base = tuple(getattr(s, a) for a in attrs)
+        if s.page == "menu":
+            return base + (s._menu.layer, s._menu.root_index, s._menu.sub_index)
+        return base + (None, None, None)
 
     start = state_of(RealStatusSource(tmp_path / "x.png"))
     seen = {start}
@@ -1237,9 +1244,9 @@ def test_playback_caption_matches_state_for_all_reachable_states(tmp_path):
     for st in seen:
         page = st[0]
         if page == "pb_detail":
-            want = CAPTION_PB_DETAIL_MOVIE if st[7] == "movie" else CAPTION_PB_DETAIL
+            want = CAPTION_PB_DETAIL_MOVIE if st[8] == "movie" else CAPTION_PB_DETAIL
         elif page == "panel":
-            want = PANEL_CAPTIONS[st[8]]
+            want = PANEL_CAPTIONS[st[9]]
         else:
             want = RealStatusSource.CAPTIONS[page]
         if st[1] != want:

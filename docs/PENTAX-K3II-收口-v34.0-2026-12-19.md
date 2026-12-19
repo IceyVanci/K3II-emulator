@@ -17,6 +17,7 @@
 ## 2. 证据
 
 - 隐藏 Tk 点击 smoke：rect 13 两行 y6/y69；点击 MENU→menu、4WD→root=1、4WOK→image_capture、4WD+4WR→14M、4WL→24M、4WOK→root confirmed、MENU→status；详见报告 §3。
+- 可见 Tk 绑定补充（mapped 窗口 3s，Tk `event_generate('<Button-1>')` 非系统鼠标）：MENU→menu→4WD/4WOK(image_capture)→4WD/4WR(14M,notice)→4WOK/KEY90→status，HostParams 保留 14M；`v34_menu_event_visible.py`。
 - 可见 Tk/CUA 截图 3 张（sha 以 `Get-FileHash` 为准）：`k3ii-v34-realscreen-13keys-status.png`（`AC9EEC97…B97D8`）、`k3ii-v34-menu-root.png`（`6178AB5C…D99B`）、`k3ii-v34-menu-submenu.png`（`B2D0B486…0B18F`）。
 - 4 窗 bounds：main(33,26,1036,1308)、float(1083,10,515,440)、body(1083,458,790,312)、controls(1083,778,587,658) 无叠。
 
@@ -34,7 +35,15 @@
 | verify_evening | **exit 0 / 全部通过**（9 段 16 项 OK；最终 14:23:39 本机） | `_analysis/m103_verify_evening.txt` |
 | selfcheck / demo | `--selfcheck` **exit 0、自检结果全部通过**（4 源 OK，14:23:42）；`run_demo.py --fast` **exit 0**（14:23:53） | `_analysis/m103_selfcheck.txt`、`m103_demo_fast.txt` |
 | 文档门禁 | __DOCGATE__ | 收口后复跑 |
+| reviewer-v30 v34 只读复核 | **通过：无 Blocker / 无 Major；1 Minor + 2 Nit**（Minor：`run_ui --help` 旧 11 键文案；Nit：handler 异常吞/ BFS attrs 未含 `_before_menu/_menu`）→ 均已修（见下）；独立 BFS 20 万状态 / 1,424,696 转移 caption+退出还原 0 违反；`m103_review_v34.md` | 复核 |
 | clean-clone | HEAD `1ae1ef8`：**zip 9,754,523 B；初始 4018 = tracked 4016 + 2**；collect **631**（1.79 s）；selfcheck 全部通过（exit 0，3.2 s）；focused **141 passed**（6.9 s）；`--fast` **33.9 s** 四项 OK（33.8 s；verify_all 21.7/verify_lv 11.2/consistency 0.9）；demo exit 0（11.4 s）；副本 `F:\gfx100s-emulator\_audit_cleanclone_v34_final` | `_analysis/m103_clean_clone_v34_final.md` |
+
+### v34.0 reviewer 收尾修订（待最终 gate 填数）
+
+- Minor 修：`run_ui.py` docstring + `--realscreen` argparse help → 13 键 7+6 / MENU 宿主菜单描述（`--help` 不再说 11 键）；
+- Nit 修：`_on_direct_without_fold` handler 异常显示『宿主界面动作异常（…）』（不再只显本页无动作）；`test_ui_realscreen.py` BFS attrs 加 `_before_menu` + 菜单 layer/index（非 menu 页折叠 None；notice 仍由专门测试覆盖）；
+- 可见 Tk 绑定 smoke：`v34_menu_event_visible.py`（mapped 窗口 3s，`event_generate('<Button-1>')`，非系统鼠标）通过 `MENU→menu→4WD/4WOK→4WD/4WR 14M→4WOK/KEY90→status 14M`；
+- 复核后最终 gate：__V34FINALGATE__；final clean-clone：__V34FINALCLEAN__。
 
 ## 4. 诚实边界 / 未做
 
