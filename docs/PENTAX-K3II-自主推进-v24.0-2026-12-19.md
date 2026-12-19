@@ -171,6 +171,19 @@
 | 09:50:33–09:56:46 | **收口前最终全量 gate（HEAD 9a4c8fd）**（job `pwsh-4d5ae2a219b4485e`，wrapper exit 0）→ `_analysis/m101_gate_final_620.txt`：**620 passed, 0 skipped, 1 warning in 341.52 s**（pytest 342.1 / verify_all 19.2 / verify_lv 10.2 / consistency 0.7）；四项 **372.2 s**；**AV 148** | 本轮实测 |
 | 09:57–11:30 | 只读确认/收尾前最终 gate（620 passed / 341.52 s）；11:30:08 本机到达 11:30 → 填 §6 最终收尾、doc audit 162/162/0、consistency 一致、worktree clean、`update_goal complete`。**交付完成。** | 本轮实测 |
 
+## 下午追加阶段：v34.0 realscreen MENU 按键修复（13:43–14:xx）
+
+| 时刻 | 事件 | 证据 |
+|---|---|---|
+| 13:43–13:46 | 按用户要求启动一次四窗 realscreen（`--ui-theme origin --auto --float-monitor --body-window --controls-window`）；用户试按后关闭（exit 0）；清理 debug.log | 本轮实测 |
+| 13:47–13:56 | 分析 MENU 无效根因：`TkApp._press_key('KEY90')→_on_direct_without_fold→RealStatusSource.handle_key` 无 KEY90 分支（status/panel/select/liveview/pb_std 全 False；图例/测试锁定 no-op）；`REALSCREEN_KEY_ORDER` 11 键无 4WU/4WD；`--camera/--fwmenu` 的 `FirmwareMenuSource` 是另一路径。给出 P1 设计计划（手册 p.19/p.21 顶部 6 项 + Image Capture Settings 4 项；MENU/4WU/4WD/4WOK/4WL/4WR；13 键 7+6；Playback/页签留 P2） | 用户确认「按照方案进行持续自主推进」 |
+| 13:56–14:0x | 实现：新 `k3ii/ui/hostmenu.py`（ROOT_ITEMS/SUBMENU_ITEMS/HostMenuModel/值表）；`realscreen.py` CAPTION_MENU/render_menu/菜单状态/_handle_menu_key/help/legend；`keylabels` 13 键；`app` 7 列/直接键反馈；`run_ui` 文案。修 3 处初测问题：软键右对齐坐标、panel C 退出标注、renderer import 白名单/测试噪声。新测试 11（hostmenu 5 + realscreen_menu 6），更新 realscreen/matrix/hostparams | 本轮实测 |
+| 14:0x–14:10 | 隐藏 Tk 点击 smoke `v34_menu_click_smoke.py`：13 键两行 y=6/69；`_on_key_click` 按矩形中心 MENU→4WD→4WOK→4WD+4WR→4WL→4WOK→MENU，页/层/选中/jpeg_pixels 24M→14M→24M/status 全过；可见 Tk/CUA 截图 3 张（13 键状态 1036×1308 四窗无叠、菜单 root、子菜单 14M）；CUA 系统输入点击超时未计证据；真实点击路径仍待用户手点 | 本轮实测 |
+| 14:10– | 测试：collect **631**（+11）、源 def **617**；focused **141 passed**；无字体 **136 passed, 5 skipped**；写报告 `m102_v34_menu.md`/入口/收口 v34.0、README/验收/审计/计划；doc audit+consistency；全量 gate（631）→ verify/clean-clone/提交（下续） | 本轮实测 |
+| 14:13:32–14:20:35 | **v34.0 全量 gate（631）**（job `pwsh-fe454aab2a0540ff`，wrapper exit0）→ `_analysis/m103_gate_full_631.txt`：**631 passed, 0 skipped, 1 warning in 387.51 s**（pytest 388.4 / verify_all 22.6 / verify_lv 11.3 / consistency 0.8）；四项 **423.1 s**；**AV 148** | 本轮实测 |
+| 14:21–14:24 | **v34.0 verify_evening exit 0**（14:23:39，9 段 16 项 OK）；`--selfcheck` exit 0（14:23:42，全部通过）；`run_demo --fast` exit 0（14:23:53）；日志 `m103_verify_evening.txt`/`m103_selfcheck.txt`/`m103_demo_fast.txt` | 本轮实测 |
+| 14:24– | 填数并提交 v34.0；v34 clean-clone；补验收/README/推进/计划；最终复核与窗口实测 | （下续） |
+
 ### v24.0 完成项（已编码）
 
 - M84 `window_layout.py`（纯逻辑；`WindowLayout` + `arrange_positions` + `overlapping_pairs`）+ TkApp 面板管理（open/close/toggle/arrange/configure防抖/主窗 close 清理）＋按钮（仅 realscreen；其它模式工具栏不变）。

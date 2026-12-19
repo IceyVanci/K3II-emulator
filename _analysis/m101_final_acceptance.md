@@ -26,3 +26,7 @@
 - 独立复核（reviewer-v30，只读三轮）：v30 → 1 Major + 4 Minor（v32 全部修复并确认）；v32 addendum → 2 Minor（v33 修复）；v33 → **无 Blocker/Major/Minor**，2 Nit 已在收尾处理（F9 desc 补 forest；v33 门禁占位清零）；无未决 Blocker。
 - 长稳：90 s + 300 s 真实 UI forest+auto 四窗 bounds 稳定；300 s WorkingSet 201.67→201.54 MB，CPU 3.08→32.59 s，300 s 后正常收窗。
 - 11:30 前未标记 goal 完成；11:30 到达后写入本记录并 `update_goal complete`。**最终验收通过，交付完成。**
+
+## v34.0 增补（MENU 修复）
+- 631 tests/617 defs；focused 141；无字体 136+5；全量 gate 631 passed / 387.51 s；pytest 388.4 / verify_all 22.6 / verify_lv 11.3 / consistency 0.8；四项 423.1 s；AV148；exit0；`m103_gate_full_631.txt`。
+- 细节见 `docs/PENTAX-K3II-收口-v34.0-2026-12-19.md` 与 `m102_v34_menu.md`。

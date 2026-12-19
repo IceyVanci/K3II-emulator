@@ -31,7 +31,14 @@
     DISP 是否等同手册 INFO 键尚未实机证实。
   * m50：--realscreen 键条另加 **LIVE** 宿主演示键（不是手册的 K 键；来自固件矩阵 group0 位7 / 开关 0x06
     的 CSwitchTestMode 名 LIVE）→ 进入/退出 Live View 页。仍然只是界面演示。
-  * m60：--realscreen 键条改 **11 键 2 行**（+ 宿主演示键 PLAY + 4WL/4WR/4WOK）→ Playback 组（手册 印刷
+  * v34.0：键条 **13 键 2 行（7+6）**（+4WU/4WD，紧接 4WL/4WR/4WOK）为宿主菜单上下选提供按键；
+    其余旧键语义不变。主窗常驻图例因新增 MENU/4WU/4WD 说明略增高（2560×1440 仍全放下）。
+  * v34.0：KEY90(MENU) 在 --realscreen 的 status/panel/select/liveview 页进入 **宿主演示菜单**：
+    按手册 印刷 p.19（PDF p.21）顶部画面的 6 项示例（Rec. Mode 页签 1）+ Image Capture Settings 子菜单 4 项
+    （File Format / JPEG Recorded Pixels / JPEG Quality 接现有 HostParams 宿主参数；RAW File Format 仅 PEF 示例）；
+    4WU/4WD 上下选，4WOK 进入/确认，4WL/4WR 子菜单改值，MENU 返回/退出；**非真机菜单树、非完整菜单表、
+    非固件像素；页签切换/Playback 菜单留 P2**。原 m49/m60 的 11 键语义除 MENU/新增键外不变。
+  * m60：--realscreen 旧键条 **11 键 2 行**（+ 宿主演示键 PLAY + 4WL/4WR/4WOK）→ Playback 组（手册 印刷
     p.14–15 / PDF p.16–17）：Standard / 5 项 selection 浮层 / Histogram Brightness·RGB / No Information；
     **回放画面全部是占位**（非已拍图像、非手册照片）；PLAY 不是真机 Playback(3) 键；Playback 内 DISP 开/关
     浮层是宿主演示 INFO(G)（未证实）；4WL/4WR/4WOK = 宿主 ◀/▶/OK 演示（矩阵键真实采样）。
@@ -47,6 +54,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 from .hostparams import HostParams, PARAM_SPECS, STATUS_NOTE_FIELDS
 from .hostdials import HostDials, DIAL_ORDER
+from .hostmenu import (ROOT_LAYER, SUBMENU_LAYER, ROOT_ITEMS, SUBMENU_ITEMS, HostMenuModel,
+                       root_values as hostmenu_root_values, submenu_values as hostmenu_submenu_values)
 
 W, H = 480, 320
 BG = (15, 15, 15)
@@ -109,9 +118,10 @@ def panel_host_caption(variant, caption, overrides):
 # v22：窗口内常驻「按键说明」的图例（逐键写清作用 + 哪些键在当前示意屏无动作；非真机键义）+ 屏幕图形不可点提示
 REALSCREEN_KEY_LEGEND = (
     "DISP/KEY8F：Status → Control Panel → Shooting Info Display selection → Status 三态循环。\n"
+    "MENU（KEY90）：在 Status / Control Panel / selection / Live View 页进入宿主演示菜单（手册 印刷 p.19 / PDF p.21 顶部画面近似；非真机菜单树/非固件像素）；根页再按退出回原页。\n"
     "LIVE：进/出 Live View 页（占位 HUD；宿主演示入口，不是真机 K 键）。  PLAY：进/出 Playback 组（宿主演示键，不是真机回放键）。\n"
-    "4WL 左 / 4WR 右：Control Panel 页切 A / Live View / C 布局；Playback 浮层移高亮、Histogram 切 Brightness↔RGB、Detailed Still 翻页。  4WOK：Playback 浮层确认。\n"
-    "AF / S1 半按 / S2 全按 / KEY90(MENU)：直读键；在 realscreen 示意页无页面动作（AF 未接、S1/S2 快门键、MENU 仅固件键）。  KEY91：仅 Playback Detailed 页切 Still/Movies 示例（宿主）。\n"
+    "4WU 上 / 4WD 下：宿主演示菜单页选条目/子项（仅菜单页动作）。4WL 左 / 4WR 右：Control Panel 页切 A / Live View / C 布局；Menu 子菜单改值（File Format / JPEG Pixels / JPEG Quality 接宿主参数；RAW File Format 仅 PEF 示例）；Playback 浮层移高亮、Histogram 切 Brightness↔RGB、Detailed Still 翻页。  4WOK：Menu 根页进 Image Capture Settings 子菜单/子菜单确认；Playback 浮层确认。\n"
+    "AF / S1 半按 / S2 全按 / KEY91：直读键；在 realscreen 示意页无页面动作（AF 未接、S1/S2 快门键、KEY91 仅 Playback Detailed 页切 Still/Movies 示例）。\n"
     "注意：屏幕上的弧线仍是手册图元（装饰，不可点）；请用下方「虚拟前/后拨轮」与「参数调节（宿主演示）」：拨轮目标各自 ◀/▶ 循环 16 项，滚轮/横向拖动旋转，轮心=重置所控参数。\n"
     "曝光模式：拨轮目标按手册 A4 E-Dial Programming 默认表自动套用（宿主简化：P 前快门/后光圈；Sv 后 ISO；Tv 前快门；Av 后光圈；TAv/M 前后；B/X 后光圈；M 绿键未做），可再手动改。\n"
     "快捷键（宿主；主窗/面板有焦点时）：F5 抓一帧 · F6 浮动屏幕 · F7 机身窗 · F8 控制窗 · [ / ] 前拨轮 · , / . 后拨轮 · Ctrl+R 恢复手册示例 · F9 界面配色 · F10 整理窗口 · F11 机身面（只驱动宿主功能，不向固件发键）。"
@@ -249,6 +259,10 @@ DETAILED_MOVIE_EXAMPLE = {
 CAPTION_PB_DETAIL_MOVIE = (
     "背屏：Playback Mode（Detailed Information Display · Movies）· 按官方手册 印刷 p.14–15（PDF p.16–17）版式近似示意"
     "（宿主绘制 · 回放画面为占位、非拍摄图像 · 数值为手册示例 · 非固件像素；Movies 28 项，KEY91 切 Still/Movies 为宿主示例）"
+)
+# v34.0：宿主演示 Menu 页（手册 印刷 p.19 / PDF p.21 顶部画面近似；非真机菜单树/非固件像素；P1 只做示例根屏+一个子菜单）
+CAPTION_MENU = (
+    "背屏：宿主演示菜单（Menu）· 按官方手册 印刷 p.19（PDF p.21）菜单画面近似复刻（宿主绘制 · 示例条目/版式近似 · 非固件像素/非真机菜单树；P1 仅 Image Capture Settings 子菜单接宿主参数）"
 )
 
 STATUS_ITEMS = (
@@ -1530,6 +1544,128 @@ def render_pb_detail_movie(width=W, height=H):
     return im
 
 
+def _menu_text_w(d, s, size):
+    try:
+        return d.textlength(str(s), font=_font(size))
+    except Exception:
+        return len(str(s)) * size * 0.6
+
+
+def _menu_softkey(d, x, y, key, label, right=False, width=W):
+    """宿主软键小徽章（MENU Exit / 4WOK OK）。right=True 时 x 为右边界。"""
+    kw = int(_menu_text_w(d, key, 9)) + 14
+    lw = int(_menu_text_w(d, label, 10)) + 2
+    total = kw + 6 + lw
+    if right:
+        x = x - total
+    d.rounded_rectangle((x, y, x + kw, y + 18), radius=4, fill=(228, 228, 228), outline=(245, 245, 245))
+    _text(d, (x + kw // 2, y + 9), key, 9, (15, 15, 15), anchor="mm")
+    _text(d, (x + kw + 6, y + 9), label, 10, TEXT, anchor="lm")
+    return total
+
+
+def _menu_cat_glyphs(d, x0=14, y=18):
+    """顶部 5 个类别小图标（宿主近似；第一个高亮=当前 Rec. Mode 类别）。"""
+    for i in range(5):
+        cx = x0 + i * 25
+        col = ORANGE if i == 0 else DIM
+        if i == 0:      # camera
+            d.rounded_rectangle((cx - 8, y - 6, cx + 8, y + 6), radius=2, outline=col, width=2)
+            d.ellipse((cx - 3, y - 3, cx + 3, y + 3), outline=col, width=2)
+        elif i == 1:    # playback triangle
+            d.polygon([(cx - 5, y - 6), (cx + 6, y), (cx - 5, y + 6)], fill=col)
+        elif i == 2:    # movie strip
+            d.rectangle((cx - 8, y - 6, cx + 8, y + 6), outline=col, width=2)
+            d.line((cx - 3, y - 6, cx - 3, y + 6), fill=col, width=2)
+            d.line((cx + 3, y - 6, cx + 3, y + 6), fill=col, width=2)
+        elif i == 3:    # setup gear
+            d.ellipse((cx - 7, y - 7, cx + 7, y + 7), outline=col, width=2)
+            d.ellipse((cx - 2, y - 2, cx + 2, y + 2), outline=col, width=2)
+            d.line((cx - 7, y, cx - 9, y), fill=col, width=2)
+            d.line((cx + 7, y, cx + 9, y), fill=col, width=2)
+            d.line((cx, y - 7, cx, y - 9), fill=col, width=2)
+            d.line((cx, y + 7, cx, y + 9), fill=col, width=2)
+        else:           # custom setting / tool
+            d.rounded_rectangle((cx - 8, y - 5, cx + 8, y + 5), radius=2, outline=col, width=2)
+            d.line((cx - 4, y, cx + 4, y), fill=col, width=2)
+
+
+def render_menu(layer=ROOT_LAYER, root_selected=0, sub_selected=0, root_values=None,
+                sub_values=None, notice="", width=W, height=H):
+    """v34.0：宿主演示菜单（manual 印刷 p.19 / PDF p.21 顶部菜单画面近似）。
+
+    画面全部由 PIL 画（非固件像素）；条目/版式为 p.21 的 6+4 示例，不是完整菜单表/真机菜单树。
+    layer='root'：6 项 Rec. Mode 示例；layer='image_capture'：Image Capture Settings 子菜单 4 项
+    （前三项值由调用方传入 HostParams 当前值，末项 PEF 示例）。notice 非空时占据提示行（英文 ASCII）。
+    """
+    if layer not in (ROOT_LAYER, SUBMENU_LAYER):
+        raise ValueError("未知菜单层 %r（可选 root / image_capture）" % (layer,))
+    root_sel = int(root_selected) % len(ROOT_ITEMS)
+    sub_sel = int(sub_selected) % len(SUBMENU_ITEMS)
+    rv = hostmenu_root_values(None) if root_values is None else dict(root_values)
+    sv = list(sub_values) if sub_values is not None else ["RAW", "24M", "BEST", "PEF"]
+    if len(sv) != len(SUBMENU_ITEMS):
+        raise ValueError("sub_values 需要 %d 项（对应 Image Capture Settings 的 4 行）" % len(SUBMENU_ITEMS))
+    im = Image.new("RGB", (width, height), (19, 19, 19))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, width - 1, height - 1), outline=(96, 96, 96), width=1)
+    d.rectangle((1, 1, width - 2, 35), fill=(37, 37, 37))
+    d.line((1, 35, width - 2, 35), fill=(100, 100, 100), width=1)
+    if layer == ROOT_LAYER:
+        _menu_cat_glyphs(d)
+        for i in range(4):
+            x = 136 + i * 29
+            active = (i == 0)
+            d.rounded_rectangle((x, 8, x + 22, 28), radius=3,
+                                fill=(232, 232, 232) if active else (22, 22, 22),
+                                outline=(210, 210, 210) if active else (100, 100, 100))
+            _text(d, (x + 11, 18), str(i + 1), 13, (15, 15, 15) if active else DIM, anchor="mm")
+        _text(d, (width - 12, 18), "Rec. Mode", 11, ORANGE, anchor="rm")
+        y0, rowh, gap = 45, 29, 3
+        for i, item in enumerate(ROOT_ITEMS):
+            y = y0 + i * (rowh + gap)
+            sel = (i == root_sel)
+            fill = (238, 238, 238) if sel else (31, 31, 31)
+            d.rounded_rectangle((14, y, width - 15, y + rowh), radius=3, fill=fill,
+                                outline=(238, 238, 238) if sel else (70, 70, 70))
+            fg = (12, 12, 12) if sel else TEXT
+            _text(d, (26, y + rowh // 2), item["label"], 14, fg, anchor="lm")
+            val = str(rv.get(item["id"], ""))
+            if item.get("submenu"):
+                _text(d, (width - 45, y + rowh // 2), val, 13, fg, anchor="rm")
+                ax, cy = width - 34, y + rowh // 2
+                d.polygon([(ax, cy - 5), (ax + 8, cy), (ax, cy + 5)], fill=fg)
+            else:
+                _text(d, (width - 26, y + rowh // 2), val, 13, fg, anchor="rm")
+        hint = notice or "4WU/4WD: select  ·  4WOK: enter  ·  MENU: exit"
+    else:
+        _text(d, (16, 18), "Image Capture Settings", 17, TEXT, anchor="lm")
+        _text(d, (width - 12, 18), "submenu", 10, ORANGE, anchor="rm")
+        y0, rowh, gap = 52, 32, 6
+        for i, item in enumerate(SUBMENU_ITEMS):
+            y = y0 + i * (rowh + gap)
+            sel = (i == sub_sel)
+            fill = (238, 238, 238) if sel else (31, 31, 31)
+            d.rounded_rectangle((14, y, width - 15, y + rowh), radius=3, fill=fill,
+                                outline=(238, 238, 238) if sel else (70, 70, 70))
+            fg = (12, 12, 12) if sel else TEXT
+            _text(d, (26, y + rowh // 2), item["label"], 14, fg, anchor="lm")
+            _text(d, (width - 26, y + rowh // 2), sv[i], 14, fg, anchor="rm")
+        hint = notice or "4WL/4WR: change  ·  4WOK: OK  ·  MENU: Cancel"
+    d.line((14, 246, width - 15, 246), fill=(65, 65, 65), width=1)
+    _text(d, (16, 258), hint, 10, ORANGE if notice else DIM, anchor="lm")
+    d.rectangle((1, 272, width - 2, 294), fill=(37, 37, 37))
+    d.line((1, 272, width - 2, 272), fill=(100, 100, 100), width=1)
+    if layer == ROOT_LAYER:
+        _menu_softkey(d, 14, 274, "MENU", "Exit", width=width)
+    else:
+        _menu_softkey(d, 14, 274, "MENU", "Cancel", width=width)
+        _menu_softkey(d, width - 14, 274, "4WOK", "OK", right=True, width=width)
+    _text(d, (16, 303), "host demo menu · manual print p.19 (PDF p.21) layout approximation", 7, DIM, anchor="lm")
+    _text(d, (16, 313), "example items · not firmware pixels · not real menu tree", 7, DIM, anchor="lm")
+    return im
+
+
 class RealStatusSource:
     """屏幕源：手册近似复刻的 K-3 II 四屏 + Playback 组（m60）：
     DISP/KEY8F 三态循环 status/panel/select；LIVE 进出 liveview 回原页；PLAY 进出 Playback（回原页）。
@@ -1555,7 +1691,8 @@ class RealStatusSource:
                 "liveview": CAPTION_LIVEVIEW,
                 "pb_std": CAPTION_PB_STD, "pb_select": CAPTION_PB_SELECT,
                 "pb_detail": CAPTION_PB_DETAIL, "pb_hist": CAPTION_PB_HIST,
-                "pb_hist_rgb": CAPTION_PB_HIST, "pb_none": CAPTION_PB_NONE}
+                "pb_hist_rgb": CAPTION_PB_HIST, "pb_none": CAPTION_PB_NONE,
+                "menu": CAPTION_MENU}
     PAGE_ORDER = ("status", "panel", "select")
     SOURCES = {"status": "manual 印刷 p.10 (PDF p.12)",
                "panel": "manual 印刷 p.12 (PDF p.14)",
@@ -1566,7 +1703,8 @@ class RealStatusSource:
                "pb_detail": "manual 印刷 p.14–15 (PDF p.16–17)",
                "pb_hist": "manual 印刷 p.15 (PDF p.17)",
                "pb_hist_rgb": "manual 印刷 p.15 (PDF p.17)",
-               "pb_none": "manual 印刷 p.14 (PDF p.16)"}
+               "pb_none": "manual 印刷 p.14 (PDF p.16)",
+               "menu": "manual 印刷 p.19 (PDF p.21) · host demo menu approximation (P1)"}
 
     def __init__(self, png_path):
         self.png_path = png_path
@@ -1577,13 +1715,24 @@ class RealStatusSource:
         self.host_dials = HostDials(self.host_params)   # v23：独立前/后虚拟拨轮（各自 target；宿主演示）
         self._before_live = "status"
         self._before_playback = "status"
+        self._before_menu = "status"
+        self._menu = HostMenuModel()
         self._pb_mode = "pb_std"
         self._pb_sel = 0
         self._pb_detail_part = 1
         self._pb_detail_kind = "still"
 
+    def _menu_values(self):
+        """菜单渲染的两个值表：根页（capture/hdr 跟 HostParams）与子菜单（前三项 HostParams + PEF 示例）。"""
+        return (hostmenu_root_values(self.host_params), hostmenu_submenu_values(self.host_params))
+
     def _render(self, page):
-        if page == "status":
+        if page == "menu":
+            rv, sv = self._menu_values()
+            m = self._menu
+            im = render_menu(layer=m.layer, root_selected=m.root_index, sub_selected=m.sub_index,
+                             root_values=rv, sub_values=sv, notice=m.notice)
+        elif page == "status":
             im = render_status(values=self.host_params.status_values())
         elif page == "panel":
             _panel_ov = self.host_params.panel_overrides()
@@ -1622,7 +1771,22 @@ class RealStatusSource:
                 "host_params": self.host_params.status_values(),
                 "host_param_overrides": list(self.host_params.changed_keys()),
                 "host_dial_targets": {d: self.host_dials.target(d) for d in DIAL_ORDER}}
-        if page == "select":
+        if page == "menu":
+            m = self._menu
+            rv, sv = self._menu_values()
+            info["menu_layer"] = m.layer
+            info["root_selected"] = m.root_index
+            info["sub_selected"] = m.sub_index
+            info["root_item"] = ROOT_ITEMS[m.root_index]["id"]
+            info["sub_item"] = SUBMENU_ITEMS[m.sub_index]["id"] if m.layer == SUBMENU_LAYER else None
+            info["notice"] = m.notice
+            info["menu_kind"] = "host_demo_menu"
+            info["menu_scope"] = ("P1 host demo: manual print p.19 (PDF p.21) top screen 6 example rows + "
+                                  "Image Capture Settings submenu 4 rows (3 HostParams + PEF example); "
+                                  "not the full manual menu table / not the real menu tree; tabs not implemented")
+            info["root_values"] = dict(rv)
+            info["submenu_values"] = list(sv)
+        elif page == "select":
             info["options"] = list(INFO_SELECT_VIEWFINDER)
             info["select_implemented"] = False
         elif page == "panel":
@@ -1747,28 +1911,39 @@ class RealStatusSource:
         return self.host_dials.reset_value(dial)
 
     def key_help_text(self):
-        """v22：返回 (title, body) 供窗口常驻「按键说明」显示；按 page/panel_variant 给上下文 + 11 键图例。"""
+        """v22/v34：返回 (title, body) 供窗口常驻「按键说明」显示；按 page/panel_variant 给上下文 + 13 键图例。"""
         page = self.page
         if page == "status":
             title = "Status Screen（状态屏）"
-            ctx = "当前：状态屏（手册示例值；可用下方虚拟前/后拨轮或参数台改 16 项宿主参数）。DISP → Control Panel；LIVE → Live View 页；PLAY → Playback 组；4WL/4WR/4WOK 在状态屏无动作。"
+            ctx = "当前：状态屏（手册示例值；可用下方虚拟前/后拨轮或参数台改 16 项宿主参数）。DISP → Control Panel；LIVE → Live View 页；PLAY → Playback 组；4WL/4WR/4WOK 在状态屏无动作；MENU → 宿主演示菜单。"
         elif page == "panel":
             v = self.panel_variant
             if v == "LV":
                 title = "Control Panel · Live View 面板（24/28）"
-                ctx = "当前：Control Panel · Live View 面板。DISP → Shooting Info Display selection；4WR 右 → C 模式；4WL 左 → A 模式；LIVE → Live View 页；PLAY → Playback 组。"
+                ctx = "当前：Control Panel · Live View 面板。DISP → Shooting Info Display selection；4WR 右 → C 模式；4WL 左 → A 模式；LIVE → Live View 页；PLAY → Playback 组；MENU → 宿主演示菜单。"
             elif v == "C":
                 title = "Control Panel · C 模式（20/28）"
-                ctx = "当前：Control Panel · C 模式。DISP → Shooting Info Display selection；4WR 右 → A 模式；4WL 左 → Live View 面板；LIVE → Live View 页；PLAY → Playback 组。"
+                ctx = "当前：Control Panel · C 模式。DISP → Shooting Info Display selection；4WR 右 → A 模式；4WL 左 → Live View 面板；LIVE → Live View 页；PLAY → Playback 组；MENU → 宿主演示菜单。"
             else:
                 title = "Control Panel · A 模式（24/28）"
-                ctx = "当前：Control Panel · A 模式。DISP → Shooting Info Display selection；4WR 右 → Live View 面板；4WL 左 → C 模式；LIVE → Live View 页；PLAY → Playback 组。"
+                ctx = "当前：Control Panel · A 模式。DISP → Shooting Info Display selection；4WR 右 → Live View 面板；4WL 左 → C 模式；LIVE → Live View 页；PLAY → Playback 组；MENU → 宿主演示菜单。"
         elif page == "select":
             title = "Shooting Info Display selection"
-            ctx = "当前：Shooting Info Display selection（仅显示 4 选项；C/D/E 选择未实现）。DISP → Status；LIVE → Live View 页；PLAY → Playback；4WL/4WR 无动作。"
+            ctx = "当前：Shooting Info Display selection（仅显示 4 选项；C/D/E 选择未实现）。DISP → Status；LIVE → Live View 页；PLAY → Playback；4WL/4WR 无动作；MENU → 宿主演示菜单。"
         elif page == "liveview":
             title = "Live View 页（占位 HUD）"
-            ctx = "当前：Live View 页（占位 HUD，不是真实取景）。LIVE → 返回进入前页面；DISP 在本页无动作；4WL/4WR/4WOK 无动作；PLAY → Playback 组。"
+            ctx = "当前：Live View 页（占位 HUD，不是真实取景）。LIVE → 返回进入前页面；DISP 在本页无动作；4WL/4WR/4WOK 无动作；PLAY → Playback 组；MENU → 宿主演示菜单。"
+        elif page == "menu":
+            if self._menu.layer == SUBMENU_LAYER:
+                title = "Menu（宿主演示）· Image Capture Settings 子菜单"
+                ctx = ("当前：宿主演示菜单 · Image Capture Settings 子菜单（手册 印刷 p.19 / PDF p.21 近似；示例条目/非真机菜单树）。"
+                       "4WU/4WD 选子项；4WL/4WR 改值（File Format / JPEG Recorded Pixels / JPEG Quality 接宿主参数；RAW File Format 仅 PEF 示例）；"
+                       "4WOK 确认回根页；MENU 取消回根页；其它键不动作。")
+            else:
+                title = "Menu（宿主演示菜单）"
+                ctx = ("当前：宿主演示菜单根页（手册 印刷 p.19 / PDF p.21 顶部 6 项示例近似；非真机菜单树/非固件像素）。"
+                       "4WU/4WD 选条目；4WOK 进入 Image Capture Settings 子菜单（其它项仅示例提示）；MENU 退出回原页；"
+                       "4WL/4WR 暂不切页签（P1）；其它键不动作。")
         elif page == "pb_select":
             title = "Playback · selection 浮层（宿主演示）"
             ctx = "当前：Playback · selection 浮层（5 项）。4WL/4WR → 移动高亮；4WOK → 确认所选模式；DISP → 取消回原页；PLAY → 退出 Playback；LIVE 无动作。"
@@ -1855,16 +2030,61 @@ class RealStatusSource:
             return False
         return False
 
+    def _handle_menu_key(self, name):
+        """v34.0：宿主演示菜单页（page=='menu'）的按键。
+
+        - 4WU/4WD：root 6 项 / image_capture 4 项上下移（循环）；
+        - 4WOK：root 选中 Image Capture Settings → 进子菜单；其它行 → 提示（不假装子页）；
+          子菜单 → 确认并回 root（3 个 HostParams 已在 4WL/4WR 时即时生效）；
+        - 4WL/4WR：仅子菜单改值（HostParams.step；RAW File Format 仅提示示例）；root 不切页签（P1）；
+        - MENU(KEY90)：子菜单取消回 root；root 退出回进入前页面（原页/变体状态保留）。
+        其它键（DISP/LIVE/PLAY/AF/S1/S2/KEY91 等）在菜单页一律不动作（False）。
+        """
+        m = self._menu
+        if name == "KEY90":
+            res = m.back()
+            if res == "exit":
+                self.page = self._before_menu
+                # panel 的 caption 随 A/LV/C 变体（CAPTIONS['panel'] 只是 A 的基础文案）；保留原变体要还原对应文案。
+                self.caption = (PANEL_CAPTIONS[self.panel_variant] if self.page == "panel"
+                                else self.CAPTIONS[self.page])
+            return True
+        if name == "4WU":
+            m.move(-1)
+            return True
+        if name == "4WD":
+            m.move(1)
+            return True
+        if name == "4WOK":
+            m.enter()
+            return True
+        if name in ("4WL", "4WR"):
+            if m.layer != SUBMENU_LAYER:
+                return False
+            m.adjust(self.host_params, -1 if name == "4WL" else 1)
+            return True
+        return False
+
     def handle_key(self, name):
         """宿主界面演示按键（m49/m50/m60）。
 
         - PLAY（宿主演示键，不是真机 Playback(3)）：非 Playback → 进入 pb_std（记住原页）；Playback 内 → 回原页。
           不加入 MATRIX_LABELS / DIRECT_KEY_MODES，走 app._on_direct_without_fold，不碰固件状态。
         - 非 Playback：LIVE 进出 liveview 回原页；KEY8F 三态循环 status→panel→select→status；liveview 页 KEY8F 不动作。
+        - v34.0：KEY90(MENU) 在 status/panel/select/liveview（非 Playback）进入宿主演示菜单页（page='menu'，
+          记住 _before_menu；非真机菜单树/非固件像素）；菜单页按键见 _handle_menu_key。Playback 内 P1 暂不接 MENU。
         - Playback 内：KEY8F 开/关 selection 浮层；浮层内 4WL/4WR 移高亮、4WOK 确认（宿主演示 ◀/▶/OK）；
           非浮层 4WL/4WR 在 Histogram 页切 Brightness↔RGB；LIVE 忽略（False）；PLAY 退出整组回原页。
         其它键一律不动作（False）。
         """
+        if self.page == "menu":
+            return self._handle_menu_key(name)
+        if name == "KEY90" and not self.page.startswith("pb_"):
+            self._before_menu = self.page
+            self._menu = HostMenuModel()
+            self.page = "menu"
+            self.caption = CAPTION_MENU
+            return True
         if name == "PLAY":
             if self.page.startswith("pb_"):
                 self.page = self._before_playback

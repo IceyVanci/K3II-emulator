@@ -298,7 +298,7 @@ def test_realstatus_source_v23_adjust_dials_info_and_liveview(tmp_path):
 
 def test_realstatus_key_help_text_covers_contexts_and_keys_v23(tmp_path):
     src = R.RealStatusSource(tmp_path / "x.png")
-    keys = ("DISP", "LIVE", "PLAY", "4WL 左", "4WR 右", "4WOK", "AF", "S1 半按", "S2 全按", "MENU", "KEY91")
+    keys = ("DISP", "LIVE", "PLAY", "4WU 上", "4WD 下", "4WL 左", "4WR 右", "4WOK", "AF", "S1 半按", "S2 全按", "MENU", "KEY91")
     def help():
         t, b = src.key_help_text()
         assert all(k in b for k in keys), (t, b)
@@ -322,8 +322,8 @@ def test_realstatus_key_help_text_covers_contexts_and_keys_v23(tmp_path):
     assert src.handle_key("KEY8F") is True and "selection 浮层" in help()[0]
     assert src.handle_key("4WOK") is True and "Playback · Standard" in help()[0]
     gen = generic_key_help(REALSCREEN_KEY_ORDER)
-    assert all(k in gen for k in ("DISP", "LIVE", "PLAY", "4WL 左", "4WR 右", "4WOK", "AF", "S1 半按", "S2 全按", "MENU", "KEY91"))
-    assert set(KEY_HELP) >= {"AF", "S1", "S2", "KEY8F", "KEY90", "KEY91", "LIVE", "PLAY", "4WL", "4WR", "4WOK"}
+    assert all(k in gen for k in ("DISP", "LIVE", "PLAY", "4WU 上", "4WD 下", "4WL 左", "4WR 右", "4WOK", "AF", "S1 半按", "S2 全按", "MENU", "KEY91"))
+    assert set(KEY_HELP) >= {"AF", "S1", "S2", "KEY8F", "KEY90", "KEY91", "LIVE", "PLAY", "4WU", "4WD", "4WL", "4WR", "4WOK"}
 
 
 class _Lab:

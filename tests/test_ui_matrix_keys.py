@@ -51,7 +51,7 @@ def test_keylabels_matrix_labels_keep_firmware_names():
     from k3ii.ui import keylabels as KL
     assert KL.NAV_KEY_ORDER == ("4WU", "4WD", "4WL", "4WR", "4WOK")
     assert KL.FWMENU_KEY_ORDER == KL.KEY_ORDER + KL.NAV_KEY_ORDER
-    assert KL.REALSCREEN_KEY_ORDER == KL.KEY_ORDER + ("LIVE", "PLAY", "4WL", "4WR", "4WOK")
+    assert KL.REALSCREEN_KEY_ORDER == KL.KEY_ORDER + ("LIVE", "PLAY", "4WU", "4WD", "4WL", "4WR", "4WOK")
     assert "LIVE" not in KL.NAV_KEY_ORDER, "LIVE 不是四向导航键，不进 --camera 菜单条"
     assert "PLAY" not in KL.MATRIX_LABELS, "PLAY 是宿主演示键（不进固件矩阵）"; assert "PLAY" not in KL.KEY_LABELS
     assert KL.MATRIX_LABELS["LIVE"] == "LIVE"

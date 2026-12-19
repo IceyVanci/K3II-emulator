@@ -33,11 +33,11 @@ MATRIX_LABELS = {"4WU": "4WU 上", "4WD": "4WD 下", "4WL": "4WL 左",
                  "4WR": "4WR 右", "4WOK": "4WOK", "LIVE": "LIVE"}
 # --fwmenu / --camera 的按键条：6 个直读键 + 5 个矩阵导航键
 FWMENU_KEY_ORDER = KEY_ORDER + NAV_KEY_ORDER
-# --realscreen 的按键条（m50/m60）：6 个直读键 + LIVE + PLAY + 4WL/4WR/4WOK = **11 键 2 行**。
+# --realscreen 的按键条（m50/m60/v34）：6 个直读键 + LIVE + PLAY + 4WU/4WD/4WL/4WR/4WOK = **13 键 2 行（7+6）**。
 #   LIVE（m50）：固件矩阵 group0 位7 / 开关 0x06 的固件名（手册 Live View 是 K 键 —— 只作演示入口，不宣称等于真机 K 键）。
 #   PLAY（m60）：**宿主演示键**（不是真机 Playback(3)；不进 MATRIX_LABELS / DIRECT_KEY_MODES → 走 _on_direct_without_fold）。
 #   4WL/4WR/4WOK（m60）：固件矩阵键（m46 已有）；Playback 内作 ◀/▶/OK 的宿主演示语义。
-REALSCREEN_KEY_ORDER = KEY_ORDER + ("LIVE", "PLAY", "4WL", "4WR", "4WOK")
+REALSCREEN_KEY_ORDER = KEY_ORDER + ("LIVE", "PLAY", "4WU", "4WD", "4WL", "4WR", "4WOK")
 
 # ---- v22：窗口内常驻按键说明（非 realscreen 源/通用兜底）-----------------------------
 # realscreen 源的上下文说明在 realscreen.REALSCREEN_KEY_LEGEND / RealStatusSource.key_help_text()；
@@ -54,8 +54,8 @@ KEY_HELP = {
     "4WL": "4WL 左：矩阵导航键（左移/上一页/上一项，视页面而定）",
     "4WR": "4WR 右：矩阵导航键（右移/下一页/下一项，视页面而定）",
     "4WOK": "4WOK 确认：矩阵导航键（确认/进入，视页面而定）",
-    "4WU": "4WU 上：矩阵导航键（上移，视页面而定）",
-    "4WD": "4WD 下：矩阵导航键（下移，视页面而定）",
+    "4WU": "4WU 上：矩阵导航键（上移；宿主演示菜单页选条目/子项）",
+    "4WD": "4WD 下：矩阵导航键（下移；宿主演示菜单页选条目/子项）",
 }
 
 

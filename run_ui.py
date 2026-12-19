@@ -200,7 +200,7 @@ def main(argv=None):
     if args.realscreen:
         from k3ii.ui.keylabels import REALSCREEN_KEY_ORDER
 
-        # m50：6 个直读键 + LIVE 宿主演示键（第二行；固件矩阵 group0 位7 / 开关 0x06 的固件名 LIVE）
+        # m50/v34：6 直读 + LIVE + PLAY + 4WU/4WD/4WL/4WR/4WOK = 13 键 2 行（7+6；MENU 进宿主演示菜单）
         app_kwargs = {"key_order": REALSCREEN_KEY_ORDER, "key_box": (640, 132)}
     elif args.fwmenu:
         from k3ii.ui.keylabels import FWMENU_KEY_ORDER
@@ -224,7 +224,8 @@ def main(argv=None):
         mode += "＋机身外壳（%s 主题）" % args.theme
     if args.realscreen:
         mode = ("手册示意屏（路线 A）：K-3 II 四屏 + Playback 组 · 官方手册 印刷 p.10/12/13/11/14–15（PDF p.12/14/15/13/16–17）近似复刻（宿主绘制）"
-                "；DISP/KEY8F 三态循环；LIVE 进 Live View（占位）；PLAY（宿主演示键）+4WL/4WR/4WOK → Playback：selection/Histogram/Detailed Still 46·Movies 28（回放画面占位）"
+                "；DISP/KEY8F 三态循环；MENU 进/出宿主演示菜单（手册 印刷 p.19 / PDF p.21 近似：4WU/4WD 选条目、4WOK 进 Image Capture Settings 子菜单、子菜单 4WL/4WR 改宿主参数；非真机菜单树）；"
+                "LIVE 进 Live View（占位）；PLAY（宿主演示键）+4WL/4WR/4WOK → Playback：selection/Histogram/Detailed Still 46·Movies 28（回放画面占位）"
                 "；v23 窗口常驻按键说明 + 独立虚拟前/后拨轮（各自目标可循环 16 项；滚轮/横向拖动旋转；轮心=重置所控参数） + 5 组 16 项参数台（宿主演示；只重画示意值，不写固件/机内状态）")
     elif args.fwmenu:
         mode = ("B2 固件字库菜单（宿主演示：4WU/4WD 上/下移 · 4WOK 进入子页 · MENU(KEY90) 返回上级；"

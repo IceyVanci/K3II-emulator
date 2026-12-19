@@ -1,0 +1,50 @@
+# PENTAX K-3 II 固件模拟器 · 收口 v34.0（2026-12-19 下午 · realscreen MENU 按键修复：宿主演示菜单 P1）
+
+> 触发：用户反馈「menu 按键仍然无法正常工作」→ 分析/设计 → 用户 13:56「按照方案进行持续自主推进」。基线 v33.0 `3d26ef1`/`f8b8a3c`（620 tests）；本轮 **631 tests**。
+> 入口 [v34.0](PENTAX-K3II-当前入口-v34.0-2026-12-19.md)；报告 `_analysis/m102_v34_menu.md`；记录 [推进 v24.0](PENTAX-K3II-自主推进-v24.0-2026-12-19.md)/计划。
+
+## 0. 一句话
+
+修复 realscreen 的 MENU 无动作：新增宿主演示菜单（手册 印刷 p.19/PDF p.21 顶部 6 项 + Image Capture Settings 4 项，P1）；MENU 进入/退出，4WU/4WD 上下、4WOK 进入/确认、4WL/4WR 子菜单改 3 个 HostParams；键条 11→13（7+6）；Playback 与完整页签/菜单表留 P2。测试 620→**631**（+11）；隐藏 Tk 点击路径 + 可见 Tk 截图。
+
+## 1. 交付
+
+- 新 `k3ii/ui/hostmenu.py`：ROOT_ITEMS（6）/SUBMENU_ITEMS（4），HostMenuModel（move/enter/back/adjust），root_values/submenu_values；全 ASCII 画面字符串。
+- `k3ii/ui/realscreen.py`：CAPTION_MENU、render_menu（480×320、root/submenu、选中反显、ICONS/tabs/软键/提示/双行脚注）；RealStatusSource 菜单状态/`_handle_menu_key`/info/help/legend；exit 还原 panel 变体 caption；Playback 不接。
+- `keylabels.py`：REALSCREEN_KEY_ORDER 13 键（+4WU/4WD）；`app.py`：13 键 7 列布局、`_on_direct_without_fold` 按 handler 结果给准确状态；`run_ui.py` 文案。
+- 测试：新 `test_ui_hostmenu.py` 5、`test_ui_realscreen_menu.py` 6；更新 realscreen/matrix/hostparams；全过。
+
+## 2. 证据
+
+- 隐藏 Tk 点击 smoke：rect 13 两行 y6/y69；点击 MENU→menu、4WD→root=1、4WOK→image_capture、4WD+4WR→14M、4WL→24M、4WOK→root confirmed、MENU→status；详见报告 §3。
+- 可见 Tk/CUA 截图 3 张（sha 以 `Get-FileHash` 为准）：`k3ii-v34-realscreen-13keys-status.png`（`AC9EEC97…B97D8`）、`k3ii-v34-menu-root.png`（`6178AB5C…D99B`）、`k3ii-v34-menu-submenu.png`（`B2D0B486…0B18F`）。
+- 4 窗 bounds：main(33,26,1036,1308)、float(1083,10,515,440)、body(1083,458,790,312)、controls(1083,778,587,658) 无叠。
+
+## 3. 验证
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| collect / 源 def | **631** / **617**（620/606 +11） | 本轮实测 |
+| focused | **141 passed** | 本轮实测 |
+| 无字体 focused | **136 passed, 5 skipped** | 本轮实测（以门禁为准） |
+| 新测试 | `test_ui_hostmenu.py` 5；`test_ui_realscreen_menu.py` 6；更新 3 个既有 UI 测试文件 | 报告 §4 |
+| 隐藏 Tk 点击 | `_analysis/refs/v34_menu_click_smoke.py` 通过 | 报告 §3 |
+| 真窗截图 | 3 张（13 键状态 / 菜单根页 / 子菜单 14M）；无叠 | CUA |
+| 全量 gate（631） | **631 passed, 0 skipped, 1 warning in 387.51 s**（pytest 388.4 / verify_all 22.6 / verify_lv 11.3 / consistency 0.8）；四项 **423.1 s**；**AV 148**；wrapper **exit 0**（14:13:32–14:20:35 本机） | `_analysis/m103_gate_full_631.txt` |
+| verify_evening | **exit 0 / 全部通过**（9 段 16 项 OK；最终 14:23:39 本机） | `_analysis/m103_verify_evening.txt` |
+| selfcheck / demo | `--selfcheck` **exit 0、自检结果全部通过**（4 源 OK，14:23:42）；`run_demo.py --fast` **exit 0**（14:23:53） | `_analysis/m103_selfcheck.txt`、`m103_demo_fast.txt` |
+| 文档门禁 | __DOCGATE__ | 收口后复跑 |
+| clean-clone | __CLEANCLONE__ | `_analysis/m103_clean_clone_v34_final.md` |
+
+## 4. 诚实边界 / 未做
+
+1. 宿主演示菜单：p.19/p.21 顶部画面近似（6+4 示例），**不是完整菜单表（p.22–28 未录）/不是真机菜单树/不是固件像素**；菜单动作是宿主演示推断。
+2. P1 仅页签 1 + Image Capture Settings 子菜单（3 HostParams + PEF 示例）；其它 5 行只展示+提示；4WL/4WR root 不切页签；Playback MENU 不接；`--fwmenu/--camera` 固件字库菜单口径不变。
+3. 只改 HostParams 宿主参数（changed-only 既有联动）；不写固件/镜像/检查点/引擎；不写图像后处理。
+4. 键条 13 键使图例变长、主窗 1240→1308；2560×1440 内四窗无叠，小屏兜底未穷举。CUA 系统输入点击超时未计入证据；点击路径由隐藏 Tk `_on_key_click` 实测；真实鼠标请用户手点。
+
+## 5. 文件
+
+- 代码：`k3ii/ui/hostmenu.py`（新）、`k3ii/ui/realscreen.py`、`k3ii/ui/app.py`、`k3ii/ui/keylabels.py`、`run_ui.py`。
+- 测试：`tests/test_ui_hostmenu.py`（新）、`tests/test_ui_realscreen_menu.py`（新）、`tests/test_ui_realscreen.py`、`tests/test_ui_matrix_keys.py`、`tests/test_ui_hostparams.py`。
+- 图：`docs/images/k3ii-v34-*.png`（3 张）；报告 `_analysis/m102_v34_menu.md`；日志 `m103_*`。

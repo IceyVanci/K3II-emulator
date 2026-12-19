@@ -71,9 +71,10 @@ def test_disp_cycles_status_panel_and_info_select(tmp_path):
     assert "印刷 p.13" in cap["info"]["source"] and "PDF p.15" in cap["info"]["source"]
     assert src.handle_key("KEY8F") is True          # DISP：select → status
     assert src.page == "status" and src.caption == CAPTION
-    # 别的键不改页（m49：不拿四向/4WOK/MENU 假做选择）
-    for k in ("AF", "S1", "S2", "KEY90", "KEY91", "4WU", "4WD", "4WL", "4WR", "4WOK"):
+    # 别的键不改页（m49：不拿四向/4WOK 假做选择）；KEY90(MENU) 在 v34 改走宿主演示菜单页（见 test_ui_realscreen_menu.py）。
+    for k in ("AF", "S1", "S2", "KEY91", "4WU", "4WD", "4WL", "4WR", "4WOK"):
         assert src.handle_key(k) is False
+    assert src.handle_key("KEY90") is True and src.page == "menu"
 
 
 def test_realscreen_does_not_touch_machine():
@@ -87,9 +88,9 @@ def test_realscreen_does_not_touch_machine():
             mods.update(a.name.split(".")[0] for a in node.names)
         elif isinstance(node, ast.ImportFrom):
             mods.add((node.module or "").split(".")[0])
-    # v23：同目录 .hostparams（常量/索引）与 .hostdials（拨轮纯逻辑，仅 import hostparams）可被 realscreen 引用；
-    # 二者均为纯 Python，无固件/unicorn/machine 访问。
-    assert mods <= {"PIL", "math", "os", "pathlib", "sys", "hostparams", "hostdials"}, mods
+    # v23/v34：同目录 .hostparams（常量/索引）、.hostdials（拨轮）、.hostmenu（菜单纯状态）可被 realscreen 引用；
+    # 三者均为纯 Python，无固件/unicorn/machine 访问。
+    assert mods <= {"PIL", "math", "os", "pathlib", "sys", "hostparams", "hostdials", "hostmenu"}, mods
     assert not ({"unicorn", "machine", "k3ii"} & mods), mods
     # 复刻来源与诚实边界必须写在模块里
     assert "官方" in text and "手册" in text and "宿主绘制" in text
@@ -223,8 +224,11 @@ def test_liveview_screen_renders_and_live_key_toggles(tmp_path):
     assert "印刷 p.11" in cap["info"]["source"] and "PDF p.13" in cap["info"]["source"]
     # Live View 页：KEY8F 不动作（三态循环只在 status/panel/select）；其它键也不动作
     assert src.handle_key("KEY8F") is False and src.page == "liveview"
-    for k in ("AF", "S1", "S2", "KEY90", "KEY91", "4WU", "4WOK"):
+    for k in ("AF", "S1", "S2", "KEY91", "4WU", "4WOK"):
         assert src.handle_key(k) is False and src.page == "liveview"
+    # v34：Live View 也可进宿主演示菜单，MENU 再按回 Live View。
+    assert src.handle_key("KEY90") is True and src.page == "menu"
+    assert src.handle_key("KEY90") is True and src.page == "liveview"
     assert src.handle_key("LIVE") is True            # 再按 LIVE 退出，回到进入前的页
     assert src.page == "status" and src.caption == CAPTION
     # 从 panel 进 → 退出回 panel（保留原页）
@@ -246,16 +250,16 @@ def test_run_ui_wires_real_key_order_for_realscreen():
     assert '"key_order": REALSCREEN_KEY_ORDER' in text
     assert "Playback" in text and "PLAY" in text
     from k3ii.ui import keylabels as KL
-    # m60：11 键 2 行 = 6 直读 + LIVE + PLAY + 4WL/4WR/4WOK
-    assert KL.REALSCREEN_KEY_ORDER == KL.KEY_ORDER + ("LIVE", "PLAY", "4WL", "4WR", "4WOK")
-    assert len(KL.REALSCREEN_KEY_ORDER) == 11
+    # m60/v34：13 键 2 行（7+6）= 6 直读 + LIVE + PLAY + 4WU/4WD/4WL/4WR/4WOK（后两键给宿主菜单上下选）
+    assert KL.REALSCREEN_KEY_ORDER == KL.KEY_ORDER + ("LIVE", "PLAY", "4WU", "4WD", "4WL", "4WR", "4WOK")
+    assert len(KL.REALSCREEN_KEY_ORDER) == 13
     assert "PLAY" not in KL.MATRIX_LABELS and "PLAY" not in KL.KEY_LABELS, "PLAY 是宿主演示键，不是固件键名"
-    for n in ("4WL", "4WR", "4WOK"):
+    for n in ("4WU", "4WD", "4WL", "4WR", "4WOK"):
         assert n in KL.MATRIX_LABELS, n
     from k3ii.ui.layout import grid_rects
-    rects = grid_rects(11, (0, 0, 640, 132), columns=6, gap=6, pad=6)
-    assert len(rects) == 11
-    assert rects[0][1] == rects[5][1] and rects[6][1] == rects[10][1] and rects[0][1] != rects[6][1]
+    rects = grid_rects(13, (0, 0, 640, 132), columns=7, gap=6, pad=6)
+    assert len(rects) == 13
+    assert rects[0][1] == rects[6][1] and rects[7][1] == rects[12][1] and rects[0][1] != rects[7][1]
     assert all(x + w <= 640 and y + h <= 132 for (x, y, w, h) in rects)
 
     # ---- m71：TkApp 按键分发接线（无 Tk 根窗口；_submit 同步执行 stub）----
@@ -703,8 +707,8 @@ def test_panel_variants_switch_reset_and_info(tmp_path):
     assert src.handle_key("4WL") is True and src.panel_variant == "C" and src.caption == CAPTION_PANEL_C
     assert src.handle_key("4WL") is True and src.panel_variant == "LV" and src.caption == CAPTION_PANEL_LV
     assert src.handle_key("4WL") is True and src.panel_variant == "A" and src.caption == CAPTION_PANEL
-    # status/select/liveview 上 4WL/4WR 不动作；panel 上其它键不误切
-    for k in ("KEY90", "KEY91", "4WOK", "AF", "S1", "S2"):
+    # status/select/liveview 上 4WL/4WR 不动作；panel 上其它键不误切（KEY90 自 v34 起进宿主菜单，另测）。
+    for k in ("KEY91", "4WOK", "AF", "S1", "S2", "4WU", "4WD"):
         assert src.handle_key(k) is False and src.page == "panel" and src.panel_variant == "A"
     # 离开 panel：DISP → select：caption/variant 复位
     assert src.handle_key("4WR") is True and src.panel_variant == "LV"
@@ -1201,7 +1205,7 @@ def test_detailed_movie_overlay_cancel_restores_movie_caption(tmp_path):
 
 
 def test_playback_caption_matches_state_for_all_reachable_states(tmp_path):
-    """m65/M1 + m76 回归网：枚举 11 键下所有可达状态，caption 必须与 (page, detail_kind, panel_variant) 一致（修复前 60 个 movie 状态错）。"""
+    """m65/M1 + m76 回归网：枚举 13 键下所有可达状态，caption 必须与 (page, detail_kind, panel_variant) 一致（修复前 60 个 movie 状态错）。"""
     from collections import deque
     from k3ii.ui.realscreen import (RealStatusSource, CAPTION_PB_DETAIL, CAPTION_PB_DETAIL_MOVIE, PANEL_CAPTIONS)
     from k3ii.ui.keylabels import REALSCREEN_KEY_ORDER

@@ -447,8 +447,8 @@ class TkApp:
         c.delete("all")
         area = (0, 0, self.key_box[0], self.key_box[1])
         order = self.key_order
-        # 列数 = 直读键个数（6）；--fwmenu 时 11 个键自动排成两行（6 + 5 矩阵导航键）。
-        cols = min(len(order), len(KEY_ORDER))
+        # 列数 = 直读键个数（6）；--fwmenu 11 键排两行（6+5）；--realscreen v34 13 键排两行（7+6）。
+        cols = 7 if len(order) > 12 else min(len(order), len(KEY_ORDER))
         self._key_rects = grid_rects(len(order), area, columns=cols or 1, gap=6, pad=6)
         for name, (x, y, w, h) in zip(order, self._key_rects):
             c.create_rectangle(x, y, x + w, y + h, fill=self._c("#262626"), outline=self._c("#555555"))
@@ -1552,11 +1552,19 @@ class TkApp:
 
     def _on_direct_without_fold(self, name):
         "没有已验证折叠快路径的直读键：不拿 mode 2 冒充折叠，只做界面动作。"
-        self._set_status("按键 %s：无已验证的固件折叠快路径（只接 KEY91→mode2、S1→mode3）；只走界面动作"
-                         % name, sticky=2.0)
         handler = getattr(self.screen, "handle_key", None)
-        if handler is not None and handler(name):
+        handled = False
+        if handler is not None:
+            try:
+                handled = bool(handler(name))
+            except Exception:
+                handled = False
+        if handled:
+            self._set_status("按键 %s：宿主界面动作（无已验证固件折叠快路径，不写固件状态）" % name, sticky=2.0)
             self.capture(clean=False)
+        else:
+            self._set_status("按键 %s：无已验证的固件折叠快路径（只接 KEY91→mode2、S1→mode3）；本页无界面动作"
+                             % name, sticky=2.0)
 
     def _on_matrix_tap(self, res):
         "矩阵导航键采样结果：显示固件报的 press/release 边沿；只有采样报出按下边沿才驱动宿主菜单演示。"
