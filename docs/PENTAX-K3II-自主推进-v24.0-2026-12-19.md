@@ -189,7 +189,9 @@
 | 14:36:17–14:42:56 | **v34.0 复核后最终全量 gate（631，HEAD 043bf18）**（job `pwsh-b69ced6783cf41c5`，wrapper exit0）→ `_analysis/m103_gate_final_631.txt`：**631 passed, 0 skipped, 1 warning in 366.50 s**（pytest 367.3 / verify_all 20.1 / verify_lv 10.7 / consistency 0.8）；四项 **398.9 s**；**AV 148**；wrapper exit0 elapsed 399.1s | 本轮实测 |
 | 14:46:01–14:46:18 | 复核后最终 **verify_evening exit 0**（9 段 16 项 OK）、**selfcheck exit 0**（全部通过）、**demo exit 0**；日志 `m103_*_final.txt` | 本轮实测 |
 | 14:43–14:46 | reviewer-v30 收尾复核 **通过**：三处（Minor+2 Nit）修到位，无遗留；addendum 追加 `m103_review_v34.md` | 复核 |
-| __PENDING4__ | __PENDING4_TEXT__ | 待续 |
+| 14:47:44–14:47:55 | **最终 clean-clone 建档（HEAD 135ee36）**：zip **9,764,574 B**；tracked 4018；初始 **4020=tracked4018+2**；clone `_audit_cleanclone_v34_final2` | 本轮实测 |
+| 14:47:55–14:49:12 | **最终 clean-clone 验证（HEAD 135ee36）**：collect **631**（1.85 s，exit0 2.4 s）；selfcheck **OK**（3.0 s）；focused **141 passed**（17.0 s）；`--fast` **39.8 s**（39.7 s；verify_all 25.7 / verify_lv 13.2 / consistency 0.8）；demo exit0（14.0 s）→ `m103_clean_clone_v34_final2.txt` | 本轮实测 |
+| 14:49–14:50 | 写 final2 报告、填收口/验收/推进；doc audit+consistency 复跑；提交收据（最终 HEAD 见 git log）；worktree clean；**交付完成** | 本轮实测 |
 
 ### v24.0 完成项（已编码）
 
