@@ -1,4 +1,4 @@
-# PENTAX K-3 II 固件模拟器 · 收口 v35.0（2026-12-20 · Phase B / Menu P2 首轮）
+# PENTAX K-3 II 固件模拟器 · 收口 v35.0（2026-12-20 · Phase B / Menu P2 + Phase C1）
 
 > 本文件随 v35.0 长程目标逐阶段追加；当前只含 **Phase B 第 1 轮（宿主演示菜单 P2）**。后续 Phase C/A/D 的收口节由推进记录追加。
 > 基线：`ce25737`（v34.2 收口）/ 634 tests；本轮 **648 tests**（+14；含 reviewer 修复新增 2）；reviewer-v35-b 0 Blocker / 2 Major / 5 Minor / 3 Nit，修复与复核见 §5；gate/clean-clone 最终收据见 §5（final 待跑回填，初轮已有）。
@@ -58,3 +58,22 @@
 ## 6. 下一阶段
 
 - 按计划继续 Phase C（响应式/真实输入 smoke/便携打包评估/长稳）；Phase A 侦察已完成（`m107_phase_a_scout.md`），可在 C 后进入只读实验时间盒；Phase D 按需。以本文件后续追加节为准。
+
+## 7. Phase C1（视口纯逻辑/工作区诊断基础）
+
+> 2026-12-20 01:29 起；基线 `aab963a`（Phase B 收口）。**C1 不改变真实窗口几何/布局/像素**；只提供可测的视口算法与只读诊断，C2 再接入。
+
+### 7.1 交付
+
+- `k3ii/ui/viewport.py` + `tests/test_ui_viewport.py`（9 tests）+ `run_ui.py --ui-info [--sim-workarea WxH]`（不建窗；在导入 TkApp/启动引擎前返回）；报告 `_analysis/m110_v35_c1_viewport.md`。
+- 主机实测：screen 2560×1440、work_area 2560×1392、dpi_ratio 1.0、full、fit_main 1034×1293、simulated false。模拟 1366×728：compact、fit_main 1034×672、simulated true。
+- 计数：collect **657**（648+9）；源 def **643**；20 UI focused（19 + viewport）**165 passed**。
+- 诚实边界：C1 是纯逻辑/只读诊断；`--ui-scale` 仅解析未应用；`--sim-workarea` 是显式模拟；未做真实 DPI 屏验证；未发布、未改固件/镜像/检查点/引擎/旧屏像素。
+
+### 7.2 收据（待回填）
+
+- 提交：待填（C1_COMMIT）。
+- 全量 gate：待填（`_analysis/m110_gate_v35_c1.txt`）。
+- 辅助/无字体：待填。
+- clean-clone：待填（`_analysis/m110_clean_clone_v35_c1.txt`）。
+- 独立复核 reviewer-v35-c1：待填。

@@ -21,3 +21,15 @@
 | 独立复核 | reviewer-v35-b 无 Blocker；2 Major+Minor 修复；addendum 复核 | 初轮 0 Blocker/2 Major/5 Minor/3 Nit；addendum 0 Blocker/0 新 Major；Major M1/M2 闭环；Minor M1–M4 修、M5 文档化；Nit N1–N3 处理；N4 时点 Nit 由最终 gate 闭环 |
 
 边界：宿主演示菜单，非固件像素/非真机菜单树/非实时设置；图标型/长句默认/命名异常已披露；不改固件/镜像/检查点/引擎；未发布。
+
+## Phase C1（宿主视口纯逻辑 + 工作区/DPI 诊断基础，进行中）
+
+| 验收项 | 判据 | 当前结果 |
+|---|---|---|
+| 纯逻辑模块 | viewport.py 仅 stdlib ctypes/math/os/sys；无 Tk/PIL/unicorn/固件导入；schema ui-viewport-v1 | PASS（AST 测试） |
+| 工作区/DPI 诊断 | 本机只读实测 work_area 2560×1392、dpi 1.0、full、fit 1034×1293；不改任何状态 | PASS（`run_ui --ui-info`） |
+| 分类/fit/clamp/scale | 分类边界 1050×1349；多工作区 fit 不越界；clamp/位置夹取；auto/显式 scale 验证 | PASS（9 tests） |
+| CLI | `--ui-info` 不建窗/不依赖镜像/检查点；sim-workarea 显式 simulated；非法/孤立退出 2；`--help` 列出 | PASS（子进程黄金） |
+| 测试计数 | collect 657（648+9）；源 def 643；20 focused 165 passed | PASS |
+| 全量 gate / clean-clone / 复核 | C1 提交后实跑；文档/门禁一致 | 待回填 |
+| 诚实边界 | C1 未接入真实窗口布局/未应用 tk scaling；C2 接入；模拟不等价真实 DPI 屏 | 已写明 |

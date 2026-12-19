@@ -17,6 +17,9 @@
 | 00:57–01:04 | B-1 最终 gate | 提交修复 `c639601`；全量 gate HEAD c639601 | **648 passed/385.76s**；四项 419.0s；AV149；exit0 |
 | 01:05–01:25 | B-1 收尾 | reviewer addendum（0 Blocker/0 新 Major）；最终辅助/无字体；最终 clean-clone（HEAD c639601，zip 10,175,027B/tracked4045/initial4047） | verify/selfcheck/demo exit0；无字体 168 passed,5 skipped；clone collect648/selfcheck OK/focused156/fast32.9s/demo11.7s 全 exit0 |
 | 01:25+ | B-1 收据提交 | 更新 m108/入口/收口/验收/推进并提交；进入 Phase C1 | 进行中 |
+| 01:26–01:29 | B-1 收口 | 最终收据+review addendum 提交 `aab963a`；Phase B 完成 | 工作树 clean；B 全部 DoD 闭环 |
+| 01:29–01:38 | C1 实现 | 新 viewport.py（工作区/DPI/fit/compact/clamp/scale 解析）；run_ui --ui-info/--sim-workarea（不建窗）；tests/test_ui_viewport.py 9 tests；实测本机 2560×1392/full、模拟1366×728/compact | collect 657；focused 20 files 165 passed；报告 m110 |
+| 01:38+ | C1 收尾 | 文档；提交；全量 gate；clean-clone；reviewer；开始 C2 | 进行中 |
 
 ## 2. 关键决策与发现
 
@@ -25,6 +28,7 @@
 - **BFS 避免乘积爆炸**：P2 菜单内部状态 ~14 页签×行；若从每个可达来源态展开 MENU 内部状态，8s 已 19.6 万状态。改为非菜单态全量 BFS + 13 来源等价类逐一 MENU 进入/退出验证，保留 caption 一致性回归且测试快速通过。
 - **P2 导航语义**：根页 4WL/4WR 跨 14 页签循环（宿主替代真机 Q/R）；子菜单 4WL/4WR 改 HostParams；只读 detail 4WL/4WR/4WOK 只提示；Playback 内 MENU 从 B1 起并恢复原 page/caption/内部状态。
 - **计划排序**：先 B（高确定性、用户可直接感知菜单）→ C（响应式/真实输入/打包/长稳）→ A（高风险时间盒，m107 侦察已并行完成）→ D/Docs 收口。
+- **C1 分步**：先做不改变现有窗口/像素的纯逻辑/只读诊断（viewport.py + --ui-info + 9 tests），避免在未掌握真实面板尺寸时直接改布局；实测切页签/子菜单/只读页布局预算与 100% 基线；C2 再接入 fit/compact/面板 work-area 安全策略/--ui-scale。
 
 ## 3. Phase A 并行侦察（只读子代理，00:04–00:20）
 
