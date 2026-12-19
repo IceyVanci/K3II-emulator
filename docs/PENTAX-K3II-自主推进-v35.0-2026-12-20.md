@@ -10,7 +10,9 @@
 | 00:01 | 启动 | 读取本机时间；建 goal；读计划；时钟/仓库 clean 核对 | goal active；`git rev-parse` `dbddfe8` |
 | 00:02–00:20 | B-1 实现 | 读手册文本/PDF、hostmenu P2 数据/模型、render_menu、RealStatusSource 状态机/help/info、测试重写与 BFS 改造 | collect 646；focused 154；隐藏 Tk smoke 过 |
 | 00:20–00:28 | B-1 核对 | m106 子代理对照 PDF 渲染页核对；纠正 A3/A4/D1/A1 层级；E-Dial 13 行、D1 LCD、HDR 组；值/默认/ASCII 边界；README/CLI 文案 | hostmenu+realscreen_menu 23 passed |
-| 00:28+ | B-1 收口 | 四文档初稿；全量 gate；clean-clone；复核；提交 | 待填 |
+| 00:29–00:38 | B-1 gate | 初稿四文档+README+m108；提交 `a6b2e9e`；全量 gate | 646 passed/416.35s；四项 457.9s；AV149；exit 0 |
+| 00:38–00:42 | B-1 辅助 | verify_evening/selfcheck/demo、无字体、隐藏 Tk smoke 日志、8+1 张正式图归档 | 全部 exit 0；no-font 166 passed,5 skipped；smoke 过 |
+| 00:42+ | B-1 收尾 | 文档填数；clean-clone；等 reviewer-v35-b；Phase C 侦察 | 进行中 |
 
 ## 2. 关键决策与发现
 

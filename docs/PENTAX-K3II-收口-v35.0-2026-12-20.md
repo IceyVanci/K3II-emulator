@@ -29,9 +29,9 @@
 
 - collect **646**（+12）；源 `def test_` **632**；19 UI focused 文件 **154 passed**；`test_ui_hostmenu.py` + `test_ui_realscreen_menu.py` 共 **23 passed**。
 - 回归网：`test_playback_caption_matches_state_for_all_reachable_states` 改造为：非菜单态完整 BFS（跳过 MENU 的内部状态乘积）+ 13 类来源（status/panel A·LV·C/select/liveview/pb_std/pb_select/pb_detail still·movie/pb_hist/pb_hist_rgb/pb_none）逐一验证 MENU 入口（A1/B1）与退出恢复。避免 P2 menu(14 tabs×rows) × 来源态大乘积导致测试超时。
-- 隐藏 Tk smoke：`_analysis/refs/v35_menu_click_smoke.py` 通过；日志待归档 `_analysis/m108_v35_click_smoke.txt`。
-- 视觉：`_analysis/refs/v35_menu_p2_sheet.png`（A1/A3/A4/D1 root、E-Dial detail 7–13/13、Image Capture 子菜单）；正式图归档 `docs/images/k3ii-v35-*.png`。
-- 全量 gate：待跑（目标：646 passed / 0 skipped；记录于 §5）。clean-clone：待跑。doc audit / consistency：见 §5。
+- 隐藏 Tk smoke：`_analysis/refs/v35_menu_click_smoke.py` 通过；日志 `_analysis/m108_v35_click_smoke.txt`。
+- 视觉：8 张单图 + 接触表归档 `docs/images/k3ii-v35-menu-*.png`（480×320 宿主 PIL 渲染；图内文字为画面内建标注）；接触表见入口文档 §2。
+- 全量 gate（HEAD `a6b2e9e`）：**646 passed, 0 skipped, 1 warning in 416.35s**（四项 457.9s；AV 149；exit 0；`_analysis/m108_gate_v35_b.txt`）。clean-clone：待跑（见 §5）。
 
 ## 4. 诚实边界 / 已知未做（Phase B 范围）
 
@@ -40,14 +40,16 @@
 - 未做：真实输入点击（仅隐藏 Tk 回调 + 后续 Phase C 真输入 smoke）；屏幕本身不可点；无发布/打包；固件自然链路未动（Phase A 仅只读侦察，见 `m107_phase_a_scout.md`）。
 - 旧 `--camera/--fwmenu` 固件字库菜单路径与 `k3ii/ui/fwmenu.py` 未改。
 
-## 5. 验证收据（待运行后填）
+## 5. 验证收据
 
-- 提交：TBD
-- 全量 gate：TBD
-- verify_evening/selfcheck/demo：TBD
-- clean-clone（HEAD TBD）：TBD
-- 文档门禁：consistency 全部一致；doc audit 0 未解释（TBD）。
-- reviewer-v30 独立复核：TBD。
+- 实现/文档提交：`a6b2e9e`（v35.0 Phase B P2；14 files changed, +2372/−373；含 m106/m107/m108 与四份 v35 文档初稿）。
+- 全量 gate：`_analysis/m108_gate_v35_b.txt`（2026-12-20 00:31–00:38 本机）：pytest 417.0s → **646 passed, 1 warning in 416.35s**；verify_all 26.3s（严格基线通过）；verify_lv 13.7s；consistency 0.8s；四项全部通过 457.9s；AV 噪声 149 行；wrapper exit 0（00:38:46）。
+- verify_evening/selfcheck/demo：全部 exit 0（`_analysis/m108_verify_evening.txt` 结论全部通过；`m108_selfcheck.txt` 自检结果全部通过；`m108_demo_fast.txt` exit 0）；均 00:41:39 前后完成。
+- 无字体：166 passed, 5 skipped in 8.59s，exit 0（`_analysis/m108_nofont.txt`；WINDIR 指向不存在字体目录，20 个 UI/session 文件）。
+- 文档门禁：consistency 全部一致（入口 646 / README 646 / 源 def 632 / collect 646）；doc audit 命中 166、已解释 166、未解释 0（注意：m108/m106 新增文本会+命中；收口复核时以实际输出为准）。
+- 图片：`docs/images/k3ii-v35-menu-*.png`（8 单图 + 接触表；其中 `k3ii-v35-menu-contact-sheet.png` sha256 前缀 `1cfb91ff8d23`）。
+- clean-clone（HEAD TBD）：待跑。
+- reviewer-v30 / reviewer-v35-b 独立复核：待收。
 
 ## 6. 下一阶段
 

@@ -30,12 +30,14 @@
 6. A1 第 3 行 Image Capture Settings：4WOK 进可调子菜单；4WD 选 JPEG Recorded Pixels；4WR → 14M、4WL → 24M；4WOK 确认（回 root 提示 confirmed…）；子菜单 MENU 取消回 root；root MENU 退出。
 7. 任意页点 **PLAY** 进 Playback（Standard/Detailed 等）→ 点 **MENU**：进入 B1（标题 Playback，6 行 Slideshow/Quick Zoom/...）；4WOK 进 Slideshow 只读 4 子项；MENU 回 root，再 MENU 退回原 Playback 页与 caption。
 
-## 2. 验证摘要（随 gate / clean-clone 更新）
+## 2. 验证摘要
 
-- 测试：collect **646** / 源 def **632**；focused 19 UI 文件 **154 passed**；+session 见推进记录；全量 gate 见 `_analysis/m108_gate_*`（待跑）。
-- 隐藏 Tk click smoke：`_analysis/refs/v35_menu_click_smoke.py` 通过（见 `_analysis/m108_v35_click_smoke.txt`，待存）。
-- 视觉：PIL 接触表 `_analysis/refs/v35_menu_p2_sheet.png`（A1/A3/A4/D1 root、E-Dial 只读页 7–13/13、Image Capture 子菜单）；正式图 `docs/images/k3ii-v35-*.png` 随收口归档。
-- Clean-clone：见 [收口 v35.0](PENTAX-K3II-收口-v35.0-2026-12-20.md) 与推进记录。
+- 测试：collect **646** / 源 def **632**；focused 19 UI 文件 **154 passed**；`test_ui_hostmenu.py` + `test_ui_realscreen_menu.py` 23 passed；+session 17 passed（见 gate）。
+- **全量 gate（HEAD `a6b2e9e`，2026-12-20 00:38:46 本机）**：**646 passed, 0 skipped, 1 warning in 416.35s**（pytest 417.0s；verify_all 26.3s；verify_lv 13.7s；consistency 0.8s；四项 **457.9s**；AV 噪声 149 行；wrapper exit 0；日志 `_analysis/m108_gate_v35_b.txt`）。
+- 辅助：verify_evening exit 0（全部通过）；`run_ui.py --selfcheck` exit 0（全部通过）；`run_demo.py --fast` exit 0；无字体（WINDIR 指向无字体目录，20 UI/session 文件）**166 passed, 5 skipped in 8.59s** exit 0（`_analysis/m108_nofont.txt`、`m108_verify_evening.txt`、`m108_selfcheck.txt`、`m108_demo_fast.txt`）。
+- 隐藏 Tk click smoke：`_analysis/refs/v35_menu_click_smoke.py` 通过（日志 `_analysis/m108_v35_click_smoke.txt`）。
+- 视觉（宿主 PIL，480×320）：[接触表](images/k3ii-v35-menu-contact-sheet.png)（第一行 Lens Correction 只读 / E-Dial 只读 7–13/13 / Image Capture 子菜单 / Playback B1；第二行 A1/A2/A4/D1 根页）；单图 `docs/images/k3ii-v35-menu-{a1-root,a2-root,a4-root,d1-root,playback-b1,a2-lens-readonly,a4-edial-readonly,image-capture-submenu}.png`。
+- Clean-clone / reviewer：见 [收口 v35.0](PENTAX-K3II-收口-v35.0-2026-12-20.md)（待跑项会在完成后补录）。
 
 ## 3. 诚实边界（必读）
 

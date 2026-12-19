@@ -67,7 +67,7 @@
 - `tests/test_ui_realscreen.py`：更新 `test_play_enters_playback_and_returns_to_origin`（Playback MENU 现进 B1）；BFS 测试改为非菜单态 BFS + 13 来源等价类 MENU 进入/退出验证（原因见 §5；避免来源态×菜单内部态乘积导致超时）。
 - 计数：全仓 collect **646**（+12）；源 `def test_` **632**；19 UI focused **154 passed**；`test_ui_hostmenu + test_ui_realscreen_menu` **23 passed**；+session 17（既有全过，见 gate）。
 - 隐藏 Tk click smoke：`_analysis/refs/v35_menu_click_smoke.py` 真实 `TkApp` + `key_canvas.event_generate('<Button-1>')` 点击路径通过；日志 `_analysis/m108_v35_click_smoke.txt`。覆盖：13 键两行布局、A1 Exposure P→capture→submenu 改像素 14M/24M→4WOK confirm→4WL 回绕 E4、E4→A2 Lens 只读 detail 不写 HostParams、A4 E-Dial 4WD 到行→13 行窗口→4WU 回绕 Rotation Direction→只读提示、Playback MENU→B1→Slideshow detail→退出恢复 pb_std caption、帮助 P2 标题/退出恢复状态屏帮助。
-- 视觉：`_analysis/refs/v35_menu_p2_visual.py` 生成 `v35_menu_p2_sheet.png`（A1/A3/A4/D1 root、E-Dial readonly index 12、Image Capture submenu），人工看图确认页签高亮/类别图标/7 行窗口/右列 fit；正式 docs 图后续保存。
+- 视觉：`_analysis/refs/v35_menu_p2_visual.py` 生成 `v35_menu_p2_sheet.png`（A1/A3/A4/D1 root、E-Dial readonly index 12、Image Capture submenu），人工看图确认页签高亮/类别图标/7 行窗口/右列 fit；正式图归档 `docs/images/k3ii-v35-menu-*.png`（8 单图 + 接触表，接触表 sha256 前缀 `1cfb91ff8d23`）。
 
 ## 5. 问题、失败与调整记录（自主推进）
 
@@ -83,6 +83,11 @@
 - 未改 `fwmenu.py` 的固件字库菜单路径；`--camera/--fwmenu` 仍独立演示/推断边界。
 - 未做真实系统鼠标/物理键盘输入（隐藏 Tk 点击 + CUA 截图/Phase C 真实输入 smoke 后续）；屏幕不可点（下方虚拟键）；不宣称相机真实拍摄/菜单。
 
-## 7. 收口数据（gate/clean-clone/review 回填）
+## 7. 收口数据
 
-- 门禁/提交/清克隆/复核结果待运行后回填（见本文末尾追加与收口 v35.0）。
+- 提交：`a6b2e9e`（代码+测试+文档初稿；14 files changed，+2372/−373）。
+- 全量 gate（HEAD `a6b2e9e`，00:31–00:38）：`_analysis/m108_gate_v35_b.txt`：**646 passed, 0 skipped, 1 warning in 416.35s**；pytest 417.0s；verify_all 26.3s；verify_lv 13.7s；consistency 0.8s；四项 457.9s；AV 噪声 149；wrapper exit 0。
+- 辅助：verify_evening exit 0（全部通过）；selfcheck exit 0（全部通过）；demo --fast exit 0；无字体 **166 passed, 5 skipped in 8.59s** exit 0（`m108_nofont.txt`）。
+- 隐藏 Tk smoke：`_analysis/refs/v35_menu_click_smoke.py` 通过，日志 `_analysis/m108_v35_click_smoke.txt`。
+- 文档门禁：consistency 全部一致；doc audit 未解释 0（实跑见收口 v35.0 §5）。
+- clean-clone / 独立复核：待追加（收口 v35.0 §5 后续节）。
