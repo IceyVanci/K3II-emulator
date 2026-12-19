@@ -44,6 +44,9 @@ def _dir_stats(*dirs):
 
 def plan_groups(python_prefix, repo, include_checkpoint=True):
     pp = pathlib.Path(python_prefix); repo = pathlib.Path(repo); sp = pp / 'Lib' / 'site-packages'
+    image_req = repo / '_analysis' / 'p0_image.bin'
+    if not image_req.exists():
+        raise SystemExit('缺必需资产（不能计划/构建便携包）: %s' % image_req)
     groups = []
     def add(name, srcs, optional=False, note=''):
         existing = [pathlib.Path(s) for s in srcs if pathlib.Path(s).exists()]
@@ -66,7 +69,7 @@ def plan_groups(python_prefix, repo, include_checkpoint=True):
     total_files = sum(g['files'] for g in groups); total_bytes = sum(g['bytes'] for g in groups)
     return {'groups': groups, 'total_files': total_files, 'total_bytes': total_bytes,
             'python_version': sys.version.split()[0], 'python_prefix': str(pp),
-            'assets': {'p0_image_bin': {'size': (repo / '_analysis' / 'p0_image.bin').stat().st_size},
+            'assets': {'p0_image_bin': {'size': image_req.stat().st_size},
                        'boot_k3s_included': include_checkpoint and (repo / '_checkpoints' / 'boot.k3s').exists()},
             'fonts_included': False, 'pyinstaller_available': bool(importlib.util.find_spec('PyInstaller'))}
 
@@ -95,11 +98,37 @@ def copy_tree(src, dst, skip_names=()):
 
 
 def build(out, zip_path, python_prefix, repo, include_checkpoint=True, replace=False, verify=False):
+    repo = pathlib.Path(repo).resolve()
+    if not (repo / 'run_ui.py').is_file():
+        raise SystemExit('--repo 不是项目根（缺 run_ui.py）: %s' % repo)
     out = pathlib.Path(out).resolve(); zip_path = pathlib.Path(zip_path).resolve() if zip_path else None
+    if out == repo or out in repo.parents or out == pathlib.Path(out.anchor):
+        raise SystemExit('拒绝危险 --out（项目根/其父/盘符根）: %s' % out)
+    if zip_path is not None and (zip_path == out or out in zip_path.parents):
+        raise SystemExit('--zip 不能位于 --out 目录内（避免递归自包含）: %s' % zip_path)
     if out.exists():
+        if not out.is_dir(): raise SystemExit('--out 已存在且不是目录: %s' % out)
         if not replace: raise SystemExit('目标已存在（显式 --replace 才覆盖）: %s' % out)
-        if out == repo or out == pathlib.Path(repo).anchor: raise SystemExit('拒绝覆盖危险路径')
-        shutil.rmtree(out)
+        old_manifest = out / 'PORTABLE_MANIFEST.json'
+        ours = False
+        if old_manifest.is_file():
+            try: ours = json.loads(old_manifest.read_text(encoding='utf-8')).get('schema') == 'portable-build-v1'
+            except Exception: ours = False
+        if ours:
+            shutil.rmtree(out)
+        elif not any(out.iterdir()):
+            out.rmdir()
+        else:
+            raise SystemExit('拒绝 --replace 非本工具构建的已有目录（缺 PORTABLE_MANIFEST.json/非空）: %s' % out)
+    if zip_path is not None and zip_path.exists():
+        if not replace: raise SystemExit('--zip 已存在（显式 --replace 才覆盖）: %s' % zip_path)
+        old_m = pathlib.Path(str(zip_path) + '.manifest.json')
+        ours_zip = False
+        if old_m.is_file():
+            try: ours_zip = json.loads(old_m.read_text(encoding='utf-8')).get('schema') == 'portable-build-v1'
+            except Exception: ours_zip = False
+        if not ours_zip:
+            raise SystemExit('拒绝覆盖非本工具生成的既有 zip（缺同名 .manifest.json）: %s' % zip_path)
     out.mkdir(parents=True)
     pp = pathlib.Path(python_prefix); plan = plan_groups(pp, pathlib.Path(repo), include_checkpoint)
     for n in ROOT_FILES:
@@ -127,17 +156,17 @@ def build(out, zip_path, python_prefix, repo, include_checkpoint=True, replace=F
         'rem PENTAX K-3 II 固件模拟器便携目录（v35.0 评估构建，不发布/未签名）',
         'setlocal',
         'cd /d "%~dp0"',
-        'set PYTHONDONTWRITEBYTECODE=1',
-        'if "%~1"=="" (start "" "%~dp0pythonw.exe" -B run_ui.py --realscreen) else ("%~dp0python.exe" -B run_ui.py %*)',
+        'rem -sE: ignore user site-packages and PYTHONPATH (package-only deps); -B no pyc',
+        'if "%~1"=="" (start "" "%~dp0pythonw.exe" -sE -B run_ui.py --realscreen) else ("%~dp0python.exe" -sE -B run_ui.py %*)',
         'endlocal',
     ]
     (out / 'run_portable.bat').write_text('\r\n'.join(launcher) + '\r\n', encoding='utf-8')
     readme = [
         'PENTAX K-3 II 固件模拟器 · v35.0 便携评估目录（2026-12-20，未发布/未签名）',
         '',
-        '直接运行（控制台）：python.exe -B run_ui.py --realscreen',
+        '直接运行（控制台）：python.exe -sE -B run_ui.py --realscreen（-sE 隔离用户 site/PYTHONPATH）',
         '双击/无控制台：run_portable.bat（pythonw.exe；stdout 为空需 run_ui 有 None guard，C4 已加）',
-        '诊断：python.exe -B run_ui.py --ui-info；自检：python.exe -B run_ui.py --selfcheck（不建窗）',
+        '诊断：python.exe -sE -B run_ui.py --ui-info；自检：python.exe -sE -B run_ui.py --selfcheck（不建窗）',
         '',
         '内容：完整 CPython 运行时（非 embeddable）+ Tcl/Tk + unicorn 2.1.4 + Pillow 12.1.1 + 项目代码。',
         '资产：_analysis/p0_image.bin 必需（16.8MB）；_checkpoints/boot.k3s 可选（缺失→cold 状态面板）。',
@@ -146,6 +175,16 @@ def build(out, zip_path, python_prefix, repo, include_checkpoint=True, replace=F
         '边界：仅 Windows x64 本机验证；不发布/不上传/未签名；无 PyInstaller/exe 单文件。',
     ]
     (out / 'PORTABLE_README.txt').write_text('\n'.join(readme) + '\n', encoding='utf-8')
+    notices = [
+        'Third-party notices (metadata-level, not legal advice; v35 C4 evaluation build)',
+        'CPython 3.13.12: PSF License; see LICENSE.txt in package root.',
+        'Tcl/Tk: license files under tcl/ directory as shipped with CPython install.',
+        'Pillow 12.1.1: License-Expression: MIT-CMU; see Lib/site-packages/pillow-12.1.1.dist-info/licenses/LICENSE.',
+        'unicorn 2.1.4: installed dist-info METADATA declares "License: BSD License"; the installed wheel has no separate license file, so upstream terms apply and should be bundled before any redistribution.',
+        'Windows fonts: NOT included (system fonts are used at runtime; missing -> fallback).',
+        'This directory/zip is an unpublished local evaluation artifact, unsigned and not for redistribution.',
+    ]
+    (out / 'PORTABLE_THIRD_PARTY_NOTICES.txt').write_text('\n'.join(notices) + '\n', encoding='utf-8')
     # 实际拷贝后的统计与清单
     copied_files = sum(1 for p in out.rglob('*') if p.is_file())
     copied_bytes = sum(p.stat().st_size for p in out.rglob('*') if p.is_file())
@@ -156,34 +195,57 @@ def build(out, zip_path, python_prefix, repo, include_checkpoint=True, replace=F
                 'actual_files_before_manifest': copied_files, 'actual_bytes_before_manifest': copied_bytes,
                 'assets': plan['assets'], 'fonts_included': False, 'pyinstaller_available': plan['pyinstaller_available'],
                 'licenses_metadata': {n: list(_license_for(n.split('-')[0] + '-')) for n in ('unicorn', 'Pillow')},
+                'third_party_notices': 'PORTABLE_THIRD_PARTY_NOTICES.txt',
                 'omitted': ['Windows fonts (licensing)', 'PyInstaller/single-file exe (not installed; not used)',
                             'stdlib test/idlelib/turtledemo/ensurepip/venv/lib2to3/pydoc_data, most site-packages',
                             'repo docs/tests/_analysis refs/_ghidra/_research', 'extra checkpoints beyond boot.k3s'],
                 'verified_commands': []}
     if verify:
-        env = dict(os.environ); env.pop('PYTHONPATH', None); env['PYTHONDONTWRITEBYTECODE'] = '1'
+        env = dict(os.environ); env.pop('PYTHONPATH', None); env['PYTHONDONTWRITEBYTECODE'] = '1'   # 双保险（另用 -sE）
         pyx = str(out / 'python.exe')
         def run(cmd, timeout=60):
             p = subprocess.run(cmd, cwd=str(out), env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
             return {'cmd': cmd, 'rc': p.returncode, 'stdout_tail': p.stdout[-1500:], 'stderr_tail': p.stderr[-800:]}
-        v = run([pyx, '-B', '-c', 'import sys, unicorn, PIL, tkinter; print(sys.executable); print(sys.prefix); print(unicorn.__version__, PIL.__version__)'])
-        vi = run([pyx, '-B', 'run_ui.py', '--ui-info'])
-        manifest['verified_commands'] = [v, vi]
-        manifest['verify_ok'] = bool(v['rc'] == 0 and vi['rc'] == 0 and '2.1.4 12.1.1' in v['stdout_tail']
-                                     and 'ui-viewport-v1' in vi['stdout_tail'])
-        if not manifest['verify_ok']: raise SystemExit('便携运行时自验失败: %r' % ([v, vi],))
+        v = run([pyx, '-sE', '-B', '-c', 'import sys, unicorn, PIL, tkinter; print(sys.executable); print(sys.prefix); print(unicorn.__version__, PIL.__version__)'])
+        vi = run([pyx, '-sE', '-B', 'run_ui.py', '--ui-info'])
+        vs = run([pyx, '-sE', '-B', 'run_ui.py', '--selfcheck'])
+        manifest['verified_commands'] = [v, vi, vs]
+        manifest['verify_ok'] = bool(v['rc'] == 0 and vi['rc'] == 0 and vs['rc'] == 0 and '2.1.4 12.1.1' in v['stdout_tail']
+                                     and 'ui-viewport-v1' in vi['stdout_tail'] and '全部通过' in vs['stdout_tail'])
+        if not manifest['verify_ok']: raise SystemExit('便携运行时自验失败: %r' % ([v, vi, vs],))
+        # 自检会在包的 _analysis/ 写 frame_selfcheck_*.png；清掉后重新统计，保证 manifest/zip 不含验证产物。
+        for fp in (out / '_analysis').glob('frame_selfcheck_*.png'):
+            try: fp.unlink()
+            except OSError: pass
+        for junk in (out / 'debug.log',):
+            if junk.exists():
+                try: junk.unlink()
+                except OSError: pass
+        copied_files = sum(1 for p in out.rglob('*') if p.is_file())
+        copied_bytes = sum(p.stat().st_size for p in out.rglob('*') if p.is_file())
+        manifest['actual_files_before_manifest'] = copied_files
+        manifest['actual_bytes_before_manifest'] = copied_bytes
     manifest['actual_files'] = copied_files + 1   # + PORTABLE_MANIFEST.json 自身
+    manifest['actual_bytes_note'] = 'actual_bytes_before_manifest + manifest file size; zip embeds manifest'
     (out / 'PORTABLE_MANIFEST.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     zip_info = None
     if zip_path:
         zip_path.parent.mkdir(parents=True, exist_ok=True)
-        if zip_path.exists(): zip_path.unlink()
-        with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-            for p in sorted(out.rglob('*')):
-                if p.is_file(): z.write(p, pathlib.Path(out.name) / p.relative_to(out))
+        zip_tmp = zip_path.with_name(zip_path.name + '.tmp')
+        try:
+            with zipfile.ZipFile(zip_tmp, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+                for p in sorted(out.rglob('*')):
+                    if p.is_file(): z.write(p, pathlib.Path(out.name) / p.relative_to(out))
+            os.replace(zip_tmp, zip_path)
+        finally:
+            if zip_tmp.exists():
+                try: zip_tmp.unlink()
+                except OSError: pass
         zip_info = {'path': str(zip_path), 'bytes': zip_path.stat().st_size, 'sha256': sha256_file(zip_path),
                     'files': sum(1 for p in out.rglob('*') if p.is_file())}
-        (pathlib.Path(str(zip_path) + '.manifest.json')).write_text(json.dumps({**manifest, 'zip': zip_info}, ensure_ascii=False, indent=2), encoding='utf-8')
+        mtmp = pathlib.Path(str(zip_path) + '.manifest.json.tmp')
+        mtmp.write_text(json.dumps({**manifest, 'zip': zip_info}, ensure_ascii=False, indent=2), encoding='utf-8')
+        os.replace(mtmp, pathlib.Path(str(zip_path) + '.manifest.json'))
     return {'out': str(out), 'zip': zip_info, 'manifest_actual_files_before': copied_files,
             'manifest_actual_bytes_before': copied_bytes, 'verify_ok': manifest.get('verify_ok')}
 

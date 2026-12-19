@@ -22,22 +22,23 @@
 
 ### 2.2 实测体积/内容（最终构建 2026-12-20 02:54 +08）
 
-- 目录：`_analysis/refs/portable_v35/PENTAX-K3II-v35.0-portable/`；**1,881 文件 / 130,574,074 B（manifest 前；≈124.5 MiB）**。
-- zip：`_analysis/refs/portable_v35/PENTAX-K3II-v35.0-portable.zip`；**43,035,454 B（≈41.04 MiB）**；SHA-256 **`4c0b417cb319260c7b7dc2a5fa1f755a5a834e4f88756e25d3874b8c2ab8543b`**；1,881 files；manifest 副本 `.zip.manifest.json`。
+- 目录（构建后清理验证产物；无运行污染）：`_analysis/refs/portable_v35/PENTAX-K3II-v35.0-portable/`；manifest 前 **1,881 文件 / 130,580,267 B**；写入 `PORTABLE_MANIFEST.json`（24,784 B）后 **1,882 文件 / 130,605,051 B（≈124.55 MiB）**。plan 估算 1,878 文件 / 130,578,184 B（差 3 个是 README/bat/第三方 notices）。
+- zip（最终构建，2026-12-20 03:18 +08）：`_analysis/refs/portable_v35/PENTAX-K3II-v35.0-portable.zip`；**43,038,909 B（≈41.05 MiB）**；SHA-256 **`e4f99069f672501b09c4a3873cef3094d1a4a396520fea067e964276f2885765`**；**1,882 entries**（含 manifest；`_analysis` 只有 p0_image.bin，无 selfcheck/运行产物）；同名 `.zip.manifest.json`。
 - 计划分组（plan）：python_launcher 7 / 6.3 MiB（python.exe/pythonw.exe/python313.dll/python3.dll/vcruntime×2/LICENSE.txt）；DLLs 43 / 14.4 MiB；tcl 1,027 / 5.3 MiB；stdlib 550 / 9.6 MiB（含 tkinter，排除 test/idlelib/turtledemo/ensurepip/venv/lib2to3/pydoc_data 及 site-packages）；runtime_third_party 164 / 71.0 MiB（unicorn、unicorn-2.1.4.dist-info、PIL、pillow-12.1.1.dist-info）；project_code 85 / 1.0 MiB（run_ui.py/run_demo.py/k3ii/tools）；asset_image_required 1 / 16.1 MiB；asset_checkpoint_optional 1 / 0.8 MiB。
-- 许可元数据（来自已安装 dist-info `METADATA`，非法律意见）：unicorn `License: BSD License`；Pillow `License-Expression: MIT-CMU`；CPython `LICENSE.txt` 随包；Tcl/Tk 自带目录文件；Windows 字体未分发。
+- 许可元数据（来自已安装 dist-info `METADATA`，非法律意见）：unicorn `License: BSD License`；Pillow `License-Expression: MIT-CMU`（含 `licenses/LICENSE` 78KB）；CPython `LICENSE.txt` 随包；Tcl/Tk 自带目录文件；Windows 字体未分发。`PORTABLE_THIRD_PARTY_NOTICES.txt` 记录：**unicorn 已安装 wheel 未附独立 license 文本**（仅 METADATA 声明 BSD），再分发前须补齐上游全文；本包不发布。
 - 未收：repo docs/tests/_analysis refs/_ghidra/_research、Stdlib tests、其余 site-packages、多检查点、字体、PyInstaller 单文件 exe。
 
 ### 2.3 实证
 
-- 构建命令：`tools/build_portable.py --out ... --zip ... --verify --replace` → exit0；`verify_ok=true`；内置 `verified_commands` 两条 rc0。
-- 便携环境隔离运行（清空 PYTHONPATH/cwd=包目录）：`python.exe -B -c "import sys,unicorn,PIL,tkinter; ..."` rc0，输出自身 prefix 与 `2.1.4 12.1.1`。
+- 构建命令：`tools/build_portable.py --out ... --zip ... --verify --replace` → exit0；`verify_ok=true`；内置 `verified_commands` **三条** rc0（`-sE -B`：import 版本、`--ui-info`、`--selfcheck`）；验证后自动清理 `_analysis/frame_selfcheck_*.png` 再统计/manifest/zip（zip 内无验证产物）。
+- 便携环境隔离运行：默认命令带 `-sE -B`（忽略 user-site 与 PYTHONPATH）且 cwd=包目录；`python.exe -sE -B -c "import sys,unicorn,PIL,tkinter; ..."` rc0，输出自身 prefix 与 `2.1.4 12.1.1`。zip 解包后故意设 `PYTHONPATH=C:\nonexistent_poison_path` 并清空其它环境，`-sE -B --ui-info`/`--selfcheck`/`--screenshot` 仍 rc0 全过（`_analysis/refs/portable_extracted_selfcheck.txt`）。
 - 便携 `--ui-info`：rc0，win32 工作区 2560×1392；带 `--sim-workarea 1366x728 --ui-scale 1.25` → compact/fit 1034×672/simulated true/effective 1.25。
 - 便携 `--selfcheck`：rc0，四源采集与全部通过（日志 `_analysis/refs/portable_selfcheck_v35.txt`）。
 - **zip 解包独立验证**：`Expand-Archive` 到新目录后清空 PYTHONPATH，解包目录 `python.exe -B run_ui.py --ui-info --sim-workarea 1366x728 --ui-scale 1.25` rc0（simulated/compact/effective1.25）；`--selfcheck` rc0 全部通过（`_analysis/refs/portable_extracted_selfcheck.txt`）；验证后删除临时解包目录，保留 zip/构建目录。
 - 便携真实 UI 截图：`--realscreen --sim-workarea 1366x728 --ui-scale 1.25 --screenshot` rc0，1034×672 客户区 PNG（`docs/images/k3ii-v35-c4-portable-compact-s125.png`），可见紧凑滚动条/放大字体，无裁切错误。
-- 便携 `pythonw`：`tests/test_c4_tooling.py` 用本机 pythonw 跑 `--ui-info` rc0/非法 scale rc2（无控制台 guard）。
-- **未验/边界**：未双击 `run_portable.bat` 验证交互起窗（脚本与 pythonw 路径已静态检查；pythonw `--ui-info` 单测过）；未在无 Python 的干净 Windows 机器/干净系统镜像上测（本机仍安装 Python，但便携目录与 zip 解包目录 prefix/versions/selfcheck 均证明使用包内解释器；PYTHONPATH 清空）；未签名/未上传/未发布；无 exe 单文件。
+- 便携 `pythonw`/None guard（reviewer M1 后强化）：`tests/test_c4_tooling.py` 用 **DETACHED_PROCESS|CREATE_NO_WINDOW 且不重定向 stdio 的真实 pythonw** 包装器，记录到 `sys.stdout is None` 与 `sys.stderr is None` 均为 True，再 runpy `run_ui --ui-info` rc0、`main([--ui-scale 9])` rc2；旧测试 `capture_output` 是管道不能触发 None，已替换。
+- **安全（reviewer M3 后）**：`--replace` 仅允许删除带 `PORTABLE_MANIFEST.json(schema=portable-build-v1)` 的旧构建或空目录；拒绝 project 根/其父/盘符根 `--out`；拒绝覆盖无同名工具 manifest 的既有 zip；拒绝 `--zip` 位于 `--out` 内；zip 先写 `.tmp` 再 `os.replace`；`--check-only` 缺 p0_image 明确报错（测试覆盖）。
+- **未验/边界**：未双击 `run_portable.bat` 验证交互起窗（脚本与 pythonw 路径已静态检查；pythonw None guard 已真实验证）；未在无 Python 的干净 Windows 机器/干净系统镜像上测（本机仍安装 Python，但便携目录与 zip 解包目录 prefix/versions/selfcheck 均证明使用包内解释器；PYTHONPATH 清空）；未签名/未上传/未发布；无 exe 单文件。
 
 ## 3. UI soak（真实 run_ui，四窗，--auto）
 
@@ -48,6 +49,7 @@
 - 采样：Win32 `EnumWindows/GetWindowRect`（仅本进程可见 TkTopLevel，包含不可见 resize border，故比 CUA 可见 bounds 略大）、`GetProcessMemoryInfo`（WorkingSet/PrivateUsage/Peak）、`GetProcessTimes`（kernel/user CPU）、`GetProcessHandleCount`、`GetGuiResources`（GDI/USER）、`_analysis/frame*.png` mtime+size+sha256；5s 一次；settle 3s；结束 `WM_CLOSE` 关闭。
 - **auto 判定**：`--auto` 每 1.5s `session.run(100_000)` 后写回屏幕 PNG；示意屏 PNG 视觉字节不变但 mtime 更新。首次 30s 仅比较 sha 误报 `auto_updates=0`（已保留在 `ui_soak_30_initial_metric.*`）；修正为 mtime/hash 变化并按采样点统计连续写盘（`auto_update_samples` ≥ 样本数−2）。
 - 边界：不合成输入、不点菜单（C3 CUA 前台被拒不绕过，m112）；soak 证明自动帧持续/四窗稳定/资源趋势，不证明菜单真实点击可操作；GDI/USER 数值含 Tk 子窗，未做泄漏判定阈值以外的长期外推。
+- **reviewer-v35-c4 修复**：M2：window_counts 保留空窗采样，任一采样窗数≠期望即 fail；`alive` 中途死亡/单个存活采样 metrics 缺失也 fail；auto 阈值 `max(2,N-1)`（允许最多 1 个边界未命中），30/90/300 原样本用加固 summarize 复算仍全 PASS（6/6、18/18、60/60；window_counts 全 4）。M3 安全见 §2.3。Minor：首轮 metric 旧 schema 保留说明；soak 产物 12 个已入库（非 ignored）；`--check-only`/隔离/许可缺口已修或记录。
 
 ### 3.2 结果
 
@@ -59,7 +61,8 @@
 
 - 四窗 GetWindowRect（含不可见 resize border；稳定）：main `[8,8,1050,1332]`、float `[1061,7,529,447]`、body `[1061,668,804,319]`、controls `[1579,7,601,665]`。全部落在 work 2560×1392 内；无叠/可见 CUA bounds 见 m111 §3.2（main 15,8,1036×1325；float 1068,7,515×440；controls 1586,7,587×658；body 1068,668,790×312）。
 - auto 日志（`.log`）仅一条 unicorn 寄存器 warning + 已打开界面；进程全程存活；CPU 每 30s 约 +1.5–2.0s（auto 100k 步+抓帧），内存 ~194–195MiB 平台期，句柄/GDI 未见持续增长。
-- 初轮 30s 失败记录：`auto_updates=0` 仅因度量只看内容 hash；非产品故障；修正度量后同一真实行为连续观察 6/6、18/18、60/60。
+- 初轮 30s 失败记录：`auto_updates=0` 仅因度量只看内容 hash；非产品故障；修正度量后同一真实行为连续观察 6/6、18/18、60/60。`_analysis/soak_v35/ui_soak_30_initial_metric.*` 是旧度量（缺 `auto_update_samples` 字段）的历史失败样本，非最终通过收据；30/90/300 三份最终产物生成于 summarize 加固前，但用加固后函数对原样本复算均 PASS。
+- 加固 summarize 后未重跑 30/90/300s（仅判定逻辑加固，样本数据全满足；重跑会写新时间戳/无意义）；soak 数据/CSV/JSON 已入库 `_analysis/soak_v35/`（12 文件，非 ignored）。
 
 ## 4. 诚实边界/未做
 
@@ -75,11 +78,13 @@
 - 首轮 30s soak 的 auto 误报（见 §3.1）已修并保留原记录；另一条 30s 通过样本 `auto_update_samples=6/6`。
 - 控制台显示日文/中文标题乱码是 PowerShell 代码页，JSON/CSV 文件为 UTF-8；报告按 JSON 键值。
 
-## 6. 收据（最终 gate 后回填）
+## 6. 收据（reviewer 修复后待最终 gate 回填）
 
-- 提交：待填（C4_COMMIT）。
-- 测试：collect 待填（预期 677 = 673+4）；源 def 待填（663）；22 UI focused 181 不变；新增 `tests/test_c4_tooling.py` 4。
-- 全量 gate：待填（`_analysis/m113_gate_v35_c4.txt`）。
+- 初轮提交：`266df44`（gate 677 passed/364.82s/四项396.3s/AV149/exit0；clean-clone 首轮因主代理错写 `test_ui_c4_tooling.py` 文件名 focused/no-font 未跑，已改 `test_c4_tooling.py` 重跑；作为历史）。
+- **reviewer-v35-c4 初轮**（`_analysis/m113_review_v35_c4.md`）：**0 Blocker / 3 Major / 9 Minor / 8 Nit**；修复 M1（detached pythonw 真实 None + sentinel rc0/rc2）、M2（空窗/中途死亡/metrics 缺失/auto 连续阈值）、M3（--replace/--zip 安全、先校验后覆盖、拒绝危险路径）；Minor：-sE 隔离/clean notices/自检产物清理/检查清单/`--check-only` 缺资产/soak 产物入库口径/初始 metric 说明；unicorn 无 license 文本已记录缺口。addendum 待复核。
+- **修订后提交**：待填（C4_FIX_COMMIT）。
+- 测试：待填（预期 collect 678 = 673 + 5 C4；源 def 664；22 UI focused 181；+session 198）。
+- 全量 gate：待填（`_analysis/m113_gate_v35_c4_final.txt`）。
 - 辅助/无字体：待填。
-- clean-clone：待填（`_analysis/m113_clean_clone_v35_c4.txt`）。
-- 独立复核 reviewer-v35-c4：待填。
+- clean-clone：待填（`_analysis/m113_clean_clone_v35_c4_final.txt`）。
+- reviewer-v35-c4 addendum：待回填。

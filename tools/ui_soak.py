@@ -130,7 +130,7 @@ def summarize(samples, work, args, state):
     handles = [s['metrics']['handles'] for s in samples if s.get('metrics')]
     gdi = [s['metrics']['gdi'] for s in samples if s.get('metrics')]
     alive_end = bool(samples and samples[-1]['alive'])
-    diagrams = [s['windows'] for s in samples if s.get('windows')]
+    diagrams = [s.get('windows') or [] for s in samples]   # 保留空窗采样，不能在计数里被过滤掉
     base = diagrams[0] if diagrams else []
     last = diagrams[-1] if diagrams else []
     bounds_key = lambda ws_: sorted((w['title'], tuple(w['bounds'])) for w in ws_)
@@ -143,15 +143,21 @@ def summarize(samples, work, args, state):
                 in_work = False
     expected_n = 4 if args.panels else 1
     if not alive_end: reasons.append('process not alive at final sample')
-    if len(base) != expected_n: reasons.append('windows expected %d got %d' % (expected_n, len(base)))
+    if any(not s.get('alive') for s in samples): reasons.append('process died during soak')
+    if not samples: reasons.append('no samples')
+    elif any(len(w) != expected_n for w in diagrams):
+        reasons.append('window count mismatch: %r (expected %d at every sample)' % ([len(w) for w in diagrams], expected_n))
     if not bounds_stable: reasons.append('window bounds changed after settle')
     if not in_work: reasons.append('window bounds left work area')
     if not ws: reasons.append('no memory samples')
+    miss_metrics = [s.get('t_s') for s in samples if s.get('alive') and not s.get('metrics')]
+    if miss_metrics: reasons.append('metrics missing at samples: %r' % (miss_metrics[:5],))
     auto_updates = state.get('auto_updates', 0)
     auto_samples = state.get('auto_update_samples', 0)
     # 每次 auto 抓帧会用相同字节重写 PNG（示意屏内容不含 tick），所以 mtime 变化也计为一次帧写；
-    # 每个采样间隔都观察到写盘才算“auto 连续”；初始启动抓帧最多只占首采样一次。
-    if args.auto and auto_samples < max(2, len(samples) - 2):
+    # 几乎所有采样点都观察到写盘才算“auto 连续”：允许最多 1 个采样边界（启动/收尾抖动）未命中；
+    # 首采样已能含启动抓帧，故 2 采样小窗要求 2/2，6/18/60 采样要求 ≥5/17/59。
+    if args.auto and auto_samples < max(2, len(samples) - 1):
         reasons.append('auto frame writes not sustained: %d/%d samples changed' % (auto_samples, len(samples)))
     return {'alive_end': alive_end, 'expected_windows': expected_n, 'window_counts': [len(w) for w in diagrams],
             'windows_initial': base, 'windows_final': last, 'bounds_stable_after_settle': bounds_stable,

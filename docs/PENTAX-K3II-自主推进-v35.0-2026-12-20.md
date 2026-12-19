@@ -34,6 +34,9 @@
 | 02:52–02:54 | C4 工具/便携 | tools/ui_soak.py、tools/build_portable.py、tests/test_c4_tooling.py 4 tests；run_ui stdout/stderr None guard（pythonw --ui-info rc0/非法 scale rc2）；实测离线便携目录/zip（1,881 files；130,574,074B→zip 43,035,454B/SHA 4c0b417c…；verify_ok=true）；便携 info/selfcheck/compact125 截图 1034×672；zip 解包 info/selfcheck 过 | 4 C4 tests 过；collect677/源def663 |
 | 02:55–03:04 | C4 soak 30/90/300s | 真实 run_ui --realscreen --auto 四窗；Win32 采样 5s；首轮 30s hash-only 误报 auto=0 保留并改 mtime+采样连续；复测 30s/90s/300s | **全 PASS**：6/18/60 采样、auto 6/6/18/18/60/60、4 窗稳定全在 work；WS 193.3→194.8/最高194.9MiB；Private 166.8→167.1/最高167.3MiB；CPUΔ1.55/6.41/20.17s；句柄491–494/GDI204–210 |
 | 03:04–03:08 | C3/C4 文档+提交 | m112（C3 负结果）；m113（便携+soak）；入口/收口/验收/进度/README；提交 C4；后续 gate/clone/reviewer | 进行中 |
+| 03:08–03:12 | C4 初轮 gate | 提交 266df44；全量 gate | 677 passed/364.82s；四项396.3s；AV149；exit0 @03:12:42 |
+| 03:12–03:22 | C4 reviewer 修订 | reviewer-v35-c4：0 Blocker/3 Major/9 Minor/8 Nit；M1 detached pythonw 真 None sentinel（out_none/err_none true, rc0/rc2）；M2 summarize 空窗/中途死/metrics 缺失 fail + auto 阈值 N−1；M3 --replace/--zip 安全（仅本工具目录、拒危险路径/任意 zip、原子替换）；Minor -sE 隔离、验证自检产物清理、notices（unicorn 无 license 文本记录）、--check-only 缺资产、加固复算 30/90/300 全 PASS | +1 C4 test → collect678/源def664；便携重建最终 zip 43,038,909B/SHA e4f99069…f2885765/1,882 entries/含 manifest 目录 130,605,051B；解包+投毒 PYTHONPATH 隔离实测全过 |
+| 03:22+ | C4 复审收尾 | 填 m113/入口/收口/验收/README；提交修订；重跑全量 gate/辅助/无字体/clean-clone；reviewer addendum；之后 Phase A/D | 进行中 |
 
 ## 2. 关键决策与发现
 

@@ -117,15 +117,14 @@
 
 ### 9.2 C4 交付与实测
 
-- `tools/build_portable.py` 实际构建离线完整 CPython3.13.12+Tk+unicorn2.1.4+Pillow12.1.1 目录/zip：1,881 文件 / 130,574,074B（manifest 前≈124.5MiB），zip **43,035,454B（≈41.04MiB）** SHA-256 `4c0b417cb319260c7b7dc2a5fa1f755a5a834e4f88756e25d3874b8c2ab8543b`；必需镜像 16.8MB 已带、检查点可选已带、无 Windows 字体、无 PyInstaller（未安装）；`verify_ok=true`；便携/解包目录 `--ui-info`、`--selfcheck`、compact125 `--screenshot` 全 rc0；zip 解包新目录清 PYTHONPATH 后 info/selfcheck 全过。本地产物 `_analysis/refs/portable_v35/`（ignored，不提交/不发布）。
-- `tools/ui_soak.py` 真实四窗 `--auto` soak：30s/90s/300s 全 PASS（6/18/60 采样；4 窗每次；bounds 稳定全在 work；auto 6/6、18/18、60/60；WS 193.1–194.9MiB；Private 165.9–167.6MiB；CPU Δ 1.55/6.41/20.17s；句柄491–494；GDI204–210）。auto 帧字节不变需按 mtime 统计（首轮 30s hash-only 误报 0 已修并保留原记录）；soak 不伪造交互（C3 前台拒绝，菜单真实点击未验）。产物 `_analysis/soak_v35/ui_soak_{30,90,300}.{json,csv,log}`。
-- `tests/test_c4_tooling.py` **4 tests**（soak self-test/dry-run、summarize 失败路径、便携 check-only 计划/资产/排除、pythonw 无控制台 guard）→ collect **677**（673+4）；源 def **663**；22 focused 181；+session 198。`run_ui.py` stdout/stderr None guard。截图 `docs/images/k3ii-v35-c4-portable-compact-s125.png`；报告 `_analysis/m113_v35_c4_package_soak.md`。
+- `tools/build_portable.py` 实际构建离线完整 CPython3.13.12+Tk+unicorn2.1.4+Pillow12.1.1 目录/zip（reviewer 修复后最终）：plan 1,878/130,578,184B；目录 manifest 前 1,881 文件/130,580,267B、含 manifest **1,882 文件/130,605,051B（≈124.55MiB）**；zip **43,038,909B（≈41.05MiB）** SHA-256 `e4f99069f672501b09c4a3873cef3094d1a4a396520fea067e964276f2885765`、**1,882 entries**、无自检/运行产物；`-sE -B` 隔离 user-site/PYTHONPATH（投毒 PYTHONPATH 解包副本实测 info/selfcheck/compact125 全过）；必需镜像 16.8MB 已带、检查点可选已带、无字体、无 PyInstaller（未安装）；`verify_ok=true`（3 条命令）；`PORTABLE_THIRD_PARTY_NOTICES`（unicorn wheel 无独立 license 文本缺口记录）；本地 ignored 产物不提交/不发布；`--replace/--zip` 安全护栏 + 测试。
+- `tools/ui_soak.py` 真实四窗 `--auto` soak：30s/90s/300s 全 PASS（6/18/60 采样；4 窗每次；bounds 稳定全在 work；auto 6/6、18/18、60/60；WS 193.1–194.9MiB；Private 165.9–167.6MiB；CPU Δ 1.55/6.41/20.17s；句柄491–494；GDI204–210）。auto 字节不变需按 mtime 统计（首轮 30s hash-only 误报 0 保留历史）；加固 summarize（M2）：空窗采样/中途死/metrics 缺失 fail、auto 阈值 max(2,N−1)；原样本复算全 PASS。soak 不伪造交互（C3 前台拒绝，菜单真实点击未验）。产物共 12 文件入库 `_analysis/soak_v35/`（非 ignored）。
+- `tests/test_c4_tooling.py` **5 tests**（soak self-test/dry-run、summarize 失败路径强化、便携 check-only 计划/资产/排除、DETACHED pythonw 真 None guard、build safety replace/zip/缺镜像）→ collect **678**（673+5）；源 def **664**；22 focused 181；+session 198。`run_ui.py` stdout/stderr None guard（真 None 验证，reviewer M1）。截图 `docs/images/k3ii-v35-c4-portable-compact-s125.png`（最终重建后更新）；报告 `_analysis/m113_v35_c4_package_soak.md`、reviewer `_analysis/m113_review_v35_c4.md`。
 
-### 9.3 收据（待回填）
+### 9.3 收据（reviewer 修复后待最终 gate 回填）
 
-- 提交：待填（C4_COMMIT）。
-- 全量 gate：待填（`_analysis/m113_gate_v35_c4.txt`）。
-- 辅助/无字体：待填（预期无字体：22 focused181 + session17 + C4 4 = 202 exec，其中 5 skipped →197 passed,5 skipped；以实跑为准）。
-- clean-clone：待填（`_analysis/m113_clean_clone_v35_c4.txt`）。
-- reviewer-v35-c4：待填（`_analysis/m113_review_v35_c4.md`）。
+- 初轮提交：`266df44`（gate 677 passed/364.82s/四项396.3s/AV149/exit0；clean-clone 首轮因测试文件名笔误 focused/no-font 未跑，已修正并旧数据作废，作为历史）。
+- **reviewer-v35-c4 初轮**（`m113_review_v35_c4.md`）：**0 Blocker / 3 Major / 9 Minor / 8 Nit**；修订：M1 detached pythonw 真 None sentinel rc0/rc2；M2 window_counts 空窗/中途死/metrics 缺失/auto 阈值；M3 `--replace/--zip` 安全（仅本工具构建目录、拒绝危险路径/任意 zip、先校验后原子替换）；Minor `-sE` 隔离、自检产物清理、notices/许可缺口、`--check-only` 缺资产、加固 summarize、文档口径。addendum 待复核。
+- **修订后提交**：待填（C4_FIX_COMMIT）；测试 collect **678**（673+5）；源 def **664**；22 focused 181；+session 198。
+- **修订后全量 gate**：待填（`_analysis/m113_gate_v35_c4_final.txt`）；**辅助/无字体**：待填（预期 198 passed,5 skipped）；**clean-clone**：待填（`_analysis/m113_clean_clone_v35_c4_final.txt`）；reviewer addendum：待回填。
 - 边界：C3 真实输入未验；便携未发布/未签名/未在无 Python 干净机或非 Windows 验；未双击 bat 交互；soak 30/90/300s 仅本机 96DPI 单屏 origin 四窗 auto，不外推小时级无泄漏；不改固件/镜像/检查点/引擎/旧屏像素。
