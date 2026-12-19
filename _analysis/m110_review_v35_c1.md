@@ -150,3 +150,38 @@
 - 未运行 pytest/Tk/全量 gate/clean-clone（按 lead 要求）；`collect 657`、`20 focused 165 passed`、`10.25s` 等实跑结果未独立复跑，仅静态复核 `def test_`=643、新文件 9、19 个既有 focused 文件静态和 156（+9=165）与提交说明一致。
 - 未做真实 125%/150% DPI 屏测试（本机仅 96DPI 2560×1440），与作者声明一致；也未在无 unicorn 的环境实测 `--ui-info` 失败，M2 由导入链静态与探针 `sys.modules` 推得。
 - 探针为只读/进程内小脚本，无临时文件落盘；唯一副作用是文首披露的空 `--sim-workarea=` 误启动刷新 ignored `_analysis/frame_ui.png`，未改任何 tracked 文件；本报告是唯一写入的仓库文件（`_analysis/m110_review_v35_c1.md`）。
+
+---
+
+# 7. Addendum（第二轮只读复核 · 修复提交 `b28ad24` 相对 `d8cf23c`）
+
+- 复核时点：`HEAD b28ad24`，父 `d8cf23c`（diff 11 文件 +533/−161，含本报告入库、`k3ii/ui/__init__.py`、`viewport.py`、`run_ui.py`、`tests/test_ui_viewport.py`、README、m110、4 份 v35 docs）。方式：只读 diff/源码 + 只读小探针（`-B`、纯函数 + 仅 `--ui-info` 子进程/进程内 audit hook；**未跑 pytest/Tk/全量 gate，未再运行任何非 `--ui-info` 的 run_ui，无新增副作用/文件**）。工作树唯一 untracked 仍为并发 C2 的 `k3ii/ui/panel_layout.py`（非本提交）。
+- **结论：M1、M2 均闭环；m1–m6 全部闭环；N1/N2 闭环；未发现新的 Blocker/Major，未发现修复引入的功能回归。** 仅余 2 条文档/校验边界 Nit（N6/N7）与既有时点项（最终 gate/clean-clone 收据待回填）。
+
+## 7.1 逐项闭环确认
+
+| 上轮 finding | `b28ad24` 修复与复核证据 | 结论 |
+|---|---|---|
+| **Major M1** chrome 宽 16 未计入 | `viewport.py:223-241` 经 `_chrome_dims` 取 `(cw,ch)`：`full=(dw+cw+2m<=w) and (dh+ch+2m<=h)`、`max_w=max(1,w-cw-2m)`。探针：`classify 1066×1349=full`、`1065×1349=compact`、`1066×1348=compact`；`fit(1050×1349)=(1018,1293)`、`1024×768=(992,712)`、`800×600=(768,544)`、`320×240=(288,184)`、`20×20=(1,1)`。tests:21-61 锁边界/自定义 chrome/margin/非法 ValueError；m110/入口/验收改为 1066×1349、992/768。 | **闭环** |
+| **Major M2** `--ui-info` 包初始化加载 unicorn/EmulatorSession | `k3ii/ui/__init__.py:10-57` 改 PEP 562 惰性导出（`importlib.import_module`+`__getattr__` 缓存+`__dir__`）。审计探针 `run_ui.main(['--ui-info','--sim-workarea','1366x728'])`：`unicorn/tkinter/PIL/k3ii.engine/k3ii.ui.session/k3ii.ui.input/k3ii.ui.app` 全 **False**，仅 `k3ii.ui.viewport=True`；非代码文件 open 为空；随后 `from k3ii.ui import EmulatorSession, SessionError` 正常且 `unicorn` 仍未加载。tests:207-224（隔离进程导入断言）、tests:226-290（复制 run_ui 到无 `_analysis/_checkpoints` 临时目录 rc0 + sys.modules/audit hook + 空/非法/孤立 rc2）已把证明变成运行时测试；文档口吻同步为「未导入 TkApp、未实例化/启动 EmulatorSession、不启动引擎、不读镜像/检查点；诊断链不加载 unicorn/Tk/PIL/session」。 | **闭环** |
+| **Minor m1** clamp 留白临界越界 | `viewport.py:244-263`：`w<=ww` 时 `em=min(m,max(0,(ww-w)//2))` 收缩留白并夹取，仅 `w>ww` 贴 `l/t` 并保留溢出。探针：`(-100,-100,1359,700,1366×728)=(3,8)`（右缘 1362≤1366）、`1366×728→(0,0)`、`1367×729→(0,0)`；偏移 `(100,50,1400,800)/1395×800→(102,50)`（右缘 1497≤1500）。tests:98-128 覆盖临界/超大/偏移；超大 fallback 由 `l+m` 改 `l/t` 已同步 m110/docstring/测试。 | **闭环** |
+| **Minor m2** 空 `--sim-workarea=` | `run_ui.py:166,174` 改 `is not None`；探针 `--ui-info --sim-workarea=` rc2「参数错误…''」，孤立 `--sim-workarea=` rc2「仅用于 --ui-info…」；tests:253-259 覆盖并断言文案。 | **闭环** |
+| **Minor m3** `--ui-scale` CLI 措辞 | m110:29、入口:65、收口:72、验收:35 均明写「C1 没有 `--ui-scale` CLI；仅 API/诊断字段，C2 再新增并应用」；代码无该 flag，与文档一致。 | **闭环** |
+| **Minor m4** 输入校验 | `viewport.py:30-86,89-108` 新增 `_integer/_as_int_pair/_chrome_dims/_margin` 并用于 classify/fit/clamp。探针拒绝 `'1234'/dict/bool/非整 float/1e2/NaN/Inf`，`chrome=0/(16,)/(16,-1)/(16,1.5)`、`margin=True/-1` 均 ValueError；tests:38-43,79-95 覆盖；规范 `[0,0,'1280','720']`、`(0,0,100.0,200.0)` 仍接受。 | **基本闭环**（残余 Nit N7） |
+| **Minor m5** 资产/导入隔离未测 | tests:207-290 增加无资产临时目录副本运行、子进程 `sys.modules`+audit hook open 断言；CLI 正常/空/非法/孤立/help 全覆盖。 | **闭环** |
+| **Minor m6** 写死 96DPI | tests:159-173,243,252 改 `0.5<=dpi<=4.0` + `ui_scale_effective == resolve_ui_scale('auto', dpi_ratio)`；fake root 120→1.25 精确断言保留。 | **闭环** |
+| **Nit N1** `UI_SCALE_RANGE` 不存在 | m110:15 改列 `UI_SCALE_DEFAULT='auto'`、`UI_SCALE_MIN=0.75`、`UI_SCALE_MAX=2.0`（明注无 UI_SCALE_RANGE）。 | **闭环** |
+| **Nit N2** 回退来源不可区分 | `viewport.py:135-178,298-346` 增 `_probe_screen_size/_probe_work_area` 与 `screen_source/work_area_source`（win32/fallback/root/root_override/screen_fallback/simulated）；探针本机 `win32/win32`、模拟 `win32/simulated`；tests:152-190 覆盖 fake root/override。 | **闭环** |
+| **Nit N4** 舍入/NaN 文案 | NaN/inf 报错改「超出范围 …（含非有限数）」，`round(v,2)` 保留并由 tests:73 锁定。 | **行为闭环；文档残留 N6** |
+| **Nit N5 / 时点** | m110、入口、收口、验收的修订后提交/gate/clean-clone 仍「待填」；复核时 `_analysis/m110_gate_c1_final.txt` 尚不存在，README 已写「658 项全绿」。 | **待最终 gate 实跑后回填**（时点项，不计新缺陷） |
+
+## 7.2 残留 / 新发现（均 Nit，不阻塞）
+
+- **N6（新 Nit，注释/文档不一致）**：`k3ii/ui/viewport.py:205` 的 `resolve_ui_scale` docstring 仍是「显式数字需在范围内（非法抛 ValueError）」，**没有**写明显式值会 `round(v,2)`；而 `tests/test_ui_viewport.py:73` 写「显式值 round 到 2 位（docstring 明示）」、`_analysis/m110_v35_c1_viewport.md:19` 写「`round(v,2)`（docstring 明示）」——docstring 实际未明示。建议补一句「显式值四舍五入保留 2 位（如 1.005→1.0）」或删「docstring 明示」措辞。纯文案。
+- **N7（新 Nit，校验边界）**：`_as_int_pair`/`normalize_work_area` 仅 `isinstance(value, dict)` 排除映射；非 dict 的 `collections.abc.Mapping`（如 `MappingProxyType`）或顶层 set 仍可迭代进 `tuple()`；`parse_sim_workarea` 仍用裸 `int()`（未走 `_integer`，会接受下划线数字字面量如 `1_366x728`）。正常 CLI/API 不触发，建议统一拒绝 `Mapping/Set`、parse 用 `_integer`（保留 320×240 下限与空格/×/X 兼容）即可。
+- **说明（非缺陷）**：clamp 超大窗口 fallback 改为 `(l,t)` 是行为变更，但 m110/docstring/测试/入口均已同步为「仅超大贴左/上并保留溢出」，未发现调用方依赖旧 `(l+m,t+m)`；C2 按新契约接入即可。
+
+## 7.3 复核局限
+
+- 未运行 pytest/Tk/全量 gate/clean-clone；`tests/test_ui_viewport.py` 静态为 **10 个 test 函数**，collect 658/源 def 644/20 focused 166 与提交说明一致但未实跑/未复算全仓总数；最终收据待主代理回填。
+- 仅只读纯函数探针与 `--ui-info`（含非代码文件 open 审计），无脚本/临时文件落盘；除追加本 addendum 到 `_analysis/m110_review_v35_c1.md` 外未修改任何文件。

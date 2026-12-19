@@ -2,7 +2,7 @@
 
 > **最新入口**（优先于 [v34.0 入口](PENTAX-K3II-当前入口-v34.0-2026-12-19.md) 及更早；v35.0 长程目标见 [长期自主完善计划 v35.0](PENTAX-K3II-长期自主完善计划-v35.0-2026-12-19.md)）。
 > 触发：用户 2026-12-20 00:01（本机时间）要求「根据表单自主执行长程任务，持续到 09:30 再收尾」→ 建立 goal 并按计划先做 **Phase B（Menu P2）**；随后继续 Phase C / A / D。
-> 基线：`aab963a`（Phase B 最终收据）；当前测试 **658 项**（源文件 `def test_` 644；20 UI focused 166 passed；Phase B 最终 gate 见 §2；Phase C1 修订后 gate 见 §5 待回填）；报告 `_analysis/m108_v35_menu_p2.md`、`_analysis/m110_v35_c1_viewport.md`、`_analysis/m110_review_v35_c1.md`。
+> 基线：`b28ad24`（Phase C1 复核修复）；当前测试 **658 项**（源文件 `def test_` 644；20 UI focused 166 passed；Phase B 最终 gate 见 §2；Phase C1 修订后 gate 见 §5）；报告 `_analysis/m108_v35_menu_p2.md`、`_analysis/m110_v35_c1_viewport.md`、`_analysis/m110_review_v35_c1.md`。
 
 ## 0. 现在是什么（Phase B：宿主演示菜单 P2）
 
@@ -63,4 +63,4 @@
 - **测试**：新 `tests/test_ui_viewport.py` **10 tests**（chrome 宽 full/fit 边界 1066×1349 与 992/768 等；scale auto/显式/round/非法；严格 parse/normalize；clamp 边界/偏移/超出工作区；fake/override/host 探针；info 来源与 DPI 关系式；AST 无依赖；包惰性导出+旧导入；CLI 无资产隔离目录 + sys.modules/audit hook + 空/非法/孤立退出 2 + help）。collect **658**（648+10）；源 def **644**；20 focused 文件 **166 passed**。
 - **reviewer-v35-c1**：`_analysis/m110_review_v35_c1.md`（初轮 0 Blocker / 2 Major / 6 Minor / 5 Nit）。修复：M1 chrome 宽；M2 惰性包初始化+运行时审计/无资产测试；m1 clamp、m2 空 sim、m3 文档（C1 无 `--ui-scale` CLI）、m4 严格校验、m5 隔离/运行时测试、m6 DPI 关系式；N1/N2/N4 同步。addendum 待回填。
 - **边界**：C1 是**纯逻辑/只读诊断**，**尚未改变真实窗口大小/布局**；C1 没有 `--ui-scale` CLI（纯函数/诊断字段已备；C2 才新增并应用 Tk scaling/尺寸）；`--sim-workarea` 是显式模拟（simulated:true），不等价真实 125%/150% DPI 屏；C2 才接入主窗 fit/compact、面板工作区安全布局/多列与位置 clamp。不写固件/检查点/引擎，不改旧屏像素。
-- **收据**：初轮 `d8cf23c` gate 657 passed/427.86s 等为修复前历史；修订后提交/gate/clean-clone/addendum 待回填（预计 `_analysis/m110_gate_c1_final.txt`）。
+- **收据**：初轮 `d8cf23c` gate 657 passed/427.86s 等为修复前历史；**修订后提交 `b28ad24`**；全量 gate（HEAD `b28ad24`，01:55:02）：**658 passed, 0 skipped, 1 warning in 438.28s**（四项 476.0s；AV149；exit0；`_analysis/m110_gate_c1_final.txt`）；辅助 verify_evening/selfcheck/demo exit0、无字体 178 passed,5 skipped（9.58s）；clean-clone HEAD `b28ad24`：zip 10,215,045B / tracked4049 / initial4051，collect 658（2.40s）/ selfcheck 3.6s / focused 166（12.7s）/ fast_gate 41.7s / demo 15.0s 全 exit0（`m110_clean_clone_c1_final.txt`）。reviewer-v35-c1 addendum：M1/M2 及 m1–m6/N1/N2/N4 闭环，0 新 Blocker/Major；余 N6/N7 两个校验/docstring Nit 在 C2 修。

@@ -31,5 +31,5 @@
 | 分类/fit/clamp/scale（reviewer 修复后） | full 边界 **1066×1349**（含窗框宽 16）；多工作区 fit 不越界（1024→992×712 等）；clamp 能放入但无留白时不越界、仅超大时贴左/上并保留溢出；auto/显式 scale/round/非法验证 | PASS（10 tests） |
 | CLI/导入链（reviewer 修复后） | `--ui-info` 不建窗、不依赖镜像/检查点（复制 run_ui 到无资产临时目录仍 rc0）；运行时无 tkinter/PIL/unicorn/session/input/TkApp 导入、不读镜像/检查点/帧；空/非法/孤立 `--sim-workarea` 退出 2；`--help` 列出；旧 EmulatorSession 导入可用 | PASS（子进程黄金 + 隔离/审计） |
 | 测试计数 | collect 658（648+10）；源 def 644；20 focused 166 passed | PASS |
-| 全量 gate / clean-clone / 复核 | C1 提交后实跑；文档/门禁一致 | 待回填 |
+| 全量 gate / clean-clone / 复核 | C1 修订后实跑；文档/门禁一致 | 修订后 `b28ad24` gate **658 passed/438.28s/四项476.0s/AV149/exit0**；辅助/无字体 178 passed,5 skipped；clean-clone collect658/selfcheck3.6s/focused166/fast41.7s/demo15.0s 全 exit0；reviewer addendum 0 新 Blocker/Major，M1/M2+小项闭环；余 N6/N7 Nit 在 C2 修 |
 | 诚实边界 | C1 未接入真实窗口布局；C1 无 `--ui-scale` CLI（仅 API/诊断字段，C2 新增并应用）；模拟不等价真实 DPI 屏 | 已写明 |

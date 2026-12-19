@@ -50,8 +50,8 @@
 ## 6. 收据
 
 - 初轮提交：`d8cf23c`（9 tests）；初轮 gate HEAD d8cf23c：657 passed/427.86s/四项466.5s/AV149/exit0（`m110_gate_v35_c1.txt`）；初轮 clean-clone/辅助/无字体 177 passed,5 skipped（`_analysis/m110_*_c1.txt`）——**均被下列修订后收据取代**（初轮含 reviewer M1/M2 待修）。
-- **修订后提交**：待填（C1_FIX_COMMIT）。
-- **修订后全量 gate**：待填（`_analysis/m110_gate_c1_final.txt`）。
-- **修订后辅助/无字体**：待填（预期无字体 178 passed, 5 skipped）。
-- **修订后 clean-clone**：待填（`_analysis/m110_clean_clone_c1_final.txt`）。
-- reviewer-v35-c1 addendum：待复核后追加。
+- **修订后提交**：`b28ad24`（v35.0 Phase C1 复核修复；初轮 gate 收据文档由后续 docs-only 提交追加）。
+- **修订后全量 gate**（HEAD `b28ad24`，2026-12-20 01:55:02 本机）：`_analysis/m110_gate_c1_final.txt`：**658 passed, 0 skipped, 1 warning in 438.28s**（pytest 439.2s；verify_all 23.3s；verify_lv 12.6s；consistency 0.9s；四项 **476.0s**；AV 噪声 149；wrapper exit 0）。
+- **修订后辅助/无字体**（HEAD `b28ad24`）：verify_evening exit0（结论全部通过，`m110_verify_c1_final.txt`）；selfcheck exit0（全部通过，`m110_selfcheck_c1_final.txt`）；demo --fast exit0（`m110_demo_c1_final.txt`）；无字体 **178 passed, 5 skipped in 9.58s** exit0（`m110_nofont_c1_final.txt`；20 UI+session 21 文件）。
+- **修订后 clean-clone**（HEAD `b28ad24`，01:56:02–01:57:18）：`_analysis/refs/clean_clone_c1_final.zip` **10,215,045 B**；解包 `F:\gfx100s-emulator\_audit_cleanclone_c1_final` + 2 资产；**tracked 4049 / initial 4051**；collect **658 tests in 2.40s（exit0 3.0s）**；selfcheck OK（3.6s）；focused（20 UI 文件）**166 passed（12.7s）**；fast gate **41.7s**（verify_all 27.1 / verify_lv 13.6 / consistency 0.9；四项 41.6s；exit0）；demo --fast 15.0s exit0；日志 `_analysis/m110_clean_clone_c1_final.txt`。
+- **reviewer-v35-c1 addendum（`m110_review_v35_c1.md` §7）**：M1、M2 均闭环；m1–m6 全部闭环；N1/N2 闭环；N4 行为闭环；**未发现新的 Blocker/Major，未发现修复引入的功能回归**。残余 Nit：N6 `resolve_ui_scale` docstring 未写明 round(v,2)；N7 非 dict Mapping/set 仍可迭代、parse_sim 裸 int 接受下划线数字；N5 时点项（收据待回填）由本 §6 实跑闭环。N6/N7 在 C2 轮修复并记录。

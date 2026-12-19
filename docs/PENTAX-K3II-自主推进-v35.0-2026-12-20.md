@@ -21,7 +21,9 @@
 | 01:29–01:38 | C1 实现 | 新 viewport.py（工作区/DPI/fit/compact/clamp/scale 解析）；run_ui --ui-info/--sim-workarea（不建窗）；tests/test_ui_viewport.py 9 tests；实测本机 2560×1392/full、模拟1366×728/compact | collect 657；focused 20 files 165 passed；报告 m110 |
 | 01:38–01:42 | C1 gate/clone | HEAD d8cf23c 全量 gate 657 passed/427.86s/四项466.5s/AV149/exit0；初轮辅助/无字体 177+5；初轮 clean-clone 全过 | 初轮收据（后被替换） |
 | 01:42–01:48 | C1 reviewer 修复 | reviewer-v35-c1：0 Blocker/2 Major/6 Minor/5 Nit；修 M1 chrome 宽16（full 1066×1349/fit 992/768）、M2 惰性包初始化+运行时审计/无资产测试、m1 clamp 边界、m2 空sim=退出2、m3 文档、m4 严格校验、m5 隔离、m6 DPI 关系式、N1/N2/N4；test_ui_viewport 10 tests | collect 658/源def644/20 focused 166；提交后重跑 C1 最终 gate/clone/addendum |
-| 01:48+ | C1 最终收尾 | 重跑 gate/clean-clone/辅助；reviewer addendum；开始 C2 接入 | 进行中 |
+| 01:48–01:55 | C1 最终 gate | 提交 b28ad24；全量 gate | **658 passed/438.28s**；四项476.0s；AV149；exit0 |
+| 01:55–01:58 | C1 收尾 | reviewer addendum（M1/M2/m1–m6/N1/N2/N4 闭环，0 新 Blocker/Major，余 N6/N7 Nit）；辅助/无字体178 passed,5 skipped；clean-clone（zip 10,215,045B/tracked4049/initial4051；collect658 2.40s/selfcheck3.6s/focused166 12.7s/fast41.7s/demo15.0s 全exit0） | 全部通过；开始 C2 |
+| 01:58+ | C2 接入 | `panel_layout.py` 纯打包已备（右侧2D tile等）；app responsive（工作区 fit、compact 滚动、--ui-scale、面板安全排布/位置 clamp、--sim-workarea 实际窗口模拟） | 进行中 |
 
 ## 2. 关键决策与发现
 

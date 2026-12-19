@@ -74,8 +74,8 @@
 ### 7.2 收据
 
 - 初轮（含待修 M1/M2）：提交 `d8cf23c`；全量 gate HEAD `d8cf23c` 657 passed/427.86s/四项466.5s/AV149/exit0（`_analysis/m110_gate_v35_c1.txt`）；clean-clone（zip 10,194,572B/tracked 4048/initial 4050）与辅助/无字体 177 passed,5 skipped（`m110_*_c1.txt`）——**已被修订后收据取代**。
-- **修订后提交**：待填（C1_FIX_COMMIT）。
-- **修订后全量 gate**：待填（`_analysis/m110_gate_c1_final.txt`）。
-- **修订后辅助/无字体**：待填（预期无字体 178 passed,5 skipped）。
-- **修订后 clean-clone**：待填（`_analysis/m110_clean_clone_c1_final.txt`）。
-- **reviewer-v35-c1 addendum**：待回填。
+- **修订后提交**：`b28ad24`（v35.0 Phase C1 复核修复；11 files，+533/−161；含 m110_review）。
+- **修订后全量 gate**（HEAD `b28ad24`，2026-12-20 01:55:02）：`_analysis/m110_gate_c1_final.txt`：**658 passed, 0 skipped, 1 warning in 438.28s**（pytest 439.2s；verify_all 23.3s；verify_lv 12.6s；consistency 0.9s；四项 476.0s；AV149；exit0）。
+- **修订后辅助/无字体**：verify_evening / selfcheck exit0（全部通过）；demo --fast exit0；无字体 **178 passed, 5 skipped in 9.58s**（`m110_verify_c1_final.txt` / `m110_selfcheck_c1_final.txt` / `m110_demo_c1_final.txt` / `m110_nofont_c1_final.txt`）。
+- **修订后 clean-clone**（HEAD `b28ad24`，01:56:02–01:57:18）：`clean_clone_c1_final.zip` **10,215,045 B**；`_audit_cleanclone_c1_final` +2 资产；tracked **4049** / initial **4051**；collect **658（2.40s，exit0 3.0s）**；selfcheck 3.6s；focused 166（12.7s）；fast_gate 41.7s（verify_all 27.1 / verify_lv 13.6 / consistency 0.9；四项 41.6s）；demo 15.0s；全 exit0（`m110_clean_clone_c1_final.txt`）。
+- **reviewer-v35-c1 addendum（`m110_review_v35_c1.md` §7）**：M1/M2 闭环；m1–m6 闭环；N1/N2/N4 闭环；**0 新 Blocker/Major，无修复回归**；余 Nit N6（resolve_ui_scale docstring 未写 round）/N7（非 dict Mapping/set 迭代与 parse_sim 下划线数字）在 C2 修；N5 时点项由本节实跑闭环。
