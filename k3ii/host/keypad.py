@@ -47,7 +47,19 @@
 
 from unicorn.arm_const import (UC_ARM_REG_CPSR, UC_ARM_REG_LR, UC_ARM_REG_R0,
                                UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3,
-                               UC_ARM_REG_R4, UC_ARM_REG_SP, UC_ARM_REG_PC)
+                               UC_ARM_REG_R4, UC_ARM_REG_R5, UC_ARM_REG_R6,
+                               UC_ARM_REG_R7, UC_ARM_REG_R8, UC_ARM_REG_R9,
+                               UC_ARM_REG_R10, UC_ARM_REG_R11, UC_ARM_REG_R12,
+                               UC_ARM_REG_SP, UC_ARM_REG_PC)
+
+# v34.2：直调探针（_invoke）会改 R0–R3/LR 等；以前只还原 PC/SP/CPSR，
+# 在固件正执行任意代码时调用 sample() 后，这些被改的寄存器会让下一次 auto run 跳到无效 PC
+# （实测 3 次 auto run 后 sample → 下次 run PC=0x40A01804 Invalid instruction）。
+# 探针作为“无副作用采样”必须把通用寄存器也原样还原。
+_CALL_SAVE_REGS = (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3,
+                   UC_ARM_REG_R4, UC_ARM_REG_R5, UC_ARM_REG_R6, UC_ARM_REG_R7,
+                   UC_ARM_REG_R8, UC_ARM_REG_R9, UC_ARM_REG_R10, UC_ARM_REG_R11,
+                   UC_ARM_REG_R12, UC_ARM_REG_LR)
 
 MISSING_SEGMENT = 0x01000000
 MISSING_SIZE = 0x30000
@@ -319,6 +331,7 @@ class KeyPad:
             "max_ins": getattr(cpu, "max_ins", None),
         }
         pc_here = uc.reg_read(UC_ARM_REG_PC)
+        saved_regs = {r: uc.reg_read(r) for r in _CALL_SAVE_REGS}
         cpu._pending_irq = None
         cpu._irq_due = False
         cpu._due_irq = None
@@ -350,6 +363,10 @@ class KeyPad:
             # PC 也要还原：探针是停在 RETURN（`b .` 自循环）上的，不还原 PC 的话
             # 之后任何继续执行都会在这些死循环里空转（实测把显示上电卡成 pump-not-reached）。
             uc.reg_write(UC_ARM_REG_PC, pc_here)
+            # v34.2：通用寄存器也还原（探针的 R0–R3/LR 曾是调用者的现场）；
+            # 否则在固件任意执行点上 sample() 后，下一次自动 run 会撞无效 PC。
+            for _r, _v in saved_regs.items():
+                uc.reg_write(_r, _v)
         return out
 
     def _prime(self, group: int) -> None:

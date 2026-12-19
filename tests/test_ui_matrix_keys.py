@@ -161,6 +161,40 @@ def test_inputbridge_tap_matrix_uses_real_firmware_sample(restored_cpu):
     assert br.dirty is False and br.samples == 18
 
 
+def test_sample_restores_continuation_registers_after_auto_runs():
+    """v34.2：3 次 auto run 后 sample() 不得破坏继续执行寄存器（旧行为→下一 run PC=0x40A01804 无效指令）。"""
+    if not SNAP.exists() or not IMAGE.exists():
+        pytest.skip("缺少启动检查点或解码镜像")
+    from k3ii.ui.session import load_checkpoint_machine
+    from k3ii.ui.input import InputBridge
+    from k3ii.host.keypad import KeyPad
+    from unicorn import arm_const as A
+
+    cpu = load_checkpoint_machine()
+    for _ in range(3):
+        cpu.resume(cpu.ins + 100_000)
+
+    names = ("R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9",
+             "R10", "R11", "R12", "SP", "LR", "PC", "CPSR")
+    before = {n: cpu.mu.reg_read(getattr(A, "UC_ARM_REG_" + n)) for n in names}
+
+    class _Ses:
+        def machine(self):
+            return cpu
+        def call(self, fn, *a, **k):
+            return fn(*a, **k)
+
+    br = InputBridge(_Ses(), pad_factory=lambda m: KeyPad(m))
+    r = br.tap_matrix("4WD")
+    assert r["down"]["press"] == 0x10 and r["up"]["release"] == 0x10
+    after = {n: cpu.mu.reg_read(getattr(A, "UC_ARM_REG_" + n)) for n in names}
+    assert after == before, "sample() 必须还原全部 GPR/LR/SP/PC/CPSR"
+
+    st = cpu.resume(cpu.ins + 100_000)
+    assert st.get("error") is None, st.get("error")
+    assert st.get("stop_reason") == "max-instructions"
+
+
 # ---- 菜单源：新绑定 / 旧绑定删除 ---------------------------------------
 def test_old_menu_bindings_are_removed():
     from k3ii.ui.screen import FirmwareMenuSource

@@ -221,3 +221,11 @@
 | 15:37–15:38 | 提交 v34.1 修复 = `4cde4bd`（11 files, +177/-5）；doc audit 162/162/0 consistency 一致 | git log |
 | 15:38–15:39 | **v34.1 final clean-clone（HEAD 4cde4bd）**：zip 9,776,880 B；tracked 4021；初始 4023=tracked4021+2；collect 633（1.80s，exit0 2.3s）；selfcheck OK 3.0s；focused 141（13.4s）；--fast 31.1s（31.0s；19.6/10.6/0.8）；demo exit0 11.1s → `m104_clean_clone_v341_final.txt` | 本轮实测 |
 | 15:39–15:4x | 写 clean 报告/填占位；doc audit+consistency；最终提交；启动修复版四窗让用户复测窗口宽度/MENU 卡死 | 交付 |
+
+## v34.2 uc-error 根因修复（23:20–23:xx 追加）
+
+| 时刻 | 事件 | 证据 |
+|---|---|---|
+| 23:20–23:27 | 纯 Session 复现：boot→3×run(100k)→tap 4WD→4WOK→run → uc-error 1140500095/173 PC=0x40A01804 LR=0x0209C004；2/4 runs 后不触发；寄存器 diff：R0/R1/R2/LR 被改 | `v341_auto_taps_probe.py`/`v341_auto_taps_matrix_probe.py`/`v341_tap_regs_probe.py` |
+| 23:27–23:33 | 修 `KeyPad._invoke`：保存/还原 R0–R12+LR（`_CALL_SAVE_REGS`）；修后 tap→run 1140600156 max-instructions last None；post 0..9→1141700000 全 max-instructions；新增 regression（17 regs before==after + next run OK）。定向 keypad/matrix/session **92 passed**；collect **634**/def **620**；19 UI focused **142**；+session **159**；无字体 **154+5** | 本轮实测 |
+| __PENDING_V342__ | __PENDING_V342_TEXT__ | 待续 |
