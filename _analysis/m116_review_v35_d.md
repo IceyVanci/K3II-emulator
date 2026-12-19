@@ -135,4 +135,38 @@
 - **0 Blocker；当前剩 1 Major（M1 收尾占位/守卫漏检）**；无新增 Blocker/Major 级代码回归。
 
 *Addendum 由 reviewer-v35-d 只读复核；未运行 pytest/gate/clone/UI。*
+---
+
+## Addendum-2（2026-12-20 复核 `1a2db2d`）
+
+- **复核对象**：`HEAD 1a2db2d` 相对 `af3240e`（未 amend，保留 af3240e 历史）。复核开始 `git status --porcelain` 为空；HEAD 树及根目录无 `c2probe/pytest-of/debug.log`；tracked = **4095**。仅做只读检查：`git diff/show/status/ls-tree`、读取 m115/工具/测试/文档、独立运行 `doc_guard`、独立解析初轮/af3240e 两份 gate 日志、内存模式探针、链接与 AST 计数。**未运行 pytest/全量 gate/clean-clone/UI**。追加本 Addendum-2 后仅报告文件为已修改未提交状态，必须纳入收尾提交。
+
+### 结论（第二次）
+
+**0 Blocker；0 剩余 Major。M1 主体已闭环；仅余 1 项文档/守卫小项（Minor，非阻断最终收尾），另有若干既有 Nit。** `1a2db2d` 的代码、测试与文档方向符合上轮要求，可以作为最终收尾前的候选提交；最终收尾提交须补入最终 gate/aux/clone/addendum 收据、清掉仍存的“最终门禁后填入/补录”待办措辞，并把本 Addendum-2 入库。
+
+### M1 — **主体闭环（确认）**；余 1 项 Minor 盲点非阻断
+- **已闭环证据**：
+  - `_analysis/m115_phase_d_engineering.md:36-45` 已无 `FINAL_HEAD/FINAL_GATE/FINAL_AUX/FINAL_CLONE/FINAL_ADDENDUM` 占位；§4 实填初轮与 af3240e 两次 gate 收据及实测工具数字。独立运行 `collect_receipts`：`m116_gate_v35_d_initial_b11ca43.txt` → 684 passed / 0 skipped / 1 warning / 370.21s、四项 401.6、AV149、exit0 @03:52:44；`m116_gate_v35_d_af3240e.txt` → 684 passed / 0 skipped / 1 warning / 371.15s、四项 402.5、AV149、exit0 @04:02:56；与 m115:38/41 完全一致。初轮日志已另存，af3240e 日志独立保存（SHA-256 前 12 位分别 `b1729690c4e3`、`7bc025787d8a`），互不覆盖。
+  - `doc_guard.py` 已加 `FINAL_[A-Z][A-Z0-9_]*` 占位模式、`待补录`、`填入(?:本节|本|到|收据|结果)` 与回填语境；坏文件测试断言 `FINAL_HEAD`/`填入本节`/`待回填` 命中，并断言默认扫描包含 `m115_phase_d_engineering.md`、`m114_phase_a_results.md`；docstring 已改为默认含 m114/m115。独立运行 `doc_guard --json`：`rc=0, scanned=11, hits=0`；内存探针 `FINAL_HEAD`/`FINAL_GATE`/`待补录` 均命中。
+  - README 顶部标题已改“v35.0.0…全阶段/未发布”，684 有 af3240e gate 收据支撑；`CHANGELOG:41` 已去 Blender；入口:128 与 m115:10 的 full 已补 `verify_evening`/`demo_fast`；最终验收:80 已收窄为“真实 clone 双-q 无摘要不伪造 pytest，仅抽 HEAD/collect/5 步耗时”，与实测一致；清单/索引/进度已同步。独立链接检查（README/CHANGELOG/6 份 v35 文档）**0 坏链**；AST 计数仍为源 `def test_`=670、D tests=6。
+- **余 Minor（唯一未完全干净的 M1 尾项；不阻断最终收尾，但收尾时须处理）**：当前有效文档仍有“最终收据待补录”的语句，且 **doc_guard 未覆盖这些措辞**：`_analysis/m115_phase_d_engineering.md:26`（“正式 final gate/辅助/无字体/clean-clone/reviewer-v35-d 收据见 §4（最终门禁后填入）”；`m115:43` 也写“最终 addendum 记录在收尾提交与入口 §9”）、`docs/PENTAX-K3II-当前入口-v35.0-2026-12-20.md:132`（“最终收尾提交中补录本节”）、`docs/PENTAX-K3II-收口-v35.0-2026-12-20.md:150`（“最终门禁后补录”）、`docs/PENTAX-K3II-最终验收-v35.0-2026-12-20.md:84`（“提交后补录”）。内存实测 `doc_guard` 对 `最终门禁后填入` 仍 **0 命中**（仅 `填入本节` 被覆盖），`补录` 仅匹配带“待”字的 `待补录`；因此 **11 文件 0 命中目前不能证明收尾待办已清**。此外 `收据已回填` 这类完成态会被宽泛回填正则误报（当前文档未出现）。
+- **建议（收尾提交）**：最终 gate/aux/clone/addendum 实填后，同时把 m115:26/43、入口:132、收口:150、验收:84 改成实收据叙述（删除“最终门禁后填入/补录/记录在收尾提交”类未来时）；doc_guard 增补 `最终门禁后填入|补录(?:本节|收据|结果)?` 的未完成语境（避免误伤“已补录/已回填”，可用否定前后瞻或显式“待补录/须补录/后补录”），并加坏文件测试与一条完成态不误报测试。收尾后独立复查 `FINAL_`/`填入`/`补录` 应只剩完成态说明。**这项是 Minor：只要收尾提交按上述落实，不阻断最终收尾；若收尾时遗漏这些措辞，当前守卫会给出假全绿。**
+
+### M2 — **closed（含文档）**
+- `docs/PENTAX-K3II-最终验收-v35.0-2026-12-20.md:80` 已按真实抽取能力收窄；与 `m115:23/44`、工具实际行为一致；m113 gate 678/0/1/361.92 与 clone（无 `pytest` 键、不伪造 186；collect 678/2.17、5 步）经再跑仍一致。上轮余文档 Minor 已闭环；仅保留既有 Nit：failed/error/errors 只支持作为 `passed` 前缀（如 `677 passed, 1 error in ...` 返回 None，属安全漏抽）、测试覆盖 errors 前缀已够当前需求，不阻断。
+
+### B1 与其余项复核
+- **B1**：仍闭环。`git status` 为空（追加本 addendum 前），HEAD 树无 stray，根目录无 `c2probe*`/`debug.log`；`.gitignore` 的 `c2probe_*/`/`debug.log` 保留；tracked 4095（含 m116 报告）。
+- **旧 Minor/Nit 状态**：release_check allow-dirty warn、collect 无 cache、zip entries/testzip、索引链接、清单数字、ci full 说明、README 标题、Blender 均已在代码/文档中确认改善或修复。余 Nit：m115:24 仍保留早期“warnings=[] / 9→11”预览叙述，但已明确标“提交前预览”，与 :44 当前 `warnings=['git_clean']` 实测并列，不构成矛盾；m115:22 consistency 仍写 0.85s（保存的 docs 预览为 0.84s，计时波动）；CHANGELOG:40 仍写“计划 collect 684”，可顺手改为已完成口径。均不阻断。
+- **证据文件名提醒**：当前 `_analysis/m116_gate_v35_d_final.txt` 的 SHA 前 12 位与 `m116_gate_v35_d_af3240e.txt` 相同（`7bc025787d8a`，04:02:56 的 af3240e 日志副本）；最终 1a2db2d 重跑完成后，请确保 `m116_gate_v35_d_final.txt` 被新日志替换或在收据中写清新的最终日志路径，同时保留 initial 与 af3240e 两份历史日志。**收尾新增/提交 Addendum-2 及其他文件后 tracked 数会变，最终收据请以 `git ls-tree -r HEAD`/clean-clone 实测为准，不要照抄 4095 或旧 4084/4077。**
+
+### 最终判定（Addendum-2）
+- **B1：closed。**
+- **M1：closed（主体与 FINAL_* 占位/守卫/测试）；仅余 1 项非阻断 Minor：待收尾实填后的“填入/补录”语义仍未被守卫覆盖，须在收尾提交清理并补模式。**
+- **M2：closed（代码、测试、文档口径）。**
+- **当前 0 Blocker / 0 剩余 Major；余 Minor/Nit 均为文档/守卫尾项，不阻断最终收尾（前提：收尾提交完成最终收据回填、清掉上述待办措辞、纳入本 Addendum-2 并复跑最终门禁/clean-clone）。**
+
+*Addendum-2 由 reviewer-v35-d 只读复核；未运行 pytest/gate/clone/UI，未改代码/测试/既有文档/产物，仅追加本报告。*
+
 

@@ -81,5 +81,5 @@
 | 本地分层 CI | docs 层实跑通过；fast/full 列表与 dry-run 正确；缺 p0_image 明确退出3；无网络/不上传 | PASS（ci_local docs 实跑；清单测试；工具 AST 离线） |
 | 发布前检查/清单/索引 | release_check 版本/文档/collect/资产 sha/doc_guard/跟踪安全/可选 zip；发布前清单 NO-GO/未勾选；文档索引+历史索引 | PASS（release_check schema/资产/计数/伪造 zip fail 测试；清单/索引入库；最终严格校验见入口 §9） |
 | 测试计数 | collect 684（678+6）；源 def 670；22 focused 181；D 6 | PASS |
-| 门禁/clean-clone/复核 | Phase D 提交后全量 gate、辅助/无字体、clean-clone、reviewer-v35-d | 最终门禁结果见入口 §9 收尾（提交后补录）；不发布 |
+| 门禁/clean-clone/复核 | Phase D 提交后全量 gate、辅助/无字体、clean-clone、reviewer-v35-d | **PASS**：最终 HEAD `1a2db2d` gate **684 passed / 370.46s / 四项401.9s / AV149 / exit0**；辅助 exit0；无字体 **204 passed,5 skipped / 23.13s**；clean-clone collect684(2.09s)/selfcheck2.9s/focused192(23.1s)/fast31.1s/demo11.2s；**reviewer-d Addendum-2：0 Blocker/0 剩余 Major；B1/M1/M2 闭环**；收尾 doc_guard/ci docs/release_check strict 通过；不发布 |
 | 发布边界 | 未发布/未上传/未签名/无 tag/无 remote；C3 未验、C4 干净机/非Windows/双击 bat 未验、真实DPI 未测、unicorn license 文本缺口 | 已写明（发布前清单 NO-GO for public release） |

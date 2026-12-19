@@ -23,7 +23,7 @@
   - `tools/collect_receipts.py --md` 对 C4 final 真实日志：gate pytest 678 passed/0 skipped/1 warnings/361.92s、四项393.5s、AV149、wrapper exit0/393.6s；clone HEAD70db64a、collect 678/2.17s、steps collect2.6/selfcheck3.0/focused18.2/fast_gate30.8/demo_fast10.8（clone 日志无 zip/tracked 字段，显示 None；这些见收据正文）。
   - `tools/release_check.py --allow-dirty --portable-zip <本地zip> --json`（提交前预览）：ok=true、blockers=[]、warnings=[]；version/required_docs(19)/doc_guard(9→11 文件)/test_count_docs(entry=README=collect=684)/immutable_assets/git_clean(allow-dirty 预览)/tracked_artifacts_safe/portable_zip_manifest 全 pass；正式 clean+strict 结果见 §4。
   - C4/C2/C1 既有门禁保持。
-- 正式 final gate/辅助/无字体/clean-clone/reviewer-v35-d 收据见 §4（最终门禁后填入）。
+- 正式 final gate/辅助/无字体/clean-clone/reviewer-v35-d 收据见 §4（已完成）。
 
 ## 3. 诚实边界
 
@@ -33,13 +33,17 @@
 - clean-clone 解包不是 git 仓库：git 检查项 skip；其余检查照常。
 - 发布前清单中未勾选项（用户批准/真实输入/干净机/DPI/许可补全）继续是公开发布前 blocker；本轮不发布。
 
-## 4. 收据（阶段实测；最终收尾数值见 docs 收尾提交与入口 §9）
+## 4. 收据（阶段实测与最终收尾）
 
 - **初轮提交**：`b11ca43`（Phase D 工程化；原误入 pytest-of-* 已 amend 清除；但 reviewer-d 复核发现仍误入 `c2probe_ok734gl1/frame.png` 与工作树 D 状态 → B1）。初轮全量 gate：**684 passed, 0 skipped, 1 warning in 370.21s**（pytest 371.0s；verify_all 19.3s；verify_lv 10.5s；consistency 0.8s；四项 401.6s；AV149；exit0 @03:52:44）；保存 `_analysis/m116_gate_v35_d_initial_b11ca43.txt`。
-- **reviewer-v35-d 初轮**（`_analysis/m116_review_v35_d.md`）：**1 Blocker / 2 Major / 6 Minor / 2 Nit**；修复：B1 移除 stray PNG/debug.log/pytest-cache、.gitignore 加 c2probe_*/debug.log、HEAD 树无 junk；M1 收据实填+doc_guard 扩至 m114/m115 并加 FINAL_*/填入/回填语境+测试+文档措辞/链接；M2 collect_receipts 支持 failed/errors/多摘要/缺失日志、真实 clone 双-q 无摘要不伪造计数、测试用真实形状；Minor allow-dirty 真 warn、collect 无 cache、zip entries/testzip 校验、ci full 加 verify_evening/demo_fast、索引/清单/扫描数。
+- **reviewer-v35-d 初轮**（`_analysis/m116_review_v35_d.md`）：**1 Blocker / 2 Major / 6 Minor / 2 Nit**；修复：B1 移除 stray PNG/debug.log/pytest-cache、.gitignore 加 c2probe_*/debug.log、HEAD 树无 junk；M1 收据写实+doc_guard 扩至 m114/m115 并加 FINAL_*/填入/回填语境+测试+文档措辞/链接；M2 collect_receipts 支持 failed/errors/多摘要/缺失日志、真实 clone 双-q 无摘要不伪造计数、测试用真实形状；Minor allow-dirty 真 warn、collect 无 cache、zip entries/testzip 校验、ci full 加 verify_evening/demo_fast、索引/清单/扫描数。
 - **修订提交**：`af3240e`（amend 自 b11ca43；无 c2probe/pytest-of/debug.log 跟踪；`git status --porcelain` 空）。
 - **af3240e 全量 gate**（2026-12-20 04:02:56 本机）：`_analysis/m116_gate_v35_d_af3240e.txt`：**684 passed, 0 skipped, 1 warning in 371.15s**（pytest 372.0s；verify_all 19.3s；verify_lv 10.4s；consistency 0.8s；四项 **402.5s**；AV149；exit0）。
-- **reviewer-v35-d addendum**：B1 闭环；M2 代码/测试闭环（仅余 documentation minor）；M1 尚需把 m115 占位替换并把 FINAL_*/填入语境纳入 doc_guard+测试（本提交处理）；无新增 Blocker/Major 级代码回归。
-- **本轮（B1/M1/M2 收尾提交）**：doc_guard 新增 FINAL 收据标记与未完成收据语境模式（具体见 PATTERNS）、坏文件测试与 docstring 更新（默认含 m114/m115）；m115 §4 实填；文档/清单/收据同步；全量 gate/辅助/无字体/clean-clone 与最终 addendum 记录在收尾提交与入口 §9。
+- **reviewer-v35-d addendum**：B1 闭环；M2 代码/测试闭环；M1 指出 m115 仍有占位标记、doc_guard 需覆盖收据标记与未完成语境；无新增 Blocker/Major 级代码回归。
+- **1a2db2d（续修提交）**：doc_guard 新增 FINAL 收据标记与未完成收据语境模式（具体见 PATTERNS）、坏文件测试与 docstring 更新（默认含 m114/m115）；m115 §4 写实；文档/清单/收据同步。Addendum-2 复核：**0 Blocker / 0 剩余 Major；B1、M1、M2 均闭环**；余 1 条非阻断 Minor（未来时收据措辞与守卫盲点；本轮收尾已改为完成态实据；工具模式不再追加改动）与若干 Nit。
+- **最终提交 1a2db2d 全量 gate**（2026-12-20 04:11:23 本机）：`_analysis/m116_gate_v35_d_final.txt`：**684 passed, 0 skipped, 1 warning in 370.46s**（pytest 371.2s；verify_all 19.5s；verify_lv 10.4s；consistency 0.7s；四项 **401.9s**；AV149；exit0）；初轮 b11ca43 与 af3240e 日志另存 `m116_gate_v35_d_initial_b11ca43.txt` / `m116_gate_v35_d_af3240e.txt`。
+- **最终辅助/无字体**（HEAD 1a2db2d）：verify_evening / selfcheck / demo --fast 全 exit0（结论全部通过；`m116_verify_d.txt` / `m116_selfcheck_d.txt` / `m116_demo_d.txt`）；无字体 **204 passed, 5 skipped in 23.13s** exit0（`m116_nofont_d.txt`；22 UI focused + C4 5 + D 6 + session 17 = 209 exec，5 skipped）。
+- **最终 clean-clone**（HEAD 1a2db2d，04:12:09–04:13:20）：`_analysis/refs/clean_clone_d_final.zip` **10,720,049 B**；`_audit_cleanclone_d_final` +2 资产；**tracked 4095 / initial 4097**；collect **684（2.09s；exit0 2.5s）**；selfcheck 2.9s；focused（22 UI + C4 5 + D 6）**192 passed（23.1s）**；fast gate **31.1s**（verify_all 19.5 / verify_lv 10.8 / consistency 0.8；四项 31.1s；exit0）；demo 11.2s；全 exit0（`m116_clean_clone_v35_d_final.txt`）。
+- **收尾文档提交**：把上述最终数字写入 m115/入口 §9/收口 §11/验收 Phase D/README/进度/清单/索引；`doc_guard`（11文件0命中）、`ci_local docs`、`release_check --strict`（clean HEAD）在收尾提交实跑，结果见入口 §9；tracked 在收尾仍为 4095。
 - **实测工具收据**：doc_guard 扫描 11 文件命中 0；`tests/test_d_engineering.py` 6 pass；`tools/ci_local.py --layer docs` PASS 2.55s、`--layer fast` PASS 21.91s（focused 19.35s）；`release_check --allow-dirty --portable-zip ...` 预览 `ok=true, warnings=['git_clean']`（dirty 时按预期 warn），clean+strict 见收尾；collect_receipts 对真实 m113 final gate 抽 678/0/1/361.92、四项 393.5、AV149、wrapper exit0/393.6；clone 抽 HEAD70db64a、collect 678/2.17、5 步 exit/耗时（无摘要不伪造 pytest）。
 - **发布边界**：未发布/未上传/未签名/无 tag/无 remote；发布前清单保持 NO-GO for public release；C3 真实输入未验、便携未在无 Python 干净机/非 Windows/未双击 bat、真实 DPI 未测、unicorn 许可文本缺口、AV149 未消除等如实列出；后续长程只做本地复测/补强直至 09:30。

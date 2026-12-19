@@ -34,7 +34,8 @@
 
 ## 4. 测试/门禁证据（最终 C4；Phase D 见入口 §9）
 
-- collect **684**（Phase B 648 + C1 10 + C2 15 + C4 5 + D 6）；源 `def test_` **670**；22 UI focused **181**；C4 +5；D +6。
+- collect **684**（Phase B 648 + C1 10 + C2 15 + C4 5 + D 6）；源 `def test_` **670**；22 UI focused **181**；C4 +5；D +6（D 工具 6 tests 已全过）。
+- Phase D 最终（HEAD `1a2db2d`，04:11:23）：gate **684 passed / 0 skipped / 1 warning / 370.46s**；四项 401.9s；AV149；exit0；辅助/无字体 **204 passed,5 skipped / 23.13s**；clean-clone zip **10,720,049B** / tracked **4095** / initial **4097**（collect684 2.09s / focused192 23.1s / fast31.1s / demo11.2s）；reviewer-v35-d Addendum-2：**0 Blocker / 0 剩余 Major；B1/M1/M2 闭环**（余 1 非阻断 Minor 与 Nits）。
 - C4 最终：HEAD `70db64a` gate **678 passed / 0 skipped / 1 warning / 361.92s**；四项 393.5s；AV149；exit0；verify_evening/selfcheck/demo exit0；无字体 **198 passed / 5 skipped / 17.24s**；clean-clone zip 10,640,722B / tracked4077 / initial4079（collect678 2.17s / selfcheck 3.0s / focused186 18.2s / fast 30.8s / demo 10.8s）；reviewer-v35-c4 addendum M1–M3 闭环，0 Blocker/0 剩余 Major（6 Minor+2 Nit 非阻断）。
 - C2 最终：HEAD `94b282e` gate **673 passed / 351.74s**；C1 最终：HEAD `b28ad24` gate **658 passed / 438.28s**；B 最终：HEAD `c639601` gate **648 passed / 385.76s**。
 - 注：AV 噪声 149、1 warning 为已知环境噪声；C4 的 C3 负结果与未验证项保留；详细数字以 `_analysis/m113_gate_v35_c4_final.txt` 等及入口 §6/§7 为准。
