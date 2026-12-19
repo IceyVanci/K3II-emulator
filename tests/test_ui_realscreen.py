@@ -838,7 +838,9 @@ def test_play_enters_playback_and_returns_to_origin(tmp_path):
     assert src.page == "status"
     assert src.handle_key("PLAY") is True and src.page == "pb_std" and src.caption == CAPTION_PB_STD
     assert src.handle_key("LIVE") is False and src.page == "pb_std", "Playback 内 LIVE 忽略，避免双栈"
-    assert src.handle_key("KEY90") is False
+    # v35.0 P2：Playback 内 MENU 也接宿主演示菜单（从 B1 起）；退出回原回放页，不改变 PLAY 语义。
+    assert src.handle_key("KEY90") is True and src.page == "menu" and src._menu.tab_code == "B1"
+    assert src.handle_key("KEY90") is True and src.page == "pb_std" and src.caption == CAPTION_PB_STD
     assert src.handle_key("PLAY") is True and src.page == "status" and src.caption == CAPTION
     # 从 panel 进入→回 panel；从 select 进入→回 select
     assert src.handle_key("KEY8F") is True and src.page == "panel" and src.handle_key("PLAY") is True
@@ -1220,14 +1222,22 @@ def test_playback_caption_matches_state_for_all_reachable_states(tmp_path):
         for a, v in zip(attrs, state[:n]):
             setattr(s, a, v)
         if state[n] is not None:
-            s._menu = HostMenuModel(layer=state[n], root_index=state[n + 1], sub_index=state[n + 2])
+            layer, tab, ri, si, did, di = state[n:n + 6]
+            m = HostMenuModel(tab=tab)
+            m.layer = layer
+            m.root_index = ri
+            m.sub_index = si
+            m.detail_item_id = did
+            m.detail_index = di
+            s._menu = m
         return s
 
     def state_of(s):
         base = tuple(getattr(s, a) for a in attrs)
         if s.page == "menu":
-            return base + (s._menu.layer, s._menu.root_index, s._menu.sub_index)
-        return base + (None, None, None)
+            m = s._menu
+            return base + (m.layer, m.tab_code, m.root_index, m.sub_index, m.detail_item_id, m.detail_index)
+        return base + (None,) * 6
 
     start = state_of(RealStatusSource(tmp_path / "x.png"))
     seen = {start}
@@ -1235,6 +1245,12 @@ def test_playback_caption_matches_state_for_all_reachable_states(tmp_path):
     while todo:
         st = todo.popleft()
         for k in REALSCREEN_KEY_ORDER:
+            # v35 P2：菜单有 14 页签×目录行的内部状态；若从每个可达来源态展开完整菜单，
+            # 状态数是 来源态数 × 菜单内部态数的乘积（实测 8s 已 19.6 万）。这里 BFS 只枚举
+            # 非菜单态；随后按 (page, panel_variant, pb_detail_kind) 等价类覆盖全部来源类型，
+            # 逐类验证 MENU 入口（非 Playback→A1 / Playback→B1）与退出恢复。
+            if k == "KEY90":
+                continue
             nxt = make(st)
             nxt.handle_key(k)
             s2 = state_of(nxt)
@@ -1244,6 +1260,9 @@ def test_playback_caption_matches_state_for_all_reachable_states(tmp_path):
     bad = []
     for st in seen:
         page = st[0]
+        if page == "menu":
+            bad.append(st)   # BFS 不应出现菜单内部态
+            continue
         if page == "pb_detail":
             want = CAPTION_PB_DETAIL_MOVIE if st[8] == "movie" else CAPTION_PB_DETAIL
         elif page == "panel":
@@ -1254,3 +1273,25 @@ def test_playback_caption_matches_state_for_all_reachable_states(tmp_path):
             bad.append(st)
     assert not bad, "caption 与状态不一致（%d 个）: %r" % (len(bad), bad[:3])
     assert len(seen) >= 3000, "可达状态异常少: %d" % len(seen)
+    # v35 P2：枚举全部来源等价类（应覆盖 status/panel A·LV·C/select/liveview/全部 pb_*，
+    # 含 pb_detail Still 与 Movies），每类取一个真实可达态验证进入/退出菜单。
+    classes = {}
+    for st in seen:
+        key = (st[0], st[9] if st[0] == "panel" else None, st[8] if st[0] == "pb_detail" else None)
+        classes.setdefault(key, st)
+    expected = {("status", None, None), ("panel", "A", None), ("panel", "LV", None), ("panel", "C", None),
+                ("select", None, None), ("liveview", None, None), ("pb_std", None, None),
+                ("pb_select", None, None), ("pb_detail", None, "still"), ("pb_detail", None, "movie"),
+                ("pb_hist", None, None), ("pb_hist_rgb", None, None), ("pb_none", None, None)}
+    assert expected <= set(classes), set(classes)
+    for key in sorted(classes, key=str):
+        st = classes[key]
+        s = make(st)
+        orig = (s.page, s.caption, s._pb_mode, s._pb_sel, s._pb_detail_part, s._pb_detail_kind, s._before_playback)
+        assert s.handle_key("KEY90") is True and s.page == "menu", key
+        assert s.caption == RealStatusSource.CAPTIONS["menu"]
+        want_tab = "B1" if st[0].startswith("pb_") else "A1"
+        assert s._menu.tab_code == want_tab and s._menu.layer == "root" and s._menu.root_index == 0, key
+        assert s.handle_key("KEY90") is True
+        assert s.page == orig[0] and s.caption == orig[1], key
+        assert (s._pb_mode, s._pb_sel, s._pb_detail_part, s._pb_detail_kind, s._before_playback) == orig[2:], key

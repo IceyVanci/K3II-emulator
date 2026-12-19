@@ -1,0 +1,51 @@
+# PENTAX K-3 II 固件模拟器 · 当前入口 v35.0（2026-12-20 · Phase B / Menu P2）
+
+> **最新入口**（优先于 [v34.0 入口](PENTAX-K3II-当前入口-v34.0-2026-12-19.md) 及更早；v35.0 长程目标见 [长期自主完善计划 v35.0](PENTAX-K3II-长期自主完善计划-v35.0-2026-12-19.md)）。
+> 触发：用户 2026-12-20 00:01（本机时间）要求「根据表单自主执行长程任务，持续到 09:30 再收尾」→ 建立 goal 并按计划先做 **Phase B（Menu P2）**；随后继续 Phase C / A / D。
+> 基线：`dbddfe8`（v35 计划文档）/ 软件基线 `ce25737`（v34.2 收口，634 tests）；当前测试 **646 项**全绿（源文件 `def test_` 632；19 UI focused 154 passed）；报告 `_analysis/m108_v35_menu_p2.md`。
+
+## 0. 现在是什么（Phase B：宿主演示菜单 P2）
+
+- **从 P1 的 6+4 示例扩为手册 Menu List 印刷 p.20–26（PDF p.22–28）的 5 类 14 页签只读目录**：
+  - Rec. Mode **A1–A4**（印刷 p.20–23 / PDF p.22–25）；Playback **B1**（p.23–24 / PDF p.25–26）；Movie **C1**（p.23 / PDF p.25）；Set-up **D1–D4**（p.24–25 / PDF p.26–27）；Custom Setting **E1–E4**（p.25–26 / PDF p.27–28）。
+  - **91 个顶层行 + 60 个组内行**（`_analysis/m106_manual_menu_p2_extract.md` 对照 PDF 渲染页逐项核对；`k-3-2.txt` 文本层的字体错映射/列乱序不用于层级与默认值）。
+  - 含 A1 `HDR Capture` 组 3（HDR Capture Off / Exposure Bracket Value +/-2EV / Auto Align On）与 `Image Capture Settings` 4；A2 Lens Correction 4 / D-Range Settings 2 / GPS 4；A3 Live View **6**（末项 Composition Adjust. Off）/ Electronic Level 2；A4 Instant Review 6 / Digital Preview 4 / **E-Dial Programming 13（12 曝光模式行 + Rotation Direction）** / Button Customization 3；B1 Slideshow 4；D1 **LCD Display 3** + LCD Display Settings；D2 File No. 2。
+- **交互（全部宿主界面演示，不碰固件）**：
+  - 非 Playback 页 MENU → 菜单（A1 起）；**Playback 内 MENU 也进菜单（B1 起）**，退出回原回放页并恢复 movie caption / 浮层状态；非菜单页原键语义不变。
+  - 根页：**4WU/4WD** 选条目（循环）；**4WL/4WR** 切 14 页签（A1–A4→B1→C1→D1–D4→E1–E4→A1 跨类别循环；宿主替代真机 Q/R 的演示，页签切换重置到首行/清提示）；**4WOK**：`Image Capture Settings` 进 4 项可调子菜单；含组子项的行打开只读 detail 子页（最多 E-Dial 13 行，7 行窗口滚动）；无子项行只给 `read-only catalog row` 提示。
+  - Image Capture Settings 子菜单：**4WL/4WR** 调 `format / jpeg_pixels / jpeg_quality` 三个 HostParams（即时生效、±1、端点不动；RAW File Format 仅 PEF 示例）；4WOK 确认回 root；MENU 取消回 root。
+  - 只读 detail 子页：4WU/4WD 选子项（循环）；4WL/4WR/4WOK 仅提示只读不改值；MENU 返回 root（保留页签/父行）。底部软键/提示行/页脚标注 `read-only` / `host demo menu P2`。
+  - MENU：子页/只读子页取消回 root（清提示）；root 退出回进入前页面（panel 保留 C/LV 变体 caption；Playback 恢复 page/caption/内部选项状态）。
+- **屏幕**：宿主 PIL 480×320；顶部 5 类图标当前类别橙色 + 对应页签数（1–4）高亮 + 类别/页序号（如 `Rec. Mode 2/4`）；7 行窗口；只读组子页与可调子菜单各自版式；footer 标 `host demo menu P2 · layout manual print p.19 (PDF p.21) · catalog print p.20-26 (PDF p.22-28)` + `not firmware pixels / not live camera settings · only Image Capture Settings has host edits`。
+- **未改**：旧 status / panel（A·LV·C）/ select / liveview / Playback 画面与默认像素（仅 menu 像素新增/变化）；键条仍 13 键 7+6；主窗固定 1034×1293；固件/镜像/检查点/引擎/逆向后基线全部未动。
+- **测试**：collect **646**（634 + 12）；源 def **632**；19 UI focused **154 passed**；隐藏 Tk click smoke（`_analysis/refs/v35_menu_click_smoke.py`）覆盖 13 键布局、A1 子菜单改值/确认、跨类别回绕 E4、A2 只读 detail、A4 E-Dial 13 行回绕、Playback B1→pb_std 恢复、帮助文本；全量 gate / clean-clone 收据见下节。
+
+## 1. 怎么试
+
+1. `python run_ui.py --realscreen --auto --float-monitor --body-window --controls-window`（或只 `--realscreen`）。
+2. 点 **MENU** → 菜单 A1：将看到 `Exposure Mode`（默认 P，手册条件项）、`Memory Card Options`、`Image Capture Settings`、`AF Assist Light`、`Digital Filter`、`HDR Capture`、`Pixel Shift Resolution`。
+3. 按 **4WR** 依次切 A2→A3→A4→B1→C1→D1→D2→D3→D4→E1→E2→E3→E4→A1；顶部类别图标/页签高亮随动。**4WL** 反向。
+4. A2 首行 Lens Correction：4WOK 进只读子页（Distortion Correction / Peripheral Illumin. Corr. / Lat-Chromatic-Ab Adj / Diffraction Correction，默认 Off/Off/On/On）；4WU/4WD 移动；4WL/4WR/4WOK 仅提示只读；MENU 回 root。
+5. A4 第 3 行 E-Dial Programming：4WOK 进 13 行只读子表（P/Sv/Tv/Av/TAv/M/B/X + 4 个 `[movie-camera icon]` 模式行 + Rotation Direction）；4WU 从 P 回绕到 Rotation Direction（窗口滚到 7–13/13）。
+6. A1 第 3 行 Image Capture Settings：4WOK 进可调子菜单；4WD 选 JPEG Recorded Pixels；4WR → 14M、4WL → 24M；4WOK 确认（回 root 提示 confirmed…）；子菜单 MENU 取消回 root；root MENU 退出。
+7. 任意页点 **PLAY** 进 Playback（Standard/Detailed 等）→ 点 **MENU**：进入 B1（标题 Playback，6 行 Slideshow/Quick Zoom/...）；4WOK 进 Slideshow 只读 4 子项；MENU 回 root，再 MENU 退回原 Playback 页与 caption。
+
+## 2. 验证摘要（随 gate / clean-clone 更新）
+
+- 测试：collect **646** / 源 def **632**；focused 19 UI 文件 **154 passed**；+session 见推进记录；全量 gate 见 `_analysis/m108_gate_*`（待跑）。
+- 隐藏 Tk click smoke：`_analysis/refs/v35_menu_click_smoke.py` 通过（见 `_analysis/m108_v35_click_smoke.txt`，待存）。
+- 视觉：PIL 接触表 `_analysis/refs/v35_menu_p2_sheet.png`（A1/A3/A4/D1 root、E-Dial 只读页 7–13/13、Image Capture 子菜单）；正式图 `docs/images/k3ii-v35-*.png` 随收口归档。
+- Clean-clone：见 [收口 v35.0](PENTAX-K3II-收口-v35.0-2026-12-20.md) 与推进记录。
+
+## 3. 诚实边界（必读）
+
+- 菜单是**宿主演示**：版式意象来自手册印刷 p.19（PDF p.21）；条目/默认值来自菜单表印刷 p.20–26（PDF p.22–28）的表格摘录，**不是真机菜单树、不是实时相机设置、不是固件像素**；所有动作/改值只作用于宿主界面/HostParams。
+- **不是完整复刻**：图标型默认值（JPEG 像素 `[boxed L]`、品质 `[3 filled stars]`、Movie Capture `[FullHD]/30p`、E-Dial 4 个电影摄影机图标模式行）以 ASCII 描述；长句默认（A4 Memory 等）和纯动作/空默认显示 `-`；`Language/W` 是印刷 `Language/言語` 的 ASCII 占位（Arial 无 CJK）；E-Dial 默认三元组按渲染页以 ASCII `->P`/`P LINE` 归一化。
+- **Custom Setting 页签命名**：文本层/ToUnicode 与项目既有口径为 **E1–E4**；m106 发现 PDF 渲染字形/个别正文似显示 `C1–C4`（字体异常，内容边界清晰）。本实现保留 **E1–E4** 避免与 Movie C1 冲突，并在报告记录该异常，不声称已解官方命名差异。
+- A1 的 `Exposure Mode`（手册 *1 仅在 U1/U2/U3 等模式出现）在目录中始终展示，默认 P；`Memory Card Options / AF Assist Light / Digital Filter / HDR Capture / Pixel Shift Resolution` 等 A1 行值沿用 P1 的宿主示例/HostParams 口径（如 `1 / ON / OFF / HDR AUTO`），不全是手册默认原文（如手册 `Sequential Use / On / No Filter / Off`）——报告逐条列出。
+- 没有发布、没有改固件/镜像/检查点/引擎、没有写真实固件 UI；不宣称真机菜单可达或真实拍摄。
+
+## 4. 文档地图
+
+- v35.0（本入口、[收口](PENTAX-K3II-收口-v35.0-2026-12-20.md)、[自主推进](PENTAX-K3II-自主推进-v35.0-2026-12-20.md)、[最终验收](PENTAX-K3II-最终验收-v35.0-2026-12-20.md)）；报告 `_analysis/m108_v35_menu_p2.md`；手册提取 `_analysis/m106_manual_menu_p2_extract.md`；Phase A 侦察 `_analysis/m107_phase_a_scout.md`；旧 v34.2 [修复](PENTAX-K3II-修复-v34.2-2026-12-19.md)。
+- 历史：[v34.0 入口](PENTAX-K3II-当前入口-v34.0-2026-12-19.md)、[v34.0 收口](PENTAX-K3II-收口-v34.0-2026-12-19.md)、[最终验收 v24–v33](PENTAX-K3II-最终验收-v24-v33-2026-12-19.md)。
