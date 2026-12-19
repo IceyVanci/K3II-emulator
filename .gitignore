@@ -42,3 +42,9 @@ _analysis/soak/run_*.log
 _analysis/soak/_probe_logs.py
 _analysis/soak/*/run_*.log
 _analysis/refs/
+
+pytest-of-*/
+pytest-cache-files-*/
+
+c2probe_*/
+debug.log

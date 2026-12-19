@@ -71,3 +71,15 @@
 | E3 强制三工作位 +20M | POST_VERIFY 成功；看 commit/layer_upload/UI14/draw/present/handle；对照无注入 | **负**：POST True/位图[4,1,1]/state[1,1,1]；+20M/200tick 仅 DPU 7,088 次 offset0x500 + DISPLAY_STATE 7,088；commit0/layer_upload0/UI14=0/draw0/present0/descriptor0/handle0xFFFFFFFF；对照10M全0 |
 | 约束与资产 | 只读镜像/检查点；不改引擎/固件/产品/测试；运行前后 sha256/mtime | **PASS**：p0_image `1b87bf35…14cfc`、boot.k3s `9bbf202b…dd42` 前后不变；`ASSET_UNCHANGED=True`；仅新增 `_analysis/phase_a/`（3脚本+3 UTF-8 输出）与 m114；未启动 Tk/gate |
 | Phase A 决策 | 按 m107 §4.2 全负分支止损；不声称解锁/自然调度/真机 | **成立**：零补丁只读约束下不可解锁；停止 A 线新假说；E4 可选静态映射未做；产品 UI 仍宿主演示，不修改基线/标注；报告 `_analysis/m114_phase_a_results.md` |
+
+## Phase D 工程化 / 发布准备（不发布；release-candidate 证据）
+
+| 验收项 | 判据 | 当前结果 |
+|---|---|---|
+| 版本/变更日志 | VERSION=k3ii.__version__=CHANGELOG=35.0.0；CHANGELOG 含 A/B/C1/C2/C3/C4/D 摘要与未发布边界 | PASS（release_check version 一致性；tests） |
+| 占位符/自动抽数 | doc_guard 扫描有效文档无占位/回填残留，坏文件必命中；collect_receipts 从 gate/clone 日志抽取关键数字 | PASS（6 tests；真实日志自动抽取数字与 m113/m111 一致） |
+| 本地分层 CI | docs 层实跑通过；fast/full 列表与 dry-run 正确；缺 p0_image 明确退出3；无网络/不上传 | PASS（ci_local docs 实跑；清单测试；工具 AST 离线） |
+| 发布前检查/清单/索引 | release_check 版本/文档/collect/资产 sha/doc_guard/跟踪安全/可选 zip；发布前清单 NO-GO/未勾选；文档索引+历史索引 | PASS（release_check schema/资产/计数/伪造 zip fail 测试；清单/索引入库；最终严格校验见入口 §9） |
+| 测试计数 | collect 684（678+6）；源 def 670；22 focused 181；D 6 | PASS |
+| 门禁/clean-clone/复核 | Phase D 提交后全量 gate、辅助/无字体、clean-clone、reviewer-v35-d | 最终门禁结果见入口 §9 收尾（提交后补录）；不发布 |
+| 发布边界 | 未发布/未上传/未签名/无 tag/无 remote；C3 未验、C4 干净机/非Windows/双击 bat 未验、真实DPI 未测、unicorn license 文本缺口 | 已写明（发布前清单 NO-GO for public release） |

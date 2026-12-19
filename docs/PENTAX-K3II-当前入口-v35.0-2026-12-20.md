@@ -2,7 +2,7 @@
 
 > **最新入口**（优先于 [v34.0 入口](PENTAX-K3II-当前入口-v34.0-2026-12-19.md) 及更早；v35.0 长程目标见 [长期自主完善计划 v35.0](PENTAX-K3II-长期自主完善计划-v35.0-2026-12-19.md)）。
 > 触发：用户 2026-12-20 00:01（本机时间）要求「根据表单自主执行长程任务，持续到 09:30 再收尾」→ 建立 goal 并按计划先做 **Phase B（Menu P2）**；随后继续 Phase C / A / D。
-> 基线：`70db64a`（Phase C4 最终收据）；当前测试 **678 项**（源文件 `def test_` 664；22 UI focused 181 passed；C4 工具 5 tests；Phase B 最终 gate 见 §2；Phase C1 修订后 gate 见 §5；Phase C2 修订后 gate 见 §6；Phase C3/C4 门禁/复核见 §7）；报告 `_analysis/m108_v35_menu_p2.md`、`_analysis/m110_v35_c1_viewport.md`、`_analysis/m111_v35_c2_responsive.md`、`_analysis/m111_review_v35_c2.md`、`_analysis/m112_c3_real_input.md`、`_analysis/m113_v35_c4_package_soak.md`。
+> 基线：`5ed8bf9`（Phase A 时间盒提交）；当前测试 **684 项**（源文件 `def test_` 670；22 UI focused 181 passed；C4 5 + D 6 tests；Phase B 最终 gate 见 §2；Phase C1 修订后 gate 见 §5；Phase C2 修订后 gate 见 §6；Phase C3/C4 门禁/复核见 §7；Phase A 负结果见 §8；Phase D 工程化/发布准备见 §9）；报告 `_analysis/m108_v35_menu_p2.md`、`_analysis/m110_v35_c1_viewport.md`、`_analysis/m111_v35_c2_responsive.md`、`_analysis/m111_review_v35_c2.md`、`_analysis/m112_c3_real_input.md`、`_analysis/m113_v35_c4_package_soak.md`。
 
 ## 0. 现在是什么（Phase B：宿主演示菜单 P2）
 
@@ -117,3 +117,16 @@
 - **E2 C-Core 诊断态 2,000,000 条（非真机；跳过 SCTLR）**：交班0xA55A5AA5；2M/20块/停因 count/wall1.91s；SVC{2:1445}、sctlr_skips1；里程碑 23/16,485/418,334/418,335/418,336/418,337 与 E41 一致；**服务/事件/显示/按键 PC 与内存写全部 0**；位图0/0/0；`[0x4041E87C]=0` 原样记录但不构成阳性解锁；入库脚本复跑一致；负。
 - **E3 强制投 105(0x04)/106(0x01)/107(0x01) 上限**（宿主反事实，非自然）：POST_VERIFY 全 True，紧接位图 [4,1,1]/slot state[1,1,1]；继续 +20M（wall41.96s，ticks+200）后：DPU 写 7,088 次全在 offset0x500（bit0x200 触发）、DISPLAY_STATE 7,088 次；**commit 0x2080001C=0、layer_upload 4D14/4D40=0、UI14=0、draw_string/present/API/drv=0、descriptor=0、handle 仍0xFFFFFFFF**；仅 watch 0x024F3C20×1/0x02714D8C×1；最终 slot[2,1,1]/位图[0,2,1]；负。对照 10M 无注入全 0。
 - **决策**：按 m107 §4.2 全负分支，Phase A 在零补丁只读约束下不可解锁；两层独立缺失（A9 工作位生产者缺位 + 显示服务/驱动状态/对象初始化），C-Core 诊断继续跑也不补。停止 A 线新假说；E4 可选静态映射未做；不修改产品/基线、不声称自然出帧/真机菜单；继续 Phase D 工程化/收尾。产物：`_analysis/phase_a/`（3 脚本 + 3 UTF-8 输出）、`_analysis/m114_phase_a_results.md`。
+
+## 9. Phase D 工程化 / 发布准备（不发布；release-candidate 证据）
+
+> 2026-12-20 03:40 起；基线 `5ed8bf9`（Phase A）。只做本地工具/版本/文档与只读检查；未发布/未上传/未签名/无 tag/无 remote；不改产品像素/固件/引擎/基线。
+
+- **版本/变更日志**：`VERSION`=`35.0.0`、`k3ii.__version__`=`35.0.0`、`CHANGELOG.md` `[35.0.0]`（未发布）；含 Phase B/C1/C2/C3/C4/A/D 摘要、哈希与负结果。
+- **`tools/doc_guard.py`**：扫描当前有效文档（README/CHANGELOG/VERSION + docs/*v35.0-2026-12-20.md + `_analysis/m114/m115` 活跃报告），拒绝占位符/回填/复核残留（具体模式见工具内 PATTERNS，不在文档重复字面）；`--json` schema doc-guard-v1；显式位置参数可扫描任意文件；命中退出1。
+- **`tools/collect_receipts.py`**：从 gate/clone 日志（UTF-8/UTF-16）自动抽取 pytest passed/skipped/warnings/seconds、collect、四项耗时、verify_all/verify_lv/consistency、AV行、wrapper exit/elapsed/at、clone HEAD/步骤/collect；`--json|--md`；默认读 m113 final 日志；防手工填数。
+- **`tools/ci_local.py`**：本地分层 CI：docs（doc_guard+consistency+m41_doc_audit）、fast（docs+22 UI focused+C4 5+session）、full（docs+全量 pytest+verify_all+verify_lv+selfcheck）；隔离 TEMP/PYTHONPATH；`--dry-run/--list/--json/--out`；缺 p0_image 时 fast/full 明确退出3；无网络/不上传。
+- **`tools/release_check.py`**：只读发布前检查（schema release-readiness-v35）：版本三处一致、必需文档、doc_guard、collect 与入口/README 数字、p0_image/boot.k3s sha/大小、git 干净/分支/跟踪安全（不含字体/zip/k3s/p0_image；clean-clone 非 git 自动 skip）、可选便携 zip 对 manifest 校验；`--strict` blocker 退1；`--write-report` 写本地 JSON；不发布/不联网。
+- **文档收敛/发布准备**：`docs/PENTAX-K3II-发布前清单-v35.0-2026-12-20.md`（NO-GO for public release：用户未批准、C3 真实输入未验、C4 便携未在无 Python 干净机/非 Windows/未双击 bat、真实 DPI 未测、许可文本缺口、AV149；资产 sha/许可/命令/未勾选项）；`docs/PENTAX-K3II-文档索引-v35.0-2026-12-20.md`（有效入口/阶段报告/截图/数据/历史快照索引）；`CHANGELOG.md`、`VERSION`。
+- **测试**：`tests/test_d_engineering.py` **6 tests**：doc_guard 默认通过/坏占位符命中/好文件；collect_receipts 合成 gate+clone/UTF-16；ci_local 分层列表+dry-run+实际 docs 层；版本/CHANGELOG 一致；release_check schema/资产/计数/伪造 zip 必须 fail；工具 AST 无网络/发布调用。→ collect **684**（678+6）；源 def **670**；22 UI focused **181**；+session 198。
+- **收据**：Phase D 提交/门禁/无字体/clean-clone 与 reviewer-v35-d 结果在最终收尾提交中补录本节；此前 C4 final gate（HEAD `70db64a`）678/361.92s、C2 final（`94b282e`）673/351.74s、C1 final（`b28ad24`）658/438.28s、B final（`c639601`）648/385.76s 保持为历史有效。发布状态始终 **未发布**。

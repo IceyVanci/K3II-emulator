@@ -140,3 +140,11 @@
 - **E2**：C-Core 诊断（非真机，跳过 SCTLR）2M/20块 wall1.91s，SVC{2:1445}，里程碑与 E41 一致；服务/事件/显示/按键 PC 与内存写**全 0**；位图0/0/0；`[0x4041E87C]=0` 记录但无阳性解锁；入库脚本复跑一致；负。
 - **E3**：强制 post 105/106/107 成功（位图[4,1,1]/slot state[1,1,1]）；+20M/200tick 仅 DPU 7,088 写（全 offset0x500 触发）+DISPLAY_STATE 7,088 写；**commit0、layer_upload0、UI14=0、draw/present/upload0、descriptor0、handle0xFFFFFFFF**；负；对照 10M 全 0。
 - **结论**：m107 §4.2 全负分支成立——零补丁只读约束下 Phase A 不可解锁；两层独立缺失；停止 A 线，不修改产品基线/不声称自然调度/真机菜单；E4 可选静态映射未做。全部产物与复现命令在 m114 / `_analysis/phase_a/`。
+
+## 11. Phase D 工程化 / 发布准备（不发布）
+
+> 2026-12-20 03:40 起；基线 `5ed8bf9`；只做本地工具/版本/文档/只读检查；未发布/未上传/未签名/无 tag/无 remote。
+
+- 版本 35.0.0（VERSION + k3ii.__version__ + CHANGELOG）；新 `tools/doc_guard.py`（占位符守卫）、`tools/collect_receipts.py`（gate/clone 日志自动抽数）、`tools/ci_local.py`（docs/fast/full 本地分层 CI）、`tools/release_check.py`（只读发布前检查：版本/文档/collect/资产哈希/doc_guard/git/跟踪/可选便携zip）；`tests/test_d_engineering.py` 6 tests。
+- 文档：`CHANGELOG.md`、`docs/PENTAX-K3II-发布前清单-v35.0-2026-12-20.md`（NO-GO for public release；未勾选项：用户批准/真实输入/干净机/真实DPI/许可补齐）、`docs/PENTAX-K3II-文档索引-v35.0-2026-12-20.md`（有效入口+阶段报告+历史快照索引）；入口 §9、验收 Phase D、README/进度同步。
+- 计数：collect **684**（678+6）；源 def **670**；22 UI focused **181**；+session 198。Phase D 最终 gate/clean-clone/reviewer 收据见入口 §9 收尾（最终门禁后补录）。
