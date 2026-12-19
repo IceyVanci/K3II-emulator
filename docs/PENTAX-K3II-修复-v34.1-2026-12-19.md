@@ -10,7 +10,7 @@
 ## 数字
 
 - collect **633**（631+2：`test_ui_session.py` +2）；源 def **619**；19 个 UI focused 文件 **141 passed**；加 session 共 **158 passed**；无字体同集 **153 passed, 5 skipped**。
-- 全量 gate（633，15:27:08–15:33:41 本机）：**633 passed, 0 skipped, 1 warning in 361.16 s**（pytest 361.9 / verify_all 19.9 / verify_lv 10.8 / consistency 0.8）；四项 **393.4 s**；**AV 148**；wrapper **exit 0** elapsed 393.5s（15:27:08–15:33:41 本机）→ `_analysis/m104_gate_full_633.txt`；verify/selfcheck/demo/clean-clone：verify_evening **exit 0 / 全部通过**（9 段 16 项 OK，15:36:33）；selfcheck **exit 0 / 全部通过**（15:36:36）；run_demo --fast **exit 0**（15:36:47）→ `m104_verify_evening.txt` / `m104_selfcheck.txt` / `m104_demo_fast.txt` / __V341CLEAN__。
+- 全量 gate（633，15:27:08–15:33:41 本机）：**633 passed, 0 skipped, 1 warning in 361.16 s**（pytest 361.9 / verify_all 19.9 / verify_lv 10.8 / consistency 0.8）；四项 **393.4 s**；**AV 148**；wrapper **exit 0** elapsed 393.5s（15:27:08–15:33:41 本机）→ `_analysis/m104_gate_full_633.txt`；verify/selfcheck/demo/clean-clone：verify_evening **exit 0 / 全部通过**（9 段 16 项 OK，15:36:33）；selfcheck **exit 0 / 全部通过**（15:36:36）；run_demo --fast **exit 0**（15:36:47）→ `m104_verify_evening.txt` / `m104_selfcheck.txt` / `m104_demo_fast.txt` / HEAD `4cde4bd`（v34.1）：zip **9,776,880 B**；tracked **4021**；初始 **4023=tracked4021+2**；collect **633**（1.80 s，exit0 2.3 s）；selfcheck OK（3.0 s）；focused **141 passed**（13.4 s）；`--fast` **31.1 s**（31.0 s；verify_all 19.6 / verify_lv 10.6 / consistency 0.8）；demo exit0（11.1 s）；clone `F:\gfx100s-emulator\_audit_cleanclone_v341_final` → `m104_clean_clone_v341_final.txt`。
 
 ## 边界
 

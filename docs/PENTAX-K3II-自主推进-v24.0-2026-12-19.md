@@ -218,4 +218,6 @@
 | 15:20–15:25 | 修后快速点击探针 `v34_real_autoclick_probe.py`：w=1034 恒定；4WD→4WOK→4WD/4WR si=1→4WOK root→KEY90 status→**14M**；无点击 `run 5.91→5.92` 立即返回；`v34_width_probe_fixed.py` root 恒 1036；报告 `m104_v34_1_width_freeze.md` / 修复文档 / README / 验收 / 收口 | 本轮实测 |
 | 15:27:08–15:33:41 | **v34.1 全量 gate（633）**（job `pwsh-c3419fbf3dcd4674`，wrapper exit0）→ `_analysis/m104_gate_full_633.txt`：**633 passed, 0 skipped, 1 warning in 361.16 s**（pytest 361.9 / verify_all 19.9 / verify_lv 10.8 / consistency 0.8）；四项 **393.4 s**；AV 148；wrapper exit0 elapsed 393.5s | 本轮实测 |
 | 15:34–15:36 | **v34.1 verify_evening exit0**（15:36:33，9 段 16 项 OK）、**selfcheck exit0**（15:36:36，全部通过）、**demo exit0**（15:36:47）；日志 `m104_verify_evening.txt`/`m104_selfcheck.txt`/`m104_demo_fast.txt` | 本轮实测 |
-| 15:37– | 提交 v34.1 修复；final clean-clone；doc audit/consistency；补验收；窗口实测 | 下续 |
+| 15:37–15:38 | 提交 v34.1 修复 = `4cde4bd`（11 files, +177/-5）；doc audit 162/162/0 consistency 一致 | git log |
+| 15:38–15:39 | **v34.1 final clean-clone（HEAD 4cde4bd）**：zip 9,776,880 B；tracked 4021；初始 4023=tracked4021+2；collect 633（1.80s，exit0 2.3s）；selfcheck OK 3.0s；focused 141（13.4s）；--fast 31.1s（31.0s；19.6/10.6/0.8）；demo exit0 11.1s → `m104_clean_clone_v341_final.txt` | 本轮实测 |
+| 15:39–15:4x | 写 clean 报告/填占位；doc audit+consistency；最终提交；启动修复版四窗让用户复测窗口宽度/MENU 卡死 | 交付 |
