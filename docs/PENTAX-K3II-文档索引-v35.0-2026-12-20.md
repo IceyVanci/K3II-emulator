@@ -17,9 +17,10 @@
 | C1 | `_analysis/m109_phase_c_recon.md`、`m110_v35_c1_viewport.md`、`m110_review_v35_c1.md` | viewport/--ui-info；658 tests；M1/M2 闭环 |
 | C2 | `_analysis/m111_v35_c2_responsive.md`、`m111_review_v35_c2.md` | 响应式/scroll/--ui-scale/panel_layout；673 tests；M1–M4 闭环、0 剩余 Major |
 | C3 | `_analysis/m112_c3_real_input.md`、`m112_c3_input_probe.log` | 真实输入 CUA 负结果（FOREGROUND_DENIED，未绕过/未验证） |
-| C4 | `_analysis/m113_v35_c4_package_soak.md`、`m113_review_v35_c4.md`、`_analysis/soak_v35/` | 便携 zip 43,038,909B/SHA e4f99069…；soak 30/90/300s PASS；678 tests；M1–M3 闭环 |
+| C4 | `_analysis/m113_v35_c4_package_soak.md`、`m113_review_v35_c4.md`、`_analysis/soak_v35/` | 便携 zip 43,053,315B/SHA 491efc72…（post-D 加固重建，m117）；soak 30/90/300s PASS；678 tests；M1–M3 闭环 |
 | A | `_analysis/m107_phase_a_scout.md`、`m114_phase_a_results.md`、`_analysis/phase_a/` | E1/E2/E3 全负；只读不可解锁、止损；资产不变 |
 | D | `_analysis/m115_phase_d_engineering.md`、`m116_review_v35_d.md` | 版本 35.0.0/doc_guard/collect_receipts/ci_local/release_check/索引/清单；最终 HEAD 1a2db2d gate 684/370.46s；reviewer Addendum-2 0 Blocker/0 剩余 Major |
+| post-D | `_analysis/m117_post_d_hardening_soak.md`、`_analysis/soak_v35/ui_soak_{900,compact125_120}.*` | 工具加固（DWM可见窗界/sim判据/退出码/覆盖保护/预检/README许可/doc_guard 未来时模式）；900s 四窗 PASS；120s compact125 四窗可见界 PASS；便携重建 zip 43,053,315B/SHA 491efc72…；隔离解包通过；684 tests |
 
 ## 3. 文档/截图/证据位置
 

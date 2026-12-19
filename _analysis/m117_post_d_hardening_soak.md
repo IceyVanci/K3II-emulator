@@ -1,0 +1,57 @@
+# m117 · v35.0 Post-D 加固与长稳复验（900s 四窗 soak / 120s compact 125% 四窗 soak / 便携最终重建 / 工具残余清理）
+
+> 2026-12-20 04:16 起；基线 `a93cd68`（Phase D 最终收据；前序功能代码 `1a2db2d`）。性质：post-D 本地加固/长稳复验；**未发布/未上传/未签名**；不改固件/镜像/检查点/引擎/旧屏像素；不改变产品 UI 像素。
+
+## 1. 动机
+
+- Phase D 收尾后距 09:30 仍有时间；对 C4/D 遗留的**非阻断 Minor/Nit**（soak 的可见/不可见窗口边界口径、sim 工作区判据、Win32 返回值/退出码、--replace 覆盖保护、build preflight/tmp 命名/README 许可措辞/许可证前缀、doc_guard 未来时措辞盲点）做加固，并用更长 soak 与 compact 125% 组合场景做独立复验。
+- 目标：只增证据与工具健壮性；若发现产品问题则如实记录/修复并重跑门禁，不掩盖负结果。
+
+## 2. 加固内容
+
+### 2.1 `tools/ui_soak.py`
+
+- **DWM 可见外框**：`list_windows` 保留 `bounds`（GetWindowRect，含不可见 resize border）并新增 `visible_bounds`（`DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS=9)`；旧样本回退 bounds）。`bounds_stable`/`all_bounds_in_workarea` 以可见外框为准（与 CUA 可见窗口同口径）；另记 `all_getwindowrect_in_workarea` 供严格原口径核对，输出 `bounds_basis`。
+- **sim 工作区判据**：`soak_work_area(args, real)`；`--sim-workarea WxH` 时 `work_area=[0,0,W,H]` 作为越界判据并在 JSON 记 `simulated_workarea=true`/`real_work_area`；非法 sim 明确 exit2；`--sim-workarea` 传给 run_ui。
+- **Win32 健壮性**：显式 `argtypes/restype`（OpenProcess/CloseHandle/GetProcessTimes/GetProcessHandleCount/GetProcessMemoryInfo/GetGuiResources/DwmGetWindowAttribute）；`proc_metrics` 检查各 API 返回值与 >0 的基本内存非空，失败返回 None（由 summarize 的 metrics 缺失判 fail）。
+- **退出码/覆盖保护**：要求 `run_ui` exit_code == 0（None/非0 均 fail）；`--replace` 才允许覆盖既有 out 前缀的 json/csv/log，否则启动前 exit2；`--self-test`/`--dry-run` 保持秒级。
+
+### 2.2 `tools/build_portable.py`
+
+- **预检顺序**：先校验 out（本工具 manifest 或空目录/显式 --replace）与既有 zip（需同名工具 manifest），全部通过后才删除旧 out；无效 zip 不再先毁旧构建目录（有单测）。
+- **临时名唯一**：zip/manifest 临时文件加 PID 后缀再 `os.replace`。
+- **许可/前缀**：`_license_for(..., python_prefix)` 从 `--python-prefix` 的 site-packages 读；PORTABLE_README 许可句改为准确口径（CPython LICENSE/Pillow license 已带；unicorn 仅 METADATA BSD、wheel 未附全文，见 NOTICES）；NOTICES 保留缺口/不发布声明。
+- **重建**（最终）：plan **1,883 文件 / 130,609,951B**；manifest 前 **1,886 文件 / 130,612,174B**；含 manifest **1,887 文件 / 130,636,958B**（≈124.58MiB）；zip **43,053,315B（≈41.06MiB）**，**1,887 entries**，SHA-256 **`491efc7273c3e2d8141bedf4c5f9b922b2e7fc7f9c4e9bd8c36d0c1dc382ac1b`**（仅本次本机构建，非可复现构建）；tools 7 个（含 `real_input_probe.py`）；`_analysis` 仅 p0_image.bin；无 verify 产物；manifest `verify_ok=true`（import/--ui-info/--selfcheck 三条 `-sE -B` rc0）。
+- **解包实测**：zip 解包新目录、故意投毒 `PYTHONPATH=C:\nonexistent_poison_path`，`-sE -B --ui-info --sim-workarea 1366x728 --ui-scale 1.25`（simulated/compact/effective1.25）与 `--selfcheck` 全 rc0、自检全部通过；临时解包目录删除。
+
+### 2.3 `tools/doc_guard.py` + `tools/real_input_probe.py`
+
+- doc_guard 新增 `最终门禁后填入`、`(?<!已)补录`（未来时收据措辞）模式；默认仍扫 11 文件（README/CHANGELOG/VERSION + 4 v35 文档 + 清单/索引 + m114/m115），当前 0 命中；坏文件测试覆盖 FINAL_*、待回填、填入本节、补录（已补录不误伤由模式设计保证）。
+- `tools/real_input_probe.py`（新；C3 后续可重复用）：真实可见 TkApp + stub Session/Bridge，README 注明的只测输入→宿主 UI 状态；日志 LAYOUT/每次 handle_key；默认 90s watchdog；不自动点击/不伪造；需用户/CUA 前台时使用。**本轮未重试 CUA 前台**（C3 仍负结果 m112），仅补可重复工具。
+
+## 3. 长稳/组合复验
+
+### 3.1 900s 四窗 `--auto`（默认 2560×1392，origin）
+
+- `tools/ui_soak.py --seconds 900 --interval 5 --settle 3 --panels --auto --tag auto900 --out _analysis/soak_v35/ui_soak_900`（运行于加固前加载的旧进程；数据由加固后 summarize 复算仍 PASS）。
+- **PASS**：180 采样，alive 全程；4 窗 ×180；bounds 稳定/在 work（旧口径 GetWindowRect 全在 work：main[8,8,1050×1332]/float[1061,7,529×447]/body[1061,668,804×319]/controls[1579,7,601×665]）；auto_updates=180、auto_update_samples=180；exit_code=0。
+- 资源：WorkingSet 首→末/最高 **193.08→195.14 / 195.26 MiB**；Private **166.16→167.19 / 167.43 MiB**；CPU Δ **60.61s**；句柄 488–494；GDI 204–210。产物 `_analysis/soak_v35/ui_soak_900.{json,csv,log}`（入库）。
+- 解读：15 分钟四窗 auto 下内存从约 193→195MiB 后平台（与 30/90/300s 同量级），句柄/GDI 稳定；不外推小时级无泄漏；不证明菜单真实交互（C3 负）。
+
+### 3.2 120s compact 125% 四窗（`--sim-workarea 1366x728 --ui-scale 1.25`）——发现并厘清边界口径
+
+- 首次用 GetWindowRect-only 判据运行：fail `window bounds left work area`；控制窗 raw `[50,25,732,708]` 底部 733 > 728 5px（其余 3 窗在界）。
+- **CUA 可见窗口实测**（只读 getWindows）：main `(165,8,1036×704)` → 右1201/底712；float `(9,2,623×470)` → 右632/底472；body `(33,26,948×320)` → 右981/底346；controls `(57,25,718×701)` → 右775/底726。**全部可见窗口在 1366×728 内**；DWM ExtendedFrame 值 `[165,8,1036,704]/[9,2,623,470]/[33,26,948,320]/[57,25,718,701]` 与 CUA 完全一致。结论：5px 是 GetWindowRect 的不可见 resize border（raw 732×708 vs visible 718×701），不是可见窗口越界/布局回归；原 C2 可见 bounds 声明成立。
+- 加固 soak 使用 DWM 可见外框判据后重跑 120s：**PASS**：24 采样、4 窗×24、auto 24/24、bounds 稳定可见在 sim 工作区 1366×728；`all_bounds_in_workarea=true`（visible）、`all_getwindowrect_in_workarea=false`（raw 控制窗底733，如实保留）；exit_code=0。资源：WS 193.16→194.66/194.67 MiB；Private 165.93→167.08/167.17 MiB；CPU Δ7.13s；句柄491–494；GDI206–208。产物 `ui_soak_compact125_120.{json,csv,log}`（入库）。
+- 诚实边界：compact 四窗在 1366×728 下走级联、面板互相覆盖且压主窗（C2 已知并声明）；sim workarea 是显式模拟；soak 不发真实输入。
+
+## 4. 测试/收据
+
+- 测试计数保持 **684**（源 def 670；22 UI focused 181；C4 5 + D 6）；加固扩展既有用例：`test_soak_self_test_and_dry_run`（sim workarea 合法/非法、既有输出未 --replace 拒绝）、`test_portable_safety...`（旧构建目录+非法 zip 预检顺序保留旧目录）、`test_doc_guard...`（最终门禁后填入/补录/FINAL_*）；`test_c4_tooling.py` 自测/解包不受影响。
+- 收据：待本轮提交后填（见 §5 更新）。
+
+## 5. 提交与最终门禁（本轮收尾记录）
+
+- 提交：待填（见收尾提交/入口 §10）。
+- 全量 gate/辅助/无字体/clean-clone/reviewer：待填。
+- 文档需同步：README/CHANGELOG/发布前清单/入口/收口/验收/文档索引/m113/m115（旧 portable hash/SHA 为 C4 历史；当前 artifact 以本报告新 hash 为准；标注 C4 历史 vs post-D 重建）；最终 release_check strict 以新 hash 校验通过。

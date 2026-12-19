@@ -36,13 +36,14 @@
 
 - collect **684**（Phase B 648 + C1 10 + C2 15 + C4 5 + D 6）；源 `def test_` **670**；22 UI focused **181**；C4 +5；D +6（D 工具 6 tests 已全过）。
 - Phase D 最终（HEAD `1a2db2d`，04:11:23）：gate **684 passed / 0 skipped / 1 warning / 370.46s**；四项 401.9s；AV149；exit0；辅助/无字体 **204 passed,5 skipped / 23.13s**；clean-clone zip **10,720,049B** / tracked **4095** / initial **4097**（collect684 2.09s / focused192 23.1s / fast31.1s / demo11.2s）；reviewer-v35-d Addendum-2：**0 Blocker / 0 剩余 Major；B1/M1/M2 闭环**（余 1 非阻断 Minor 与 Nits）。
+- Post-D 加固（m117，当前代码 HEAD 见入口 §10）：工具加固 + 900s 四窗 auto soak PASS + 120s compact125 四窗可见界 PASS + 便携重建；最终 gate/clean-clone/reviewer 收据见入口 §10。
 - C4 最终：HEAD `70db64a` gate **678 passed / 0 skipped / 1 warning / 361.92s**；四项 393.5s；AV149；exit0；verify_evening/selfcheck/demo exit0；无字体 **198 passed / 5 skipped / 17.24s**；clean-clone zip 10,640,722B / tracked4077 / initial4079（collect678 2.17s / selfcheck 3.0s / focused186 18.2s / fast 30.8s / demo 10.8s）；reviewer-v35-c4 addendum M1–M3 闭环，0 Blocker/0 剩余 Major（6 Minor+2 Nit 非阻断）。
 - C2 最终：HEAD `94b282e` gate **673 passed / 351.74s**；C1 最终：HEAD `b28ad24` gate **658 passed / 438.28s**；B 最终：HEAD `c639601` gate **648 passed / 385.76s**。
 - 注：AV 噪声 149、1 warning 为已知环境噪声；C4 的 C3 负结果与未验证项保留；详细数字以 `_analysis/m113_gate_v35_c4_final.txt` 等及入口 §6/§7 为准。
 
 ## 5. 便携构建产物（本地 ignored；不随 git/发布包分发）
 
-- 目录：`_analysis/refs/portable_v35/PENTAX-K3II-v35.0-portable/`（1,882 文件 / 130,605,051B）；zip：`PENTAX-K3II-v35.0-portable.zip` **43,038,909B（≈41.05MiB）**，**1,882 entries**，SHA-256 `e4f99069f672501b09c4a3873cef3094d1a4a396520fea067e964276f2885765`（仅本次本地构建，非可复现构建）。
+- **当前 artifact（post-D 加固重建，m117）** 目录：`_analysis/refs/portable_v35/PENTAX-K3II-v35.0-portable/`（1,887 文件 / 130,636,958B；manifest 前 1,886/130,612,174B；plan 1,883/130,609,951B）；zip：`PENTAX-K3II-v35.0-portable.zip` **43,053,315B（≈41.06MiB）**，**1,887 entries**，SHA-256 `491efc7273c3e2d8141bedf4c5f9b922b2e7fc7f9c4e9bd8c36d0c1dc382ac1b`（仅本次本地构建，非可复现构建）；C4 时 zip 43,038,909B/SHA e4f99069… 为历史。
 - 内容：完整 CPython 3.13.12 + Tcl/Tk + unicorn 2.1.4 + Pillow 12.1.1 + 项目代码/工具 + 必需 p0_image + 可选 boot.k3s；无 Windows 字体、无 PyInstaller/单文件 exe、无 docs/tests/refs。
 - 许可元数据：unicorn `License: BSD License`（wheel 无独立 license 文本；NOTICES 记录缺口）；Pillow `MIT-CMU`（`licenses/LICENSE` 已随包）；CPython `LICENSE.txt` 已随包；Tcl/Tk 随目录；字体未分发。非法律意见；再分发前须补齐/复核全部许可文本。
 - 便携验证：`-sE -B` 隔离；投毒 `PYTHONPATH` 解包副本 `--ui-info/--selfcheck/--screenshot` rc0；zip 解包 `_analysis` 仅 p0_image.bin；`pythonw` 真 None guard 测试通过。

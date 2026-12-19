@@ -11,7 +11,7 @@ import argparse, json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PATTERNS = [
     ('placeholder-token', re.compile(r'__PLACEHOLDER__|__PENDING__|FINAL_[A-Z][A-Z0-9_]*|\{\{[^}]*\}\}')),
-    ('pending-receipt', re.compile(r'待填（|待回填|待补录|待复核|待最终\s*gate|评审中|填入(?:本节|本|到|收据|结果)|回填(?:收据|本节|结果|门禁|待)|(?:收据|结果|本节|门禁).{0,8}回填')),
+    ('pending-receipt', re.compile(r'待填（|待回填|待补录|待复核|待最终\s*gate|评审中|最终门禁后填入|填入(?:本节|本|到|收据|结果)|(?<!已)补录|回填(?:收据|本节|结果|门禁|待)|(?:收据|结果|本节|门禁).{0,8}回填')),
 ]
 REPORT_FILES = ['_analysis/m114_phase_a_results.md', '_analysis/m115_phase_d_engineering.md']
 

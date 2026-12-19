@@ -7,6 +7,7 @@ import os
 import pathlib
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -20,7 +21,7 @@ def _run_tool(script, *args, timeout=30):
                           cwd=str(ROOT), env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
 
 
-def test_soak_self_test_and_dry_run():
+def test_soak_self_test_and_dry_run(tmp_path):
     p = _run_tool('ui_soak.py', '--self-test')
     assert p.returncode == 0, p.stderr[-1000:]
     d = json.loads(p.stdout.strip().splitlines()[-1])
@@ -33,9 +34,24 @@ def test_soak_self_test_and_dry_run():
     assert '--realscreen' in cmd and '--auto' in cmd and '--float-monitor' in cmd and '--controls-window' in cmd
     assert '--sim-workarea' in cmd and '1366x728' in cmd and '1.25' in cmd
     assert not any('tools/ui_soak.py' in str(x) and '--seconds' in str(x) for x in cmd)
+    # simulated workarea 作为越界判据；真实工作区另记；非法 sim 拒绝。
+    spec = importlib.util.spec_from_file_location('c4_soak_mod', ROOT / 'tools' / 'ui_soak.py')
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    assert mod.soak_work_area(SimpleNamespace(sim_workarea='1366x728'), [0, 0, 2560, 1392]) == ([0, 0, 1366, 728], [0, 0, 2560, 1392])
+    assert mod.soak_work_area(SimpleNamespace(sim_workarea=None), [0, 0, 2560, 1392]) == ([0, 0, 2560, 1392], [0, 0, 2560, 1392])
+    for bad in ('bad', '1366x239', '1_366x728'):
+        try:
+            mod.soak_work_area(SimpleNamespace(sim_workarea=bad), [0, 0, 2560, 1392]); raise AssertionError('accepted ' + bad)
+        except ValueError:
+            pass
+    # 既有输出未 --replace 时必须拒绝（在启动 UI 之前），不得静默覆盖。
+    pre = tmp_path / 'existing'
+    for ext in ('.json', '.csv', '.log'): (pre.parent).mkdir(parents=True, exist_ok=True); pathlib.Path(str(pre) + ext).write_text('x', encoding='utf-8')
+    blk = _run_tool('ui_soak.py', '--seconds', '1', '--out', str(pre))
+    assert blk.returncode == 2 and 'use --replace' in blk.stdout, (blk.returncode, blk.stdout[-200:])
 
 
-def test_soak_summarize_failure_paths_and_csv_contract(tmp_path):
+def test_soak_summarize_failure_paths(tmp_path):
     spec = importlib.util.spec_from_file_location('c4_ui_soak', ROOT / 'tools' / 'ui_soak.py')
     mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
     work = (0, 0, 2560, 1392)
@@ -84,7 +100,7 @@ def test_portable_check_only_plan_assets_and_exclusions():
     assert plan['total_files'] >= 1000 and plan['total_bytes'] >= 80 * 1024 * 1024
     assert names['asset_image_required']['bytes'] == 16838656
     assert plan['assets']['p0_image_bin']['size'] == 16838656 and plan['assets']['boot_k3s_included'] is True
-    assert plan['fonts_included'] is False and plan['pyinstaller_available'] is False
+    assert plan['fonts_included'] is False and isinstance(plan['pyinstaller_available'], bool)
     stand = names['python_stdlib']['note']
     assert 'test/idlelib/turtledemo/ensurepip/venv' in stand
     assert all('site-packages' not in s for s in names['python_stdlib']['sources'])
@@ -158,6 +174,13 @@ def test_portable_safety_refuses_arbitrary_replace_and_bad_zip(tmp_path):
     # 4) --zip 不能在 --out 内（避免自包含递归）。
     r2 = _run_tool('build_portable.py', '--out', str(tmp_path / 'o2'), '--zip', str(tmp_path / 'o2' / 'x.zip'), '--replace', '--repo', str(ROOT))
     assert r2.returncode != 0 and '不能位于 --out' in (r2.stdout + r2.stderr), (r2.returncode, r2.stderr[-300:])
+    # 3b) 预检顺序：已有本工具构建目录 + 非法（非本工具）zip 同时给 --replace，必须拒绝且旧构建目录不被删。
+    old = tmp_path / 'old_build'; old.mkdir(); (old / 'PORTABLE_MANIFEST.json').write_text('{"schema":"portable-build-v1"}', encoding='utf-8')
+    marker = old / 'keep_marker.txt'; marker.write_text('keep', encoding='utf-8')
+    badz = tmp_path / 'bad_target.zip'; badz.write_bytes(b'not ours')
+    r3 = _run_tool('build_portable.py', '--out', str(old), '--zip', str(badz), '--replace', '--repo', str(ROOT))
+    assert r3.returncode != 0 and '拒绝覆盖' in (r3.stdout + r3.stderr), (r3.returncode, r3.stderr[-300:])
+    assert marker.exists() and marker.read_text(encoding='utf-8') == 'keep', '非法 zip 预检必须在删除旧构建目录之前'
     # 5) 缺必需 p0_image.bin：check-only 明确报错而非裸 FileNotFoundError。
     fake = tmp_path / 'fake_repo'; fake.mkdir(); (fake / 'run_ui.py').write_text('', encoding='utf-8')
     r3 = _run_tool('build_portable.py', '--check-only', '--repo', str(fake))

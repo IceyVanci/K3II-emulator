@@ -117,7 +117,7 @@
 
 ### 9.2 C4 交付与实测
 
-- `tools/build_portable.py` 实际构建离线完整 CPython3.13.12+Tk+unicorn2.1.4+Pillow12.1.1 目录/zip（reviewer 修复后最终）：plan 1,878/130,578,184B；目录 manifest 前 1,881 文件/130,580,267B、含 manifest **1,882 文件/130,605,051B（≈124.55MiB）**；zip **43,038,909B（≈41.05MiB）** SHA-256 `e4f99069f672501b09c4a3873cef3094d1a4a396520fea067e964276f2885765`、**1,882 entries**、无自检/运行产物；`-sE -B` 隔离 user-site/PYTHONPATH（投毒 PYTHONPATH 解包副本实测 info/selfcheck/compact125 全过）；必需镜像 16.8MB 已带、检查点可选已带、无字体、无 PyInstaller（未安装）；`verify_ok=true`（3 条命令）；`PORTABLE_THIRD_PARTY_NOTICES`（unicorn wheel 无独立 license 文本缺口记录）；本地 ignored 产物不提交/不发布；`--replace/--zip` 安全护栏 + 测试。
+- `tools/build_portable.py` 实际构建离线完整 CPython3.13.12+Tk+unicorn2.1.4+Pillow12.1.1 目录/zip（reviewer 修复后最终）：plan 1,883/130,609,951B；目录 manifest 前 1,886 文件/130,612,174B、含 manifest **1,887 文件/130,636,958B（≈124.55MiB）**；zip **43,053,315B（≈41.05MiB）** SHA-256 `491efc7273c3e2d8141bedf4c5f9b922b2e7fc7f9c4e9bd8c36d0c1dc382ac1b`、**1,887 entries**、无自检/运行产物；`-sE -B` 隔离 user-site/PYTHONPATH（投毒 PYTHONPATH 解包副本实测 info/selfcheck/compact125 全过）；必需镜像 16.8MB 已带、检查点可选已带、无字体、无 PyInstaller（未安装）；`verify_ok=true`（3 条命令）；`PORTABLE_THIRD_PARTY_NOTICES`（unicorn wheel 无独立 license 文本缺口记录）；本地 ignored 产物不提交/不发布；`--replace/--zip` 安全护栏 + 测试。
 - `tools/ui_soak.py` 真实四窗 `--auto` soak：30s/90s/300s 全 PASS（6/18/60 采样；4 窗每次；bounds 稳定全在 work；auto 6/6、18/18、60/60；WS 193.1–194.9MiB；Private 165.9–167.6MiB；CPU Δ 1.55/6.41/20.17s；句柄491–494；GDI204–210）。auto 字节不变需按 mtime 统计（首轮 30s hash-only 误报 0 保留历史）；加固 summarize（M2）：空窗采样/中途死/metrics 缺失 fail、auto 阈值 max(2,N−1)；原样本复算全 PASS。soak 不伪造交互（C3 前台拒绝，菜单真实点击未验）。产物共 12 文件入库 `_analysis/soak_v35/`（非 ignored）。
 - `tests/test_c4_tooling.py` **5 tests**（soak self-test/dry-run、summarize 失败路径强化、便携 check-only 计划/资产/排除、DETACHED pythonw 真 None guard、build safety replace/zip/缺镜像）→ collect **678**（673+5）；源 def **664**；22 focused 181；+session 198。`run_ui.py` stdout/stderr None guard（真 None 验证，reviewer M1）。截图 `docs/images/k3ii-v35-c4-portable-compact-s125.png`（最终重建后更新）；报告 `_analysis/m113_v35_c4_package_soak.md`、reviewer `_analysis/m113_review_v35_c4.md`。
 
@@ -149,3 +149,13 @@
 - 文档：`CHANGELOG.md`、`docs/PENTAX-K3II-发布前清单-v35.0-2026-12-20.md`（NO-GO for public release；未勾选项：用户批准/真实输入/干净机/真实DPI/许可补齐）、`docs/PENTAX-K3II-文档索引-v35.0-2026-12-20.md`（有效入口+阶段报告+历史快照索引）；入口 §9、验收 Phase D、README/进度同步。
 - 计数：collect **684**（678+6）；源 def **670**；22 UI focused **181**；+session 198。
 - **最终收据**：HEAD `1a2db2d`（04:11:23）gate **684 passed / 0 skipped / 1 warning / 370.46s**（四项 401.9s；AV149；exit0；`m116_gate_v35_d_final.txt`）；verify_evening/selfcheck/demo exit0；无字体 **204 passed, 5 skipped / 23.13s**；clean-clone（HEAD `1a2db2d`，04:12:09–04:13:20）：zip **10,720,049B** / tracked **4095** / initial **4097**，collect 684（2.09s）/ selfcheck 2.9s / focused **192**（23.1s）/ fast gate 31.1s（verify_all 19.5 / verify_lv 10.8 / consistency 0.8；四项 31.1s）/ demo 11.2s 全 exit0（`m116_clean_clone_v35_d_final.txt`）。**reviewer-v35-d 终评 Addendum-2：0 Blocker / 0 剩余 Major；B1、M1、M2 均闭环**；余 1 非阻断 Minor（未来时收据措辞与守卫盲点；收尾提交已改为完成态实据，工具模式不再追加）与 Nits。收尾 docs 提交后 doc_guard/ci docs/release_check strict 本机实跑通过；不发布。
+
+## 12. Post-D 加固与长稳复验（m117）
+
+> 基线 `a93cd68`；只做工具加固/长稳复验/便携重建；未发布/未上传/未签名；不改产品像素/固件/引擎。
+
+- `ui_soak.py`：DWM `visible_bounds` 与 raw `bounds` 并记，in-work/stable 以可见外框为准；sim 工作区判据；Win32 原型/返回值；exit_code 必须0；`--replace` 保护。
+- **900s 四窗 auto PASS**：180 采样、auto 180/180、4 窗稳定；WS 193.08→195.14/最高195.26MiB；Private 166.16→167.19/最高167.43MiB；CPUΔ60.61s；句柄488–494；GDI204–210；exit0。
+- **120s compact125 四窗（sim1366×728）可见界 PASS**：24 采样、auto24/24；CUA 可见 bounds 全在 1366×728（main(165,8,1036×704)/float(9,2,623×470)/body(33,26,948×320)/controls(57,25,718×701)）；GetWindowRect 的 controls raw 底733>728 由不可见边框导致，raw=false 如实保留；C2 可见界声明成立。
+- `build_portable.py`：zip 预检先于删旧 out、PID 临时名、README 许可句/NOTICES 一致、license 前缀；重建 artifact plan 1,883/130,609,951B、pre-manifest 1,886/130,612,174B、post-manifest 1,887/130,636,958B、zip **43,053,315B / SHA-256 491efc72…382ac1b / 1,887 entries**；verify_ok；解包 + 投毒 PYTHONPATH + `-sE` 的 info/selfcheck 全过（C4 时 e4f99069… 为历史）。
+- `doc_guard.py` 未来时收据模式；`tools/real_input_probe.py` 入库（C3 仍未验）；测试仍 684/源 def 670；最终 gate/aux/clone/reviewer 收据见入口 §10 收尾行。

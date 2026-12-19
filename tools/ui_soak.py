@@ -17,6 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 user32 = ctypes.WinDLL('user32', use_last_error=True)
 kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
 psapi = ctypes.WinDLL('psapi', use_last_error=True)
+dwmapi = ctypes.WinDLL('dwmapi', use_last_error=True)
 
 class RECT(ctypes.Structure):
     _fields_ = [('left', ctypes.c_long), ('top', ctypes.c_long), ('right', ctypes.c_long), ('bottom', ctypes.c_long)]
@@ -30,6 +31,20 @@ class PMC(ctypes.Structure):
                 ('PrivateUsage', ctypes.c_size_t)]
 
 WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+# 显式 Win32 原型（避免 64-bit HANDLE 被默认 c_int 截断；reviewer C4 N1）。
+try:
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]; kernel32.CloseHandle.restype = wintypes.BOOL
+    kernel32.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4; kernel32.GetProcessTimes.restype = wintypes.BOOL
+    kernel32.GetProcessHandleCount.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]; kernel32.GetProcessHandleCount.restype = wintypes.BOOL
+    psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]; psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+    user32.GetGuiResources.argtypes = [wintypes.HANDLE, wintypes.DWORD]; user32.GetGuiResources.restype = wintypes.DWORD
+    dwmapi.DwmGetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+    dwmapi.DwmGetWindowAttribute.restype = wintypes.LONG
+except Exception:
+    pass
 
 
 def work_area():
@@ -53,9 +68,18 @@ def list_windows(pid):
             user32.GetClassNameW(hwnd, cls, 128)
             r = RECT(); user32.GetWindowRect(hwnd, ctypes.byref(r))
             w, h = int(r.right - r.left), int(r.bottom - r.top)
+            raw = [int(r.left), int(r.top), w, h]
+            vis = raw
+            try:
+                vr = RECT()
+                if dwmapi.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(vr), ctypes.sizeof(RECT)) == 0:   # DWMWA_EXTENDED_FRAME_BOUNDS
+                    vw, vh = int(vr.right - vr.left), int(vr.bottom - vr.top)
+                    if vw > 50 and vh > 50: vis = [int(vr.left), int(vr.top), vw, vh]
+            except Exception:
+                pass
             if w > 50 and h > 50:
                 out.append({'hwnd': int(hwnd), 'title': buf.value, 'class': cls.value,
-                            'bounds': [int(r.left), int(r.top), w, h]})
+                            'bounds': raw, 'visible_bounds': vis})
         return True
     user32.EnumWindows(WNDENUMPROC(cb), 0)
     return sorted(out, key=lambda x: (x['bounds'][0], x['bounds'][1], x['title']))
@@ -71,12 +95,13 @@ def proc_metrics(pid):
         return None
     try:
         pmc = PMC(); pmc.cb = ctypes.sizeof(PMC)
-        psapi.GetProcessMemoryInfo(h, ctypes.byref(pmc), pmc.cb)
+        if not psapi.GetProcessMemoryInfo(h, ctypes.byref(pmc), pmc.cb): return None
         c, e, k, u = wintypes.FILETIME(), wintypes.FILETIME(), wintypes.FILETIME(), wintypes.FILETIME()
-        kernel32.GetProcessTimes(h, ctypes.byref(c), ctypes.byref(e), ctypes.byref(k), ctypes.byref(u))
+        if not kernel32.GetProcessTimes(h, ctypes.byref(c), ctypes.byref(e), ctypes.byref(k), ctypes.byref(u)): return None
         handles = wintypes.DWORD()
-        kernel32.GetProcessHandleCount(h, ctypes.byref(handles))
+        if not kernel32.GetProcessHandleCount(h, ctypes.byref(handles)): return None
         gdi = int(user32.GetGuiResources(h, 0)); usr = int(user32.GetGuiResources(h, 1))
+        if pmc.WorkingSetSize <= 0 or pmc.PrivateUsage <= 0 or pmc.PeakWorkingSetSize <= 0: return None
         return {'working_mb': round(pmc.WorkingSetSize / 1048576.0, 2),
                 'peak_working_mb': round(pmc.PeakWorkingSetSize / 1048576.0, 2),
                 'private_mb': round(pmc.PrivateUsage / 1048576.0, 2),
@@ -122,6 +147,22 @@ def build_cmd(args):
     return cmd
 
 
+def soak_work_area(args, real=None):
+    """返回 (checked_work_area, real_work_area)；`--sim-workarea WxH` 时以模拟工作区作为越界判据（显式模拟）。"""
+    real = list(real) if real is not None else work_area()
+    sim = getattr(args, 'sim_workarea', None)
+    if not sim:
+        return real, real
+    s = str(sim).strip().lower().replace('×', 'x')
+    parts = s.split('x')
+    if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
+        raise ValueError('sim-workarea 格式应为 WxH: %r' % (sim,))
+    w, h = int(parts[0]), int(parts[1])
+    if w < 320 or h < 240:
+        raise ValueError('sim-workarea 至少 320x240: %r' % (sim,))
+    return [0, 0, w, h], real
+
+
 def summarize(samples, work, args, state):
     reasons = []
     ws = [s['metrics']['working_mb'] for s in samples if s.get('metrics')]
@@ -133,14 +174,21 @@ def summarize(samples, work, args, state):
     diagrams = [s.get('windows') or [] for s in samples]   # 保留空窗采样，不能在计数里被过滤掉
     base = diagrams[0] if diagrams else []
     last = diagrams[-1] if diagrams else []
-    bounds_key = lambda ws_: sorted((w['title'], tuple(w['bounds'])) for w in ws_)
+    def _wb(w): return w.get('visible_bounds') or w['bounds']   # DWM 可见外框；旧样本回退 GetWindowRect
+    bounds_key = lambda ws_: sorted((w['title'], tuple(_wb(w))) for w in ws_)
     bounds_stable = bool(base) and all(bounds_key(w) == bounds_key(base) for w in diagrams[1:])
     in_work = True
     for ws_ in diagrams:
         for w in ws_:
-            x, y, ww, hh = w['bounds']
+            x, y, ww, hh = _wb(w)
             if x < work[0] or y < work[1] or x + ww > work[0] + work[2] or y + hh > work[1] + work[3]:
                 in_work = False
+    raw_in_work = True
+    for ws_ in diagrams:
+        for w in ws_:
+            x, y, ww, hh = w['bounds']
+            if x < work[0] or y < work[1] or x + ww > work[0] + work[2] or y + hh > work[1] + work[3]:
+                raw_in_work = False
     expected_n = 4 if args.panels else 1
     if not alive_end: reasons.append('process not alive at final sample')
     if any(not s.get('alive') for s in samples): reasons.append('process died during soak')
@@ -161,7 +209,9 @@ def summarize(samples, work, args, state):
         reasons.append('auto frame writes not sustained: %d/%d samples changed' % (auto_samples, len(samples)))
     return {'alive_end': alive_end, 'expected_windows': expected_n, 'window_counts': [len(w) for w in diagrams],
             'windows_initial': base, 'windows_final': last, 'bounds_stable_after_settle': bounds_stable,
-            'all_bounds_in_workarea': in_work, 'working_mb_min': min(ws) if ws else None,
+            'all_bounds_in_workarea': in_work, 'all_getwindowrect_in_workarea': raw_in_work,
+            'bounds_basis': 'visible_bounds (DWM extended frame; fallback bounds for old samples)',
+            'working_mb_min': min(ws) if ws else None,
             'working_mb_max': max(ws) if ws else None, 'working_mb_first': ws[0] if ws else None,
             'working_mb_last': ws[-1] if ws else None, 'private_mb_min': min(priv) if priv else None,
             'private_mb_max': max(priv) if priv else None, 'private_mb_first': priv[0] if priv else None,
@@ -226,6 +276,7 @@ def main(argv=None):
     ap.add_argument('--ui-scale', default=None)
     ap.add_argument('--self-test', action='store_true')
     ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--replace', action='store_true', help='允许覆盖既有 out 前缀的 json/csv/log')
     args = ap.parse_args(argv)
     if args.self_test:
         return self_test()
@@ -238,11 +289,17 @@ def main(argv=None):
     log_path = out_prefix.with_suffix('.log')
     csv_path = out_prefix.with_suffix('.csv')
     json_path = out_prefix.with_suffix('.json')
+    existing = [str(p) for p in (log_path, csv_path, json_path) if p.exists()]
+    if existing and not args.replace:
+        print(json.dumps({'schema': 'ui-soak-v1', 'ok': False, 'blocked': 'out files exist; use --replace', 'existing': existing}, ensure_ascii=False)); return 2
     try:
         try: ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
         except Exception: pass
     except Exception: pass
-    work = work_area()
+    try:
+        work, real_work = soak_work_area(args)
+    except ValueError as exc:
+        print(json.dumps({'schema': 'ui-soak-v1', 'ok': False, 'blocked': str(exc)}, ensure_ascii=False)); return 2
     t_wall = datetime.now(timezone.utc).astimezone().isoformat(timespec='seconds')
     frames_before = frame_snapshot()
     state = {'auto_updates': 0, 'frames': {}}
@@ -294,11 +351,12 @@ def main(argv=None):
     exit_code = proc.poll()
     summary = summarize(samples, work, args, state)
     summary['exit_code'] = exit_code
-    if exit_code not in (0, None):
-        summary['pass'] = False; summary['fail_reasons'].append('run_ui exit code %r' % exit_code)
+    if exit_code != 0:
+        summary['pass'] = False; summary['fail_reasons'].append('run_ui exit code %r (expected 0)' % exit_code)
     doc = {'schema': 'ui-soak-v1', 'wall_time': t_wall, 'seconds_requested': args.seconds,
            'interval_s': args.interval, 'settle_s': args.settle, 'cmd': cmd, 'cwd': str(ROOT),
-           'work_area': work, 'platform': sys.platform, 'python': sys.version.split()[0],
+           'work_area': work, 'real_work_area': real_work, 'simulated_workarea': bool(getattr(args, 'sim_workarea', None)),
+           'platform': sys.platform, 'python': sys.version.split()[0],
            'artifacts': {'log': str(log_path), 'csv': str(csv_path), 'json': str(json_path)},
            'interaction': 'none（本脚本不伪造输入；C3 CUA 前台被拒，见 m112）',
            'summary': summary, 'samples': samples}

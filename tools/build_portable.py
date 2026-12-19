@@ -74,8 +74,8 @@ def plan_groups(python_prefix, repo, include_checkpoint=True):
             'fonts_included': False, 'pyinstaller_available': bool(importlib.util.find_spec('PyInstaller'))}
 
 
-def _license_for(dist_prefix):
-    for p in (pathlib.Path(sys.base_prefix) / 'Lib' / 'site-packages').glob(dist_prefix + '*.dist-info/METADATA'):
+def _license_for(dist_prefix, python_prefix=None):
+    for p in (pathlib.Path(python_prefix or sys.base_prefix) / 'Lib' / 'site-packages').glob(dist_prefix + '*.dist-info/METADATA'):
         try:
             for line in p.read_text(encoding='utf-8', errors='replace').splitlines():
                 if line.lower().startswith(('license:', 'license-expression:', 'requires-python:')):
@@ -114,11 +114,7 @@ def build(out, zip_path, python_prefix, repo, include_checkpoint=True, replace=F
         if old_manifest.is_file():
             try: ours = json.loads(old_manifest.read_text(encoding='utf-8')).get('schema') == 'portable-build-v1'
             except Exception: ours = False
-        if ours:
-            shutil.rmtree(out)
-        elif not any(out.iterdir()):
-            out.rmdir()
-        else:
+        if not ours and any(out.iterdir()):
             raise SystemExit('拒绝 --replace 非本工具构建的已有目录（缺 PORTABLE_MANIFEST.json/非空）: %s' % out)
     if zip_path is not None and zip_path.exists():
         if not replace: raise SystemExit('--zip 已存在（显式 --replace 才覆盖）: %s' % zip_path)
@@ -129,6 +125,12 @@ def build(out, zip_path, python_prefix, repo, include_checkpoint=True, replace=F
             except Exception: ours_zip = False
         if not ours_zip:
             raise SystemExit('拒绝覆盖非本工具生成的既有 zip（缺同名 .manifest.json）: %s' % zip_path)
+    # 所有目标预检通过后才允许删除旧 out（避免无效 --zip 先毁旧构建目录；reviewer C4 残留）。
+    if out.exists():
+        if (out / 'PORTABLE_MANIFEST.json').is_file():
+            shutil.rmtree(out)
+        else:
+            out.rmdir()
     out.mkdir(parents=True)
     pp = pathlib.Path(python_prefix); plan = plan_groups(pp, pathlib.Path(repo), include_checkpoint)
     for n in ROOT_FILES:
@@ -171,7 +173,7 @@ def build(out, zip_path, python_prefix, repo, include_checkpoint=True, replace=F
         '内容：完整 CPython 运行时（非 embeddable）+ Tcl/Tk + unicorn 2.1.4 + Pillow 12.1.1 + 项目代码。',
         '资产：_analysis/p0_image.bin 必需（16.8MB）；_checkpoints/boot.k3s 可选（缺失→cold 状态面板）。',
         '不含 Windows 字体（系统字体缺失时使用既有回退）；不含 docs/tests/_analysis refs/旧检查点。',
-        '许可：CPython(PSF)/Tcl-Tk/unicorn/Pillow 各自许可随其 dist-info/LICENSE 文件；本包不分发 Windows 字体。',
+        '许可：CPython PSF（LICENSE.txt）、Pillow MIT-CMU（dist-info/licenses/LICENSE）、Tcl/Tk 目录许可文件随包；unicorn 仅 METADATA BSD 声明、已安装 wheel 未附全文，详见 PORTABLE_THIRD_PARTY_NOTICES.txt；本包不分发 Windows 字体。',
         '边界：仅 Windows x64 本机验证；不发布/不上传/未签名；无 PyInstaller/exe 单文件。',
     ]
     (out / 'PORTABLE_README.txt').write_text('\n'.join(readme) + '\n', encoding='utf-8')
@@ -194,7 +196,7 @@ def build(out, zip_path, python_prefix, repo, include_checkpoint=True, replace=F
                 'groups': plan['groups'], 'plan_total_files': plan['total_files'], 'plan_total_bytes': plan['total_bytes'],
                 'actual_files_before_manifest': copied_files, 'actual_bytes_before_manifest': copied_bytes,
                 'assets': plan['assets'], 'fonts_included': False, 'pyinstaller_available': plan['pyinstaller_available'],
-                'licenses_metadata': {n: list(_license_for(n.split('-')[0] + '-')) for n in ('unicorn', 'Pillow')},
+                'licenses_metadata': {n: list(_license_for(n.split('-')[0] + '-', pp)) for n in ('unicorn', 'Pillow')},
                 'third_party_notices': 'PORTABLE_THIRD_PARTY_NOTICES.txt',
                 'omitted': ['Windows fonts (licensing)', 'PyInstaller/single-file exe (not installed; not used)',
                             'stdlib test/idlelib/turtledemo/ensurepip/venv/lib2to3/pydoc_data, most site-packages',
@@ -231,7 +233,7 @@ def build(out, zip_path, python_prefix, repo, include_checkpoint=True, replace=F
     zip_info = None
     if zip_path:
         zip_path.parent.mkdir(parents=True, exist_ok=True)
-        zip_tmp = zip_path.with_name(zip_path.name + '.tmp')
+        zip_tmp = zip_path.with_name(zip_path.name + '.%d.tmp' % os.getpid())
         try:
             with zipfile.ZipFile(zip_tmp, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
                 for p in sorted(out.rglob('*')):
@@ -243,7 +245,7 @@ def build(out, zip_path, python_prefix, repo, include_checkpoint=True, replace=F
                 except OSError: pass
         zip_info = {'path': str(zip_path), 'bytes': zip_path.stat().st_size, 'sha256': sha256_file(zip_path),
                     'files': sum(1 for p in out.rglob('*') if p.is_file())}
-        mtmp = pathlib.Path(str(zip_path) + '.manifest.json.tmp')
+        mtmp = pathlib.Path(str(zip_path) + '.manifest.json.%d.tmp' % os.getpid())
         mtmp.write_text(json.dumps({**manifest, 'zip': zip_info}, ensure_ascii=False, indent=2), encoding='utf-8')
         os.replace(mtmp, pathlib.Path(str(zip_path) + '.manifest.json'))
     return {'out': str(out), 'zip': zip_info, 'manifest_actual_files_before': copied_files,

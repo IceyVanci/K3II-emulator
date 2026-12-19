@@ -1,3 +1,5 @@
+> **post-D 说明（m117）**：本报告的 43,038,909B/SHA e4f99069…/1,882 entries 为 C4 最终历史状态；之后 post-D 加固重建当前 artifact 为 43,053,315B/SHA 491efc72…/1,887 entries，详见 `_analysis/m117_post_d_hardening_soak.md`。
+
 # m113 · v35.0 Phase C4：便携打包评估（离线 CPython+Tk 目录/zip）+ UI soak（30/90/300s）+ 工具脚本
 
 > 2026-12-20 02:52 本机起；最终便携重建 03:18、C4 soak 02:55–03:04；基线 `a36dc45`（Phase C2 最终收据）。性质：工具/评估/长稳；不改固件/镜像/检查点/引擎/示意屏像素；**未发布、未上传、未签名**；`_analysis/refs/portable_v35/` 为 ignored 本地产物。
