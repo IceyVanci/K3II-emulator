@@ -168,7 +168,8 @@
 | 06:21–06:26 | **300 秒真实 UI 长稳**（forest+auto 四窗，06:21:05–06:25:55）：四窗 bounds 与 90s 一致；pid29584 WorkingSet 201,670,656→201,535,488 B（稳定）；CPU 3.08→32.59 s；300s 存活后收窗；截图 `docs/images/k3ii-v33-forest-soak-300s.png`（`E9732F51…7F5D`） | 本轮实测 |
 | 06:55:16–07:01:30 | **稳定复跑全量 gate（HEAD 2772692）**（job `pwsh-fa21130888d5436b`，wrapper exit 0）→ `_analysis/m101_gate_repeat_620.txt`：**620 passed, 0 skipped, 1 warning in 343.32 s**（pytest 343.9 / verify_all 19.0 / verify_lv 10.3 / consistency 0.7）；四项 **373.9 s**；**AV 148** | 本轮实测 |
 | 08:03–08:05 | **最终 HEAD 4cb8ecb 再验**：verify_evening exit 0 / selfcheck exit 0 / demo exit 0；新日志 `m101_*_final.txt`；**QA 清单 `m101_final_check.txt` 全部 OK**（worktree clean、collect 620、3 份 gate 日志 620 passed、sha 一致、无未替换占位） | 本轮实测 |
-| 08:05–11:30 | 收尾提交后保持只读确认（计划 10:xx 最终确认）；**11:30 前不得 complete；到点后填 §6 最终收尾并汇报** | 待续 |
+| 09:50:33–09:56:46 | **收口前最终全量 gate（HEAD 9a4c8fd）**（job `pwsh-4d5ae2a219b4485e`，wrapper exit 0）→ `_analysis/m101_gate_final_620.txt`：**620 passed, 0 skipped, 1 warning in 341.52 s**（pytest 342.1 / verify_all 19.2 / verify_lv 10.2 / consistency 0.7）；四项 **372.2 s**；**AV 148** | 本轮实测 |
+| 09:57–11:30 | 只读确认直到 11:30；**11:30 前不得 complete；到点后填 §6 最终收尾并汇报** | 待续 |
 
 ### v24.0 完成项（已编码）
 

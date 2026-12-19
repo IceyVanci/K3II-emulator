@@ -15,3 +15,4 @@
 - 追加 300s real soak（06:21:05–06:25:55）：四窗 bounds 同 90s；pid29584 WorkingSet 201,670,656→201,535,488 B；CPU 3.08→32.59s；截图 `k3ii-v33-forest-soak-300s.png` sha `E9732F51…7F5D`。
 - 稳定复跑 gate（HEAD 2772692，06:55:16–07:01:30）：620 passed / 343.32 s（pytest 343.9）；verify_all 19.0、verify_lv 10.3、consistency 0.7；四项 373.9 s；AV 148；exit0；`m101_gate_repeat_620.txt`。
 - 最终 HEAD `4cb8ecb` 08:04 再验：verify_evening/selfcheck/demo exit0（`*_final` logs）；QA 清单 `m101_final_check.txt` 全 OK（clean tree/collect620/3 gate 日志/sha/占位）。
+- 收口前最终 gate（HEAD 9a4c8fd，09:50:33–09:56:46）：620 passed / 341.52 s（pytest 342.1）；verify_all 19.2、verify_lv 10.2、consistency 0.7；四项 372.2 s；AV148；exit0；`m101_gate_final_620.txt`。
