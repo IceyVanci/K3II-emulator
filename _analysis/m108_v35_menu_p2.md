@@ -107,8 +107,9 @@
 
 ## 8. 最终收据（reviewer 修复后）
 
-- 修复后实现+文档提交：待填（FINAL_CODE_COMMIT）。
-- 最终全量 gate：待填（FINAL_GATE，日志 `_analysis/m108_gate_final.txt`）。
-- 最终辅助验证：待填（verify_evening/selfcheck/demo、无字体）。
-- 最终 clean-clone：待填（HEAD FINAL_CODE_COMMIT；`_analysis/m108_clean_clone_final.txt`/`.md`）。
-- reviewer-v35-b addendum：待复核后追加（`_analysis/m108_review_v35_b.md`）；M1/M2 与 Minor 修复见 §5。
+- 修复后实现+文档提交：**`c639601`**（v35.0 Phase B 复核修复；最终收据由其后 docs-only 提交追加）。
+- 最终全量 gate（HEAD `c639601`，2026-12-20 01:04:02 本机）：`_analysis/m108_gate_final.txt`：**648 passed, 0 skipped, 1 warning in 385.76s**（pytest 386.5s；verify_all 20.6s；verify_lv 11.2s；consistency 0.8s；四项 **419.0s**；AV 噪声 149 行；wrapper exit 0）。
+- 最终辅助验证（HEAD `c639601`）：verify_evening exit 0（全部通过，`m108_verify_final.txt`）；selfcheck exit 0（全部通过，`m108_selfcheck_final.txt`）；demo --fast exit 0（`m108_demo_final.txt`）；无字体 **168 passed, 5 skipped in 8.14s** exit 0（`m108_nofont_final.txt`，20 UI/session 文件）。
+- 最终 clean-clone（HEAD `c639601`）：`git archive --format=zip HEAD` → `_analysis/refs/clean_clone_v35_final.zip` **10,175,027 B**；解包到 `F:\gfx100s-emulator\_audit_cleanclone_v35_final` + 2 资产（p0_image.bin、boot.k3s）；**tracked 4045 / initial 4047 = tracked+2**；collect **648 tests（1.82s；exit0 2.2s）**；selfcheck OK（3.0s）；focused **156 passed（9.0s）**；fast gate 32.9s（verify_all 21.2 / verify_lv 10.8 / consistency 0.7；exit0）；demo --fast 11.7s exit0；日志 `_analysis/m108_clean_clone_final.txt`（01:24:19–01:25:18 本机）。
+- reviewer-v35-b addendum（`_analysis/m108_review_v35_b.md` §7）：**0 Blocker / 0 新 Major；上轮 2 Major 全部闭环；5 Minor 中 M1–M4 已修、M5 已写文档；3 Nit 已处理；未发现修复引入的新功能问题。** 唯一新增 Nit N4（时点）：README 写「648 项全绿」时最终 gate 尚待跑；本 §8 已实跑 648 passed 并回填（闭环）。
+- 文档门禁（最终实跑）：consistency 全部一致；doc audit 命中 166、已解释 166、未解释 0。

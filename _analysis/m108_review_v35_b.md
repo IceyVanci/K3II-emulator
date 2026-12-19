@@ -113,3 +113,42 @@
 - 主代理实测（其消息/自检）：MAX_REQ=1293、MAX_REQ_W=1017、captionW=997，均在预算内 → 记为**已修**。该修只动文案与断言 token，不动状态机/渲染；尚未包含在 a6b2e9e，行号其余仍按 a6b2e9e。
 - 复查该工作树 diff 后确认：`REALSCREEN_KEY_LEGEND`（:125-133）与 `test_menu_help_context_and_legend_for_p2` 的图例断言（:368-373）**未改** → **M1 仍成立**；M2 不受影响，仍待改报告或补 smoke。
 
+---
+
+# 7. Addendum（第二轮只读复核）：`c639601` 复核修复闭环确认
+
+- 复核时点：`HEAD c639601`（父 `e16b0b9`；`a6b2e9e` → `e16b0b9` gate 收据/视觉 → `c639601` 复核修复）。方式：只读 `git diff e16b0b9 c639601`（hostmenu/realscreen、两个测试文件、README/四文档/m108/m109、本报告入库）+ 只读小探针；**未跑 pytest/Tk 重任务、未改代码**；复核开始时 working tree 干净。
+- **结论：M1、M2 均已闭环；5 个 Minor 中 M1–M4 已修、M5 已写入文档；3 个 Nit 已处理。未发现修复引入的新功能问题。仍 0 Blocker、0 新增 Major。**
+- 新增仅 1 条**时点 Nit**（N4）：`README` 已写「**648 项全绿**」但 c639601 时最终全量 gate 仍为 `待填`（m108 §8、收口 §5「FINAL_GATE 待填」；我查 `_analysis/m108_gate_final*` 尚不存在）。此前只有初轮 646 gate 与 focused 156；请最终 gate 实跑后再保持「全绿」表述并在收口/入口回填。
+
+## 7.1 逐项闭环
+
+| 上轮 finding | c639601 修复（文件:行号） | 复核 |
+|---|---|---|
+| **Major M1** legend P1 残留 | `realscreen.py:124-133`：:126 加「Playback 内也进入（B1 起，退出回原回放页/movie caption）」；:128 加「菜单根页切 14 页签」「detail 仅提示只读」「根页进 … 打开只读 detail/无子项提示」「4WU/4WD … detail 选子项」；`tests/test_ui_realscreen_menu.py:419-442` 对 legend 做 P2 专项断言（并断言旧 P1 串不再出现） | **闭环**。探针确认 legend 含「菜单根页切 14 页签」「Playback 内也进入」；新断言真实锁 legend（不再只锁 context） |
+| **Major M2** 报告误称 event_generate | `m108_v35_menu_p2.md` §4（约 :69-73）改为：① click smoke = **直接 `app._on_key_click(SimpleNamespace(x,y))`**（hit_test→_press_key→handle_key→capture，**不是 Tk 事件绑定**）② 另跑 `_analysis/refs/v35_menu_event_smoke.py`（可见 Tk；:29 `app.key_canvas.event_generate('<Button-1>', x=..., y=...)` 绑定路径）③ 明示两者为本地 ignored、clean clone 不能重放，关键断言记入 m108；入口/收口同步「不是 OS 真实鼠标/键盘」 | **闭环**。文件存在（`v35_menu_event_smoke.py` 5470B，00:50:54；log 482B，00:51:05，末尾 `visible Tk event_generate smoke PASS`）；不再宣称 OS 输入 |
+| **Minor M1** panel 改值后缀 | `realscreen.py:2113-2118`：`_restore_origin_caption` panel 分支改 `panel_host_caption(self.panel_variant, PANEL_CAPTIONS[self.panel_variant], self.host_params.panel_overrides())`；新增 `tests/test_ui_realscreen_menu.py:151` `test_menu_restore_panel_caption_keeps_changed_suffix` | **闭环**。探针：panel A + `jpeg_pixels=14M` → 进出 MENU 后 `caption == before` 且含「宿主改值格」「JPEG Pixels」为 True |
+| **Minor M2** 60 子项 golden | `tests/test_ui_hostmenu.py:60-77` `EXPECTED_DETAILS`（13 个只读组 × 60 行标签+默认值）；:182-192 逐项断言 + `inspected == GROUPS − capture` + `detail_children('A1','capture') == ()` | **闭环**（13 组 60 行全量 golden；我已对照 m106 核过值无抄错） |
+| **Minor M3** 窗口/hint 断言 | `realscreen.py:1611-1622` 新增 `_menu_window(n, sel, max_rows=7)` 纯函数；:1709/:1741 root/detail 共用；新增 `tests/test_ui_realscreen_menu.py:113-149`：6/7/8/13 行、全 sel 可见性、越界取模、ValueError、monkeypatch `_text` 捕获 `rows 7-13/13`/`rows 1-7/13`/read-only/hint 文本 | **闭环**。探针：`_menu_window(13,12)==(6,7)`、`(13,0)==(0,7)`、`(6,5)==(0,6)`；旧公式等价 |
+| **Minor M4** capture 当 detail | `hostmenu.py:351-361` `detail_children` 对 submenu 父项返回 `()`；`render_menu(... detail_item_id='capture')` 抛 ValueError；测试 `tests/test_ui_realscreen_menu.py:91` 加该 kwargs、`test_ui_hostmenu.py:191` 断言 | **闭环**。探针：`detail_children('A1','capture')==()`、`detail_values==[]`；原有 `enter()` submenu 分支不受影响 |
+| **Minor M5** 根/子 HDR 值不一致 | 文档补明：m108 §6、入口 §3、收口 §2「根页 HDR 跟 HostParams 默认 HDR AUTO，只读 HDR detail 显示手册默认 Off；detail 是手册值示例」 | **已记录**（按上轮建议；不改实现，合理） |
+| **Nit N1** unused import | `realscreen.py:59-63` 删 `MENU_CATEGORIES`/`ROOT_ITEMS`/`hostmenu_root_values`/`hostmenu_item_default_display`，仅保留有引用的 import | **闭环** |
+| **Nit N2** focused 选择集 | 收口 v35.0 §3 给出 19 文件清单 + `-o addopts= -p no:cacheprovider -q`；m108 记 156 passed/8.69s；我按该 19 文件静态 AST 数 `def test_`=**156**（无缺文件），与 19 UI focused 156 一致 | **闭环** |
+| **Nit N3** switch_tab 归零 | `hostmenu.py:424-436` `switch_tab` 增加 `sub_index=0; detail_item_id=None; detail_index=0`；`tests/test_ui_hostmenu.py` :293-296 加断言 | **闭环**。探针：A2 detail→back→switch_tab(2) → A4/root_index 0/sub 0/detail 0/None |
+
+## 7.2 对修复的额外回归检查（只读，未发现新问题）
+
+- 分寸：`detail_children` 对 capture 返回 `()` 后，`HostMenuModel.enter()` 仍先判 `submenu` → 仍进 `image_capture`（未受影响）；`tab_values`/`item_default_display` 仍看 `children`（未受影响）。
+- `_menu_window` 为旧窗口公式的等价提纯（n≤7 → (0,n)；13 行 sel=12 → (6,7)）；`render_menu` 调用点替换后像素行为应不变（测试仍断言 detail 0 vs n−1 不同、取模、14 tab 互异）。
+- `switch_tab` 归零不改变 root 切换结果（root_index 仍归零/tab 循环）；`back()` 后暂存 detail 本来就被清理，额外归零无副作用。
+- `panel_host_caption` 调用与 `_render('panel')` 的 :1851 同式（同 variant/overrides），不会产生双重后缀（caption 是重新构造，非追加到旧 caption）。
+- 静态计数：`def test_` 全仓 **634**（+2：hostmenu 仍 12，realscreen_menu 11→13）；与 c639601 commit/README/m108 的 648 collect（634+14）、focused 156 一致。
+- 文档：README/入口/收口/验收/推进/m108 已同步 648/634/156、reviewer 闭环说明、HDR 根/子差异、预算实测（`_analysis/m108_layout_budget.txt` 存在，末行 `MAX_REQ 1293 MAX_CAPTION_W 997 MAX_REQ_W 1017`，各 tab reqW/reqH/helpH=329 一致）、visible event smoke 与「非 OS 输入」边界；本报告已被 c639601 纳入（115 行，含 §6）。
+- 未发现新的过度宣称：仍明确非真机菜单树/非实时/非固件像素；visible Tk event_generate 只称 Tk 绑定路径、不称真实 OS 鼠标。
+
+## 7.3 残留（均非阻塞）
+
+- **N4（新，时点 Nit）**：`README`「648 项全绿」在 c639601 时先于最终全量 gate（m108 §8 与收口 §5 仍「待填/FINAL_GATE」）。请最终 gate（预期 648 passed）实跑后回填；若最终 gate 有任何 failure，需同步改「全绿」措辞。
+- 上轮 §5「局限」仍适用：我本轮未独立跑 pytest/Tk/全量 gate、未复算 156 passed 的实跑耗时（仅按清单静态数=156）；未验 clean-clone。
+
+

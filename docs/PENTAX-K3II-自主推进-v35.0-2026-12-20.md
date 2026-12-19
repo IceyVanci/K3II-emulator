@@ -14,7 +14,9 @@
 | 00:38–00:42 | B-1 辅助 | verify_evening/selfcheck/demo、无字体、隐藏 Tk smoke 日志、8+1 张正式图归档 | 全部 exit 0；no-font 166 passed,5 skipped；smoke 过 |
 | 00:42–00:45 | B-1 初轮 clean-clone | HEAD `e16b0b9` 归档/解包；collect 646/selfcheck OK/focused 154/fast 33.4s/demo 11.9s；zip 10,145,114B；tracked 4043/initial 4045 | 全过（后被修复后最终 clone 取代） |
 | 00:46–00:54 | B-1 复核与修复 | reviewer-v35-b：0 Blocker/2 Major/5 Minor/3 Nit；m109 侦察发现 P2 caption/help 超预算；修 legend P2、证据口径（直调 vs 可见 event_generate）、缩 caption/help、panel 改值 caption 后缀、60 行全 golden、`_menu_window`/提示、capture detail 拒绝、unused import、switch_tab 归零；+2 测试 | focused 156；menu 25；布局实测 MAX_REQ1293/REQ_W1017/caption997；visible event smoke 过 |
-| 00:55+ | B-1 最终 gate/clone | 更新文档；提交修复；全量 gate；clean-clone；reviewer addendum | 进行中（最终收据见收口/入口） |
+| 00:57–01:04 | B-1 最终 gate | 提交修复 `c639601`；全量 gate HEAD c639601 | **648 passed/385.76s**；四项 419.0s；AV149；exit0 |
+| 01:05–01:25 | B-1 收尾 | reviewer addendum（0 Blocker/0 新 Major）；最终辅助/无字体；最终 clean-clone（HEAD c639601，zip 10,175,027B/tracked4045/initial4047） | verify/selfcheck/demo exit0；无字体 168 passed,5 skipped；clone collect648/selfcheck OK/focused156/fast32.9s/demo11.7s 全 exit0 |
+| 01:25+ | B-1 收据提交 | 更新 m108/入口/收口/验收/推进并提交；进入 Phase C1 | 进行中 |
 
 ## 2. 关键决策与发现
 
@@ -34,7 +36,7 @@
 
 ## 4. 待办（滚动）
 
-- [ ] B-1：reviewer 修复后最终 gate / 辅助 / clean-clone / commit；reviewer addendum。
+- [x] B-1：reviewer 修复后最终 gate（648 passed/385.76s）/ 辅助 / clean-clone / reviewer addendum（0 Blocker/0 新 Major）；收据提交后完成。
 - [ ] C：响应式/DPI 适配设计；真实输入 smoke；便携打包评估；长稳/性能。
 - [ ] A：按 m107 的 E1–E4 做只读时间盒实验（不改固件/镜像/检查点/引擎）。
 - [ ] D：工程化（文档抽数/CI/发布准备，不发布）。

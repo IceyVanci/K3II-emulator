@@ -47,12 +47,12 @@
 ## 5. 验证收据
 
 - **初轮**（reviewer 修复前）：实现/文档提交 `a6b2e9e`；gate 收据提交 `e16b0b9`；全量 gate HEAD `a6b2e9e` **646 passed, 1 warning in 416.35s**（四项 457.9s、AV149、exit0、`_analysis/m108_gate_v35_b.txt`）；verify_evening/selfcheck/demo exit0；无字体 166 passed,5 skipped；clean-clone HEAD `e16b0b9` 646 collected / selfcheck OK / focused 154 / fast 33.4s / demo 11.9s（zip 10,145,114 B；tracked 4043/initial 4045）——**已被 reviewer 修复后的最终收据取代**，仅作历史。
-- reviewer-v35-b：`_analysis/m108_review_v35_b.md`（初轮 0 Blocker / 2 Major / 5 Minor / 3 Nit；核心状态机/数据无功能错误；Major M1 legend P1 残留、M2 报告误称 event_generate 与本地证据；all fixed in working tree；复核 addendum 待回填）。
-- **最终实现+文档提交**：待填（FINAL_CODE_COMMIT）。
-- **最终全量 gate**（HEAD FINAL_CODE_COMMIT）：待填（日志 `_analysis/m108_gate_final.txt`；预期 648 passed / 0 skipped）。
-- **最终辅助验证**：待填（verify_evening/selfcheck/demo、无字体；预期无字体 168 passed,5 skipped）。
-- **最终 clean-clone**（HEAD FINAL_CODE_COMMIT）：待填（`_analysis/m108_clean_clone_final.txt`/`.md`；zip 字节/tracked/initial/collect/focused/fast/demo）。
-- 文档门禁：最终 consistency 全部一致；doc audit 未解释 0（待最终实跑回填）。
+- reviewer-v35-b：`_analysis/m108_review_v35_b.md`（初轮 0 Blocker / 2 Major / 5 Minor / 3 Nit；核心状态机/数据无功能错误）。**修复后 addendum（§7）**：0 Blocker / 0 新 Major；上轮 2 Major 全部闭环；5 Minor 中 M1–M4 已修、M5 已写文档；3 Nit 已处理；未发现修复引入的新功能问题；唯一新增 Nit N4（README 648 全绿时最终 gate 未跑）已由最终 gate 实跑闭环。
+- **最终实现+文档提交**：`c639601`（v35.0 Phase B 复核修复；12 files changed，+439/−63；含 m108_review/m109，收据由后续 docs-only 提交追加）。
+- **最终全量 gate**（HEAD `c639601`，2026-12-20 01:04:02 本机）：`_analysis/m108_gate_final.txt`：**648 passed, 0 skipped, 1 warning in 385.76s**（pytest 386.5s；verify_all 20.6s；verify_lv 11.2s；consistency 0.8s；四项 **419.0s**；AV 噪声 149；wrapper exit 0）。
+- **最终辅助验证**（HEAD `c639601`）：verify_evening exit 0（全部通过）；selfcheck exit 0（全部通过）；demo --fast exit 0；无字体 **168 passed, 5 skipped in 8.14s** exit 0（`m108_verify_final.txt` / `m108_selfcheck_final.txt` / `m108_demo_final.txt` / `m108_nofont_final.txt`）。
+- **最终 clean-clone**（HEAD `c639601`，01:24:19–01:25:18）：`_analysis/refs/clean_clone_v35_final.zip` **10,175,027 B**；解包 `F:\gfx100s-emulator\_audit_cleanclone_v35_final` + 2 资产；**tracked 4045 / initial 4047 = tracked+2**；collect **648（1.82s，exit0 2.2s）**；selfcheck OK（3.0s）；focused **156 passed（9.0s）**；fast gate **32.9s**（verify_all 21.2 / verify_lv 10.8 / consistency 0.7；四项 32.8s；exit0）；demo --fast 11.7s exit0；日志 `_analysis/m108_clean_clone_final.txt`。
+- 文档门禁：最终 consistency 全部一致；doc audit 命中 166、已解释 166、未解释 0（实跑 exit0）。
 - 图片：`docs/images/k3ii-v35-menu-*.png`（8 单图 + 接触表；其中 `k3ii-v35-menu-contact-sheet.png` sha256 前缀 `1cfb91ff8d23`）。
 
 ## 6. 下一阶段

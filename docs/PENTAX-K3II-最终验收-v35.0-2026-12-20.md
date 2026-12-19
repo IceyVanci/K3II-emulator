@@ -14,10 +14,10 @@
 | Playback 内 MENU | B1 起；退出恢复 page/caption/movie/浮层状态 | PASS（定向测试+13 来源等价类 BFS） |
 | 旧行为/像素 | 旧四屏/Playback 像素不变；键条 13 键；主窗 main_size 不变 | PASS（旧测试保持；BFS；旧 PNG 断言） |
 | 布局预算 | menu root req ≤ 1034×1293；caption/help 不横切/不压 params | PASS（修后实测 MAX_REQ 1293 / MAX_REQ_W 1017 / captionW 997 / helpH 329，`m108_layout_budget.txt`） |
-| 测试 | collect 648（634+14）；19 UI focused 156 passed；无字体（最终待跑，初轮166+5） | PASS（最终全量 gate 待跑） |
-| 全量 gate | 初轮 646 passed/416.35s；最终（reviewer 修复后）待跑 | 初轮 PASS；最终待回填 |
-| 辅助验证 | 初轮 verify_evening / selfcheck / demo exit 0；隐藏直调+可见 event_generate smoke 过（本地 ignored） | PASS（最终待复跑） |
-| 文档/门禁 | README+入口+收口+推进+验收；doc audit/consistency；clean-clone | consistency 一致/doc audit 0 未解释；最终 clean-clone 待跑 |
-| 独立复核 | reviewer-v35-b 无 Blocker；2 Major+Minor 修复；addendum 复核 | Major M1（P2 legend）与 M2（证据口径）已修；Minor M1–M4/N1–N3 已修；M5 已记录；addendum 待回填 |
+| 测试 | collect 648（634+14）；19 UI focused 156 passed；无字体 168 passed, 5 skipped in 8.14s | PASS |
+| 全量 gate | 初轮 646 passed/416.35s；最终 HEAD `c639601`：648 passed / 0 skipped / 1 warning in 385.76s；四项 419.0s；AV 149；exit 0（`m108_gate_final.txt`） | PASS |
+| 辅助验证 | 最终 verify_evening / selfcheck exit 0（全部通过）、demo --fast exit 0；本地 hidden 直调+可见 event_generate smoke 过（ignored，非 OS 输入） | PASS |
+| 文档/门禁 | README+入口+收口+推进+验收；doc audit/consistency；clean-clone | 最终 consistency 全部一致（入口648/README648/源def634/collect648）/doc audit 0 未解释；最终 clean-clone HEAD c639601：648 collected / selfcheck OK / focused 156 / fast 32.9s / demo 11.7s / zip 10,175,027 B；全部 PASS |
+| 独立复核 | reviewer-v35-b 无 Blocker；2 Major+Minor 修复；addendum 复核 | 初轮 0 Blocker/2 Major/5 Minor/3 Nit；addendum 0 Blocker/0 新 Major；Major M1/M2 闭环；Minor M1–M4 修、M5 文档化；Nit N1–N3 处理；N4 时点 Nit 由最终 gate 闭环 |
 
 边界：宿主演示菜单，非固件像素/非真机菜单树/非实时设置；图标型/长句默认/命名异常已披露；不改固件/镜像/检查点/引擎；未发布。

@@ -34,11 +34,13 @@
 ## 2. 验证摘要
 
 - **测试**：collect **648** / 源 def **634**；focused 19 UI 文件 **156 passed**；`test_ui_hostmenu.py` + `test_ui_realscreen_menu.py` 25 passed；+session 17 passed（见最终 gate）。
-- **全量 gate 初轮（HEAD `a6b2e9e`，00:38:46）**：646 passed / 416.35s / 四项 457.9s / AV149 / exit 0（`_analysis/m108_gate_v35_b.txt`）。**reviewer 修复后的最终 gate（HEAD 待填，日志 `_analysis/m108_gate_final.txt`）**：待跑回填（见收口 §5）。
-- 辅助初轮：verify_evening / selfcheck / demo exit 0；无字体初轮 166 passed, 5 skipped；最终修复后结果回填。
+- **全量 gate 初轮（HEAD `a6b2e9e`，00:38:46）**：646 passed / 416.35s / 四项 457.9s / AV149 / exit 0（`_analysis/m108_gate_v35_b.txt`）。
+- **全量 gate 最终（HEAD `c639601`，2026-12-20 01:04:02 本机）**：**648 passed, 0 skipped, 1 warning in 385.76s**（pytest 386.5s；verify_all 20.6s；verify_lv 11.2s；consistency 0.8s；四项 **419.0s**；AV 噪声 149；wrapper exit 0；`_analysis/m108_gate_final.txt`）。
+- **辅助最终（HEAD `c639601`）**：verify_evening exit 0（全部通过）、`run_ui.py --selfcheck` exit 0（全部通过）、`run_demo.py --fast` exit 0；无字体（20 UI/session 文件）**168 passed, 5 skipped in 8.14s** exit 0（`m108_verify_final.txt` / `m108_selfcheck_final.txt` / `m108_demo_final.txt` / `m108_nofont_final.txt`）。
 - 隐藏 Tk smoke：本地 `_analysis/refs/v35_menu_click_smoke.py`（`_on_key_click` 直调；非 Tk 绑定）与 `v35_menu_event_smoke.py`（可见 Tk `event_generate('<Button-1>')` 绑定路径）均通过；日志 `m108_v35_click_smoke.txt` / `m108_v35_event_smoke.txt`。**两者均为本地 ignored 证据，不是 OS 真实鼠标/键盘输入；clean clone 不能直接重放（关键断言见 m108 §4）。**
 - 视觉（宿主 PIL，480×320）：[接触表](images/k3ii-v35-menu-contact-sheet.png)（第一行 Lens Correction 只读 / E-Dial 只读 7–13/13 / Image Capture 子菜单 / Playback B1；第二行 A1/A2/A4/D1 根页）；单图 `docs/images/k3ii-v35-menu-{a1-root,a2-root,a4-root,d1-root,playback-b1,a2-lens-readonly,a4-edial-readonly,image-capture-submenu}.png`。
-- Clean-clone / reviewer：见 [收口 v35.0](PENTAX-K3II-收口-v35.0-2026-12-20.md)（待跑项会在完成后补录）。
+- **最终 clean-clone（HEAD `c639601`）**：zip **10,175,027 B**；tracked 4045 / initial 4047；collect **648（1.82s）**、selfcheck OK（3.0s）、focused **156 passed（9.0s）**、fast gate 32.9s、demo 11.7s；全部 exit 0（`_analysis/m108_clean_clone_final.txt`）。
+- **独立复核**：`reviewer-v35-b` 初轮 0 Blocker / 2 Major / 5 Minor / 3 Nit；修复后 addendum（`_analysis/m108_review_v35_b.md` §7）**0 Blocker / 0 新 Major；2 Major 全部闭环；5 Minor 中 M1–M4 已修、M5 已记录；3 Nit 已处理；未发现新功能问题**。唯一新 Nit（时点：README 648 全绿时最终 gate 未跑）已由上述最终 gate 实跑闭环。
 
 ## 3. 诚实边界（必读）
 
