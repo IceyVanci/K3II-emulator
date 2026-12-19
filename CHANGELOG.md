@@ -47,6 +47,13 @@
 - 长稳：900s 四窗 auto **PASS**（180 采样/auto 180/180；WS 193.08→195.14/最高195.26MiB；Private max167.43MiB；CPUΔ60.61s；句柄488–494/GDI204–210）；120s compact 125% 四窗（sim1366×728）**可见界 PASS**（24 采样/auto24/24；CUA+DWM 可见 [165,8,1036×704]/[9,2,623×470]/[33,26,948×320]/[57,25,718×701] 全在界；GetWindowRect 因不可见边框超5px 如实记录为 raw=false）。
 - 最终 post-D gate/clean-clone/reviewer 收据见入口 §10；未发布/未上传/未签名/无 tag/无 remote。
 
+### Post-RC 扩展验证（m119/m120，2026-12-20 05:01–05:50）
+- `tools/ci_local.py --layer full` 首次端到端实跑：**PASS 516.3s exit0**（9步 rc0；pytest_full 356.32s / verify_all 21.25s / verify_lv 10.29s / verify_evening 112.65s / selfcheck 2.87s / demo_fast 10.53s；ignored 日志 refs/ci_full_e_logs；非远端 CI 服务）。
+- 1800s 四窗 origin `--auto` soak **PASS**：360 采样/auto360/360；WS 193.05→194.95/最高195.16MiB；Private最高167.76MiB；CPUΔ109.8s；句柄487–493/GDI204–209；raw bounds 稳定/在work；exit0；artifacts `_analysis/soak_v35/ui_soak_1800.*`。
+- 600s 四窗 forest `--auto` soak **PASS**：120 采样/auto120/120；WS 193.45→194.96/最高195.51MiB；Private最高168.17MiB；CPUΔ35.21s；exit0；`ui_soak_forest600.*`。
+- 可选 E4-lite（m120）：服务表 120×56 只读读写 watch；P-cold 读4,355/写1,256，读地址仅4真登记槽（0-based7/8/16/39）；P-resume +10M 读0写0；静态字面量0；`ASSET_UNCHANGED=True`；不改变 Phase A 全负/止损口径。
+- 测试保持 684/源 def 670；不外推小时级/多主题/真实菜单交互/真实DPI；C3仍未验；未发布/未上传/未签名/无 tag/无 remote。
+
 ## 前序基线
 - **v34.2**（2026-12-19，`0cfc7f9`）：uc-error 根因修复（KeyPad 保存/还原 R0–R12+LR）、host 探针加固；collect 634；仍有 149 AV 噪声为已知环境噪声。
 - **v34.1**：主窗 main_size 1034×1293（外框 1036×1325）；自动刷新遇 uc-error 停 auto；collect 633。

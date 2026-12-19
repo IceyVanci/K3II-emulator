@@ -160,3 +160,12 @@
 - `build_portable.py`：zip 预检先于删旧 out、PID 临时名、README 许可句/NOTICES 一致、license 前缀；重建 artifact plan 1,883/130,609,951B、pre-manifest 1,886/130,612,174B、post-manifest 1,887/130,636,958B、zip **43,053,315B / SHA-256 491efc72…382ac1b / 1,887 entries**；verify_ok；解包 + 投毒 PYTHONPATH + `-sE` 的 info/selfcheck 全过（C4 时 e4f99069… 为历史）。
 - `doc_guard.py` 未来时收据模式（默认 12 文件含 m117）；`tools/real_input_probe.py` 入库（C3 仍未验）；测试仍 684/源 def 670。
 - **最终收据**：`2a3759b` gate 684/359.19s；`7f5f9a2`（reviewer-e 修复）gate **684 passed / 0 skipped / 1 warning / 358.26s**（四项388.5s；AV149；exit0 @04:56:35；`m118_gate_v35_e_7f5f9a2.txt`）；文档/注记 `9f40621`（父7f5f9a2；仅 docs/报告）后 verify/selfcheck/demo exit0、无字体 **204 passed,5 skipped / 21.63s**；clean-clone HEAD `9f40621`（04:57:40–04:58:48）：zip **10,768,969B** / tracked **4104** / initial **4106**，collect684（1.81s）/selfcheck3.0s/focused192（22.1s）/fast gate30.3s（verify_all19.2/lv10.4/consistency0.6；四项30.2s）/demo10.7s 全 exit0（`m119_clean_clone_v35_e_final.txt`）。**reviewer-v35-e Addendum-2（9f40621）：0 Blocker / 0 剩余 Major；M1、M2 闭环**；仅余非阻断 Nit 已由收尾提交补写。未发布；不外推小时级/多主题/真实菜单交互；存量限制保留。
+
+## 13. Post-RC 扩展验证（m119/m120）
+
+> 基线 clean `1185d08`；无产品代码/测试改动；未发布。
+
+- `ci_local --layer full` 实际端到端 **PASS 516.3s exit0**（9 步 rc0；pytest_full356.32/verify_evening112.65 等；ignored 日志）。
+- 1800s 四窗 auto soak **PASS**（360 采样/auto360/360；WS 193.05→194.95/最高195.16MiB；Private 最高167.76MiB；CPUΔ109.8s；句柄487–493/GDI204–209；raw bounds 稳定/在 work；exit0）。
+- 600s forest 主题四窗 auto soak **PASS**（120 采样/auto120/120；WS 193.45→194.96/最高195.51MiB；Private 最高168.17MiB；CPUΔ35.21s；exit0）。两者仅本机 `--auto`，不外推小时级/真实交互。
+- 可选 E4-lite（m120）：P-cold 读4,355/写1,256，读地址仅4真登记槽；P-resume 10M读0写0；资产不变；不改变 Phase A 全负/止损口径。产物 m119/m120、soak 6 文件、phase_a e4 脚本/输出；测试仍684。

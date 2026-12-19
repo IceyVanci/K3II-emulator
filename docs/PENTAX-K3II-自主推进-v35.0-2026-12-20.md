@@ -49,6 +49,10 @@
 | 04:33–04:50 | Post-D 收尾/初审 | m117；README/CHANGELOG/清单/入口§10/收口§12/验收/索引/进度更新新 hash/size；提交 2a3759b；全量 gate；reviewer-e 初轮 | gate **684 passed/359.19s/四项389.4s/AV149/exit0@04:47:13**；reviewer-e：0B/2M/4m/3N（M1 历史/当前 artifact 混写；M2 doc_guard 未扫 m117） |
 | 04:50–04:57 | Post-D reviewer-e 修复 | 7f5f9a2：C4 历史与 post-D 当前值分离；doc_guard 扩 12 文件含 m117+未来时/本轮模式+正向/已完成测试；m117 实填、首轮 raw-only 披露、不外推；visible_bounds/raw 合成测试；m113/m115/索引/CHANGELOG 清理；全量 gate | **684 passed/358.26s/四项388.5s/AV149/exit0@04:56:35**（日志另存 m118_gate_v35_e_7f5f9a2.txt）；Addendum-1：M2 闭环，M1 余 3 文件旧值 1,882/130,636,958B 与 8543b |
 | 04:57–05:02 | Post-D 最终收尾 | 9f40621（仅 docs/注记）：3 处改 1,882/130,605,051B/e4f99069…f2885765；README Phase D 历史 11 文件恢复；入口 C4 历史仅 m113；900s 旧 schema 注明；m117 列残项；m118 addendum 入库；aux/无字体；clean-clone；reviewer-e Addendum-2 | **Addendum-2（9f40621）：0 Blocker/0 剩余 Major；M1/M2 闭环**；aux verify/selfcheck/demo exit0、无字体 **204 passed,5 skipped/21.63s**；clean-clone zip10,768,969B/tracked4104/initial4106/collect684(1.81s)/selfcheck3.0s/focused192(22.1s)/fast30.3s(verify_all19.2/lv10.4/consistency0.6；四项30.2s)/demo10.7s 全exit0；收尾 docs 提交后 doc_guard 12文件0命中/ci docs/release_check strict 实跑（见入口§10） |
+| 05:01–05:10 | Post-RC full CI | clean HEAD 1185d08 实跑 `tools/ci_local.py --layer full` | **PASS 516.3s exit0**：9步 rc0（pytest_full356.32/verify_evening112.65/selfcheck2.87/demo_fast10.53 等）；ignored 日志 refs/ci_full_e_logs |
+| 05:10–05:40 | Post-RC 1800s soak | 四窗 origin `--auto` 1800s | **PASS**：360采样/auto360/360；raw bounds稳定/在work；WS193.05→194.95/最高195.16MiB；Private最高167.76MiB；CPUΔ109.8s；句柄487–493/GDI204–209；exit0；`ui_soak_1800.*` |
+| 05:40–05:50 | Post-RC forest600 soak | 四窗 forest 主题 `--auto` 600s | **PASS**：120采样/auto120/120；WS193.45→194.96/最高195.51MiB；Private最高168.17MiB；CPUΔ35.21s；exit0；`ui_soak_forest600.*` |
+| 05:50–06:00 | Post-RC 可选 E4-lite + 报告 | 服务表只读读写 watch（P-cold/P-resume 10M）；m119/m120；入口§11/收口§13/验收/README/CHANGELOG/索引/进度更新；m114 注记 | E4-lite：P-cold 读4,355/写1,256（仅4真登记槽0-based7/8/16/39，空槽0读）；P-resume 10M读0写0；静态字面量0；资产不变；不改 Phase A 结论；测试684；不发布 |
 
 ## 2. 关键决策与发现
 

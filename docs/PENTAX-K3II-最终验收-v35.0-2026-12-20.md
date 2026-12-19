@@ -93,3 +93,13 @@
 | 工具加固 | ui_soak DWM/sim/原型/exit/--replace；build preflight/PID tmp/README许可/prefix；doc_guard 未来时模式；real_input_probe 入库 | **PASS**：C4/D 扩展用例（测试函数仍 684/源def670）；doc_guard 12文件0命中；real_input_probe py_compile 过、未重试前台（C3仍未验） |
 | 便携重建 | 当前 artifact zip/SHA/manifest/解包隔离全验 | **PASS**：plan1,883/130,609,951B；pre-manifest1,886/130,612,174B；post-manifest1,887/130,636,958B；zip **43,053,315B/SHA 491efc72…382ac1b/1,887 entries**；verify_ok；解包+投毒PYTHONPATH+`-sE` info/selfcheck 全过；C4 e4f99069 为历史 |
 | 本轮门禁/收据 | 提交后全量 gate/aux/无字体/clean-clone/复核；release_check strict 新 hash | **PASS**：`7f5f9a2` gate **684 passed/358.26s/四项388.5s/AV149/exit0@04:56:35**；`9f40621`（docs/注记）aux exit0、无字体 **204 passed,5 skipped/21.63s**；clean-clone `9f40621` zip10,768,969B/tracked4104/initial4106/collect684(1.81s)/focused192(22.1s)/fast30.3s/demo10.7s 全exit0；**reviewer-e Addendum-2：0 Blocker/0 剩余 Major；M1/M2 闭环**；收尾 doc_guard/ci docs/release_check strict 见入口§10；不外推小时级/多主题/真实菜单交互；不发布 |
+
+## Post-RC 扩展验证（m119/m120；不发布）
+
+| 验收项 | 判据 | 当前结果 |
+|---|---|---|
+| full CI 实跑 | `ci_local --layer full` 9步 rc0/总时/日志 | **PASS 516.3s exit0**（doc_guard0.05/consistency0.72/doc_audit1.62/pytest_full356.32/verify_all21.25/verify_lv10.29/verify_evening112.65/selfcheck2.87/demo_fast10.53） |
+| 1800s 四窗 soak | 360 采样；4窗稳定/在work；auto连续；资源平台；exit0 | **PASS**：auto360/360；WS193.05→194.95/最高195.16MiB；Private最高167.76MiB；CPUΔ109.8s；句柄487–493/GDI204–209；exit0；`ui_soak_1800.*` |
+| 600s forest 四窗 soak | 120 采样；同四窗稳定；auto连续；资源；exit0 | **PASS**：auto120/120；WS193.45→194.96/最高195.51MiB；Private最高168.17MiB；CPUΔ35.21s；exit0；`ui_soak_forest600.*` |
+| E4-lite 可选读表 | 只读 watch 服务表 120×56；P-cold/P-resume；资产不变；不改 Phase A 结论 | **阴性补充**：P-cold 读4,355/写1,256（读地址仅4真登记槽0-based7/8/16/39=1-based8/9/17/40）；P-resume10M读0写0；资产不变；静态字面量0；见m120 |
+| 边界 | 不外推/未发布/测试计数 | 保持684/源def670；仅本机 `--auto`，不证明小时级/真实菜单交互/真实DPI；C3仍未验；未发布 |
