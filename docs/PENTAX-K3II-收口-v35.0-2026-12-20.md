@@ -1,4 +1,4 @@
-# PENTAX K-3 II 固件模拟器 · 收口 v35.0（2026-12-20 · Phase B / Menu P2 + Phase C1）
+# PENTAX K-3 II 固件模拟器 · 收口 v35.0（2026-12-20 · Phase B / Menu P2 + Phase C1 + Phase C2）
 
 > 本文件随 v35.0 长程目标逐阶段追加；当前只含 **Phase B 第 1 轮（宿主演示菜单 P2）**。后续 Phase C/A/D 的收口节由推进记录追加。
 > 基线：`ce25737`（v34.2 收口）/ 634 tests；本轮 **648 tests**（+14；含 reviewer 修复新增 2）；reviewer-v35-b 0 Blocker / 2 Major / 5 Minor / 3 Nit，修复与复核见 §5；gate/clean-clone 最终收据见 §5（final 待跑回填，初轮已有）。
@@ -79,3 +79,23 @@
 - **修订后辅助/无字体**：verify_evening / selfcheck exit0（全部通过）；demo --fast exit0；无字体 **178 passed, 5 skipped in 9.58s**（`m110_verify_c1_final.txt` / `m110_selfcheck_c1_final.txt` / `m110_demo_c1_final.txt` / `m110_nofont_c1_final.txt`）。
 - **修订后 clean-clone**（HEAD `b28ad24`，01:56:02–01:57:18）：`clean_clone_c1_final.zip` **10,215,045 B**；`_audit_cleanclone_c1_final` +2 资产；tracked **4049** / initial **4051**；collect **658（2.40s，exit0 3.0s）**；selfcheck 3.6s；focused 166（12.7s）；fast_gate 41.7s（verify_all 27.1 / verify_lv 13.6 / consistency 0.9；四项 41.6s）；demo 15.0s；全 exit0（`m110_clean_clone_c1_final.txt`）。
 - **reviewer-v35-c1 addendum（`m110_review_v35_c1.md` §7）**：M1/M2 闭环；m1–m6 闭环；N1/N2/N4 闭环；**0 新 Blocker/Major，无修复回归**；余 Nit N6（resolve_ui_scale docstring 未写 round）/N7（非 dict Mapping/set 迭代与 parse_sim 下划线数字）在 C2 修；N5 时点项由本节实跑闭环。
+
+## 8. Phase C2（响应式主窗/滚动宿主/`--ui-scale`/安全面板排布；评审中）
+
+> 基线 `6bacc3e`（C1 最终收据）；本阶段只改宿主 Tk 窗口布局/缩放/面板排布，不改固件/镜像/检查点/引擎/示意屏像素；真实 125/150% DPI 显示器未测，`--ui-scale`/`--sim-workarea` 为显式模拟。
+
+### 8.1 交付
+
+- `viewport.plan_responsive`；`panel_layout.py`（pack_region/plan_panel_positions/legacy_positions_valid）；`TkApp` responsive：工作区 fit/定位、compact 纵+横滚动宿主、`--ui-scale` Tk scaling、`--sim-workarea` 模拟标题/状态；`arrange_panels` 工作区 2D 打包/级联；`open_panel` 保存位置 clamp；C1 N6/N7 修复。
+- 测试：+12（`test_ui_panel_layout.py` 7 + `test_ui_c2_responsive.py` 5）→ collect **670**（658+12）；源 def **656**；22 UI focused **178 passed**；+session 195 passed（15.05s）。
+- 真实窗口（CUA 只读）：full+3 面板 bounds 全在 2560×1392 内且无叠：main(15,8,1036×1325)、float(1060,39,515×440)、controls(1578,39,587×658)、body(1060,700,790×312)；compact 125%：bounds(165,8,1036×704) 落在 sim 1366×728，标题含「模拟工作区 1366×728」，状态栏「紧凑布局…可滚动…模拟工作区…UI 缩放 1.25x」。截图 `docs/images/k3ii-v35-c2-*.png`。
+- 隐藏 Tk 子进程：full `1034x1293+8+8`；sim1366 `1034x672+158+8`，scrollregion 1276H、yview 可到底、菜单打开后仍覆盖；sim1024 `992x712+8+8`；125%/150% scaling≈1.6663/1.998，contentH 1449/1739，滚动可达底；sim2560+1.25 compact 且滚动。
+- 边界：`--sim-workarea`/`--ui-scale` 是显式模拟（标题/状态/JSON）；CUA 滚动请求 FOREGROUND_REQUIRED 未重试（不声称真实滚轮已验；滚动由隐藏 Tk 断言+可见滚动条证明）；极小屏 tile_work/cascade 可能覆盖主窗；未发布/未碰引擎。
+
+### 8.2 收据（待回填）
+
+- 提交：待填（C2_COMMIT）。
+- 全量 gate：待填（`_analysis/m111_gate_v35_c2.txt`）。
+- 辅助/无字体：待填（预期无字体 190 passed? 178+17=195，其中5 skipped →190 passed,5 skipped）。
+- clean-clone：待填（`_analysis/m111_clean_clone_v35_c2.txt`）。
+- reviewer-v35-c2：待填。

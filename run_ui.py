@@ -17,6 +17,8 @@
     python run_ui.py --realscreen --body-face back      # v29.0：机身窗单面显示（all/front/back/top；F11 循环；F7 开机身窗）
     python run_ui.py --realscreen --no-auto-arrange    # v30.0/v32.0：关自动整理（显式 flag 优先 prefs；主窗移动/开面板不自动重排；手动整理窗口仍可）
     python run_ui.py --ui-info                         # v35 C1：只读打印宿主屏幕/工作区/DPI/适配分类/预测主窗 JSON 后退出（不建窗/不碰固件；可配 --sim-workarea WxH 显式模拟）
+    python run_ui.py --realscreen --ui-scale 1.25      # v35 C2：宿主 UI 缩放模拟（0.75–2.0 或 auto；只改 Tk 字体/布局并在需要时启用紧凑滚动，不改示意屏像素）
+    python run_ui.py --realscreen --sim-workarea 1366x728 --ui-scale 1.5  # v35 C2：模拟小屏/缩放工作区（显式模拟；状态栏标注模拟；不改真实显示器）
 
 窗口内容：
   * 屏幕画布：优先显示**固件自己上传的一帧**；拿不到就退到状态面板（并写明「固件尚未绘制」）；
@@ -156,12 +158,20 @@ def main(argv=None):
     ap.add_argument("--ui-info", action="store_true",
                     help="v35.0 C1：只读诊断：打印宿主屏幕/工作区/DPI/适配分类/预测主窗尺寸 JSON 后退出（不建窗、不碰固件/检查点）")
     ap.add_argument("--sim-workarea", metavar="WxH", default=None,
-                    help="仅与 --ui-info 联用的模拟工作区（如 1366x728；输出 simulated:true；不改变真实窗口/显示器）")
+                    help="仅与 --ui-info 或 --realscreen 联用的模拟工作区（如 1366x728；诊断输出 simulated:true；realscreen 用它模拟小屏紧凑窗口/面板排布并在状态栏标注；不改变真实显示器）")
+    ap.add_argument("--ui-scale", metavar="auto|0.75..2.0", default="auto",
+                    help="v35 C2：宿主 UI 缩放（auto 或 0.75–2.0；与 --realscreen/--ui-info 联用）。改变 Tk 字体缩放并在放大/小屏时启用可滚动紧凑布局；不放大/不修改 PIL 示意屏像素；不碰固件/镜像/检查点")
     ap.add_argument("--selfcheck", action="store_true",
                     help="不打开窗口：依次抓四种屏幕源并打印耗时与标注，全部成功才退出 0")
     args = ap.parse_args(argv)
+    from k3ii.ui.viewport import parse_sim_workarea, resolve_ui_scale, viewport_info
+    # v35 C2：参数在启动引擎/读镜像前校验；非法值直接退出 2，不落入正常 UI 启动。
+    try:
+        resolve_ui_scale(args.ui_scale, 1.0)
+    except ValueError as exc:
+        print("参数错误：%s" % exc)
+        return 2
     if args.ui_info:
-        from k3ii.ui.viewport import parse_sim_workarea, viewport_info
         sim = None
         if args.sim_workarea is not None:
             try:
@@ -169,11 +179,21 @@ def main(argv=None):
             except ValueError as exc:
                 print("参数错误：%s" % exc)
                 return 2
-        print(json.dumps(viewport_info(simulated_workarea=sim), ensure_ascii=False, indent=2))
+        print(json.dumps(viewport_info(ui_scale=args.ui_scale, simulated_workarea=sim), ensure_ascii=False, indent=2))
         return 0
-    if args.sim_workarea is not None:
-        print("--sim-workarea 仅用于 --ui-info 诊断（v35.0 C1；不改变真实窗口/显示器）")
+    if args.sim_workarea is not None and not args.realscreen:
+        print("--sim-workarea 仅用于 --ui-info 或 --realscreen 的模拟工作区（不改变真实窗口/显示器）")
         return 2
+    if str(args.ui_scale).strip().lower() not in ("", "auto") and not args.realscreen:
+        print("--ui-scale 仅用于 --ui-info 或 --realscreen（宿主窗口缩放；不碰固件）")
+        return 2
+    sim_workarea = None
+    if args.sim_workarea is not None:
+        try:
+            sim_workarea = parse_sim_workarea(args.sim_workarea)
+        except ValueError as exc:
+            print("参数错误：%s" % exc)
+            return 2
     if args.camera:
         # 只是等价写法，不改变任何语义：便于把它当作单一入口记住
         args.body = True
@@ -232,7 +252,8 @@ def main(argv=None):
         # m50/v34：6 直读 + LIVE + PLAY + 4WU/4WD/4WL/4WR/4WOK = 13 键 2 行（7+6；MENU 进宿主演示菜单）
         # v34.1：显式锁 Tk 客户区 1034x1293（=实测所有页 help/caption 的 max reqheight 1293；CUA 外框 1036x1325）。
         # status/caption/help 文案随页变化时 Tk 不再按 reqwidth 自动 792↔1001/1036 抖动、键位不移动。
-        app_kwargs = {"key_order": REALSCREEN_KEY_ORDER, "key_box": (640, 132), "main_size": (1034, 1293)}
+        app_kwargs = {"key_order": REALSCREEN_KEY_ORDER, "key_box": (640, 132), "main_size": (1034, 1293),
+                      "ui_scale": args.ui_scale, "sim_workarea": sim_workarea}
     elif args.fwmenu:
         from k3ii.ui.keylabels import FWMENU_KEY_ORDER
 

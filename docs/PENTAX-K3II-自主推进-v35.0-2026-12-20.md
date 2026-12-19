@@ -23,7 +23,9 @@
 | 01:42–01:48 | C1 reviewer 修复 | reviewer-v35-c1：0 Blocker/2 Major/6 Minor/5 Nit；修 M1 chrome 宽16（full 1066×1349/fit 992/768）、M2 惰性包初始化+运行时审计/无资产测试、m1 clamp 边界、m2 空sim=退出2、m3 文档、m4 严格校验、m5 隔离、m6 DPI 关系式、N1/N2/N4；test_ui_viewport 10 tests | collect 658/源def644/20 focused 166；提交后重跑 C1 最终 gate/clone/addendum |
 | 01:48–01:55 | C1 最终 gate | 提交 b28ad24；全量 gate | **658 passed/438.28s**；四项476.0s；AV149；exit0 |
 | 01:55–01:58 | C1 收尾 | reviewer addendum（M1/M2/m1–m6/N1/N2/N4 闭环，0 新 Blocker/Major，余 N6/N7 Nit）；辅助/无字体178 passed,5 skipped；clean-clone（zip 10,215,045B/tracked4049/initial4051；collect658 2.40s/selfcheck3.6s/focused166 12.7s/fast41.7s/demo15.0s 全exit0） | 全部通过；开始 C2 |
-| 01:58+ | C2 接入 | `panel_layout.py` 纯打包已备（右侧2D tile等）；app responsive（工作区 fit、compact 滚动、--ui-scale、面板安全排布/位置 clamp、--sim-workarea 实际窗口模拟） | 进行中 |
+| 01:58–02:08 | C2 实现 | plan_responsive；panel_layout（pack_region 2D/legacy_valid）；TkApp 响应式（workarea fit/定位、compact Canvas+纵/横滚动、ui_scale Tk scaling、sim 标题/状态、8 控件父级改 _parent、面板 tile/级联、恢复位置 clamp）；run_ui --ui-scale/--sim-workarea；N6/N7 修 | test_ui_panel_layout 7 + test_ui_c2_responsive 5；collect 670/源def656/22 focused178；+session195 |
+| 02:04–02:12 | C2 可见实测 | CUA 只读截图：full+3面板 bounds main(15,8,1036×1325)/float(1060,39,515×440)/controls(1578,39,587×658)/body(1060,700,790×312) 全在 work2560×1392、无叠；compact 125% bounds(165,8,1036×704)@sim1366×728，标题/状态标注；截图归档 docs/images/k3ii-v35-c2-*.png | 真实窗口实测；CUA 滚动 FOREGROUND_REQUIRED 未重试（隐藏 Tk 断言滚动） |
+| 02:12+ | C2 收尾 | 文档+m111；提交；全量 gate；辅助/无字体；clean-clone；reviewer-v35-c2 | 进行中 |
 
 ## 2. 关键决策与发现
 
@@ -34,6 +36,9 @@
 - **计划排序**：先 B（高确定性、用户可直接感知菜单）→ C（响应式/真实输入/打包/长稳）→ A（高风险时间盒，m107 侦察已并行完成）→ D/Docs 收口。
 - **C1 分步**：先做不改变现有窗口/像素的纯逻辑/只读诊断（viewport.py + --ui-info + 10 tests），避免在未掌握真实面板尺寸时直接改布局；实测切页签/子菜单/只读页布局预算与 100% 基线；C2 再接入 fit/compact/面板 work-area 安全策略/--ui-scale。
 - **C1 复核教训**：① 声明了 chrome 宽 16 就必须在 full/fit 全用上，不能只取高度；② 包 __init__ 的 eager import 会让「纯离线诊断」偷偷带上 unicorn/Tk 链，PEP 562 惰性导出后由运行时 `sys.modules`/audit hook 真正证明；③ clamp 的中间带（能放入工作区但放不下双留白）必须收缩留白，不能一刀切贴 margin；④ 空串参数 `--sim-workarea=` 要用 `is not None` 判，否则静默落入正常启动。
+- **C2 布局发现（真实测量）**：2560×1392 工作区三面板一列高 1416–1426 > 1384 可用；旧 fallback 会把面板塞到主窗/任务栏。改 `pack_region` 2D 打包：float(515×440)+controls(587×658) 同行 1105×658，body(790×312) 在下 → 1105×973，放右侧；真实 CUA 验证主窗移到 (15,8)（外框至 1333≤1392），三面板成两行 tile_right 于 (1060/1578,39..700)，无叠不压主窗。极小屏四窗面积不足才 cascade，并在状态栏说明降级，不声称无叠。
+- **C2 滚动/缩放**：compact 用 Canvas+纵/横滚动条，8 类主控件父级改 `_parent`；隐藏 Tk 实测 full `1034x1293+8+8`、sim1366 `1034x672+158+8`（region 1276H、底可达、菜单打开后仍覆盖）、sim1024 `992x712+8+8`、125%/150% scaling≈1.6663/1.998、contentH1449/1739；只有缩放的 compact 仍左对齐 (8,8) 给面板留空间，工作区过小才居中。
+- **C2 诚实边界**：CUA 滚动因 FOREGROUND_REQUIRED 未激活/未重试，不声称真实滚轮；滚动可达性由隐藏 Tk 自动断言（scrollregion/yview/params_bottom）与可见窗口滚动条存在证明；`--sim-workarea`/`--ui-scale` 在标题/状态显式标注；真实 125/150% DPI 显示器未测；未改固件/镜像/检查点/引擎/旧屏像素。
 
 ## 3. Phase A 并行侦察（只读子代理，00:04–00:20）
 

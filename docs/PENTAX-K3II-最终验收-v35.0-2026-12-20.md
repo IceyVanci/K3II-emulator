@@ -33,3 +33,18 @@
 | 测试计数 | collect 658（648+10）；源 def 644；20 focused 166 passed | PASS |
 | 全量 gate / clean-clone / 复核 | C1 修订后实跑；文档/门禁一致 | 修订后 `b28ad24` gate **658 passed/438.28s/四项476.0s/AV149/exit0**；辅助/无字体 178 passed,5 skipped；clean-clone collect658/selfcheck3.6s/focused166/fast41.7s/demo15.0s 全 exit0；reviewer addendum 0 新 Blocker/Major，M1/M2+小项闭环；余 N6/N7 Nit 在 C2 修 |
 | 诚实边界 | C1 未接入真实窗口布局；C1 无 `--ui-scale` CLI（仅 API/诊断字段，C2 新增并应用）；模拟不等价真实 DPI 屏 | 已写明 |
+
+## Phase C2（响应式主窗 + 安全面板排布 + `--ui-scale`，评审中）
+
+| 验收项 | 判据 | 当前结果 |
+|---|---|---|
+| 工作区 fit/compact 计划 | chrome 16×40 计入；2560×1392→full 1034×1293@8,8；1366×728→compact 1034×672@158,8；1024×768→992×712@8,8；显式缩放触发 compact | PASS（纯+隐藏 Tk） |
+| 滚动可达 | compact 内容在 Canvas 滚动宿主；content req/scorllregion 覆盖；菜单打开后仍覆盖；yview 到底；params_bottom 在内容内 | PASS（hidden Tk 断言：full/1366/1024/125%/150%/full+125%） |
+| `--ui-scale` | auto/0.75–2.0 校验；Tk scaling=96/72×scale；125%→1.6663/150%→1.998；非auto非realscreen exit2；`--ui-info` 返回 effective | PASS（hidden Tk + CLI） |
+| `--sim-workarea` | 仅 `--ui-info`/`--realscreen`；realscreen 真实窗口适配模拟值；标题/状态/JSON 明示模拟 | PASS（真实 compact 窗口 bounds 1036×704@1366×728；标题/状态） |
+| 安全面板排布 | 真实 2560×1392：三面板+主窗全部在工作区内、互不叠、不压主窗；小屏 tile_work/cascade 全 clamp；legacy 100% fake 保持 | PASS（真实 CUA bounds + pure/fake 测试） |
+| 位置 clamp | 自动整理关恢复保存位置夹到工作区；fake 无屏方法保持旧行为 | PASS（恢复(-500,999)→(4,284)等测试） |
+| 旧行为/像素 | 未改示意屏像素/键条；full 100% 主窗内容完整，仅位置改为工作区 (8,8)；旧聚焦测试保持 | PASS（全量套件 + CUA 截图） |
+| 测试计数 | collect 670（658+12）；源 def 656；22 focused 178 passed；+session 195 passed | PASS |
+| 全量 gate/clean-clone/复核 | C2 提交后实跑；文档/门禁一致 | 待回填 |
+| 诚实边界 | 真实 125/150% DPI 屏未测；CUA 滚动 FOREGROUND_REQUIRED 未重试；极小屏四窗可重叠主窗；未做 C3/C4 | 已写明 |

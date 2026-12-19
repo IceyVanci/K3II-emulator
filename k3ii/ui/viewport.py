@@ -10,6 +10,7 @@
 """
 
 import ctypes
+from collections.abc import Mapping
 import math
 import os
 import sys
@@ -54,7 +55,7 @@ def _integer(value, name, positive=False):
 
 def _as_int_pair(value, name, allow_zero=False):
     """严格取二元正整数（allow_zero 时可为 0，用于 chrome）。拒绝顶层字符串/映射。"""
-    if isinstance(value, (str, bytes, bytearray, dict)) or value is None:
+    if isinstance(value, (str, bytes, bytearray, Mapping, set, frozenset)) or value is None:
         raise ValueError("%s 需为两个整数: %r" % (name, value))
     try:
         items = tuple(value)
@@ -91,7 +92,7 @@ def normalize_work_area(value):
 
     拒绝顶层字符串/bytes/映射/bool/NaN/非整 float；序列元素允许数字字符串（向后兼容测试）。
     """
-    if isinstance(value, (str, bytes, bytearray, dict)) or value is None:
+    if isinstance(value, (str, bytes, bytearray, Mapping, set, frozenset)) or value is None:
         raise ValueError("work_area 非法: %r" % (value,))
     try:
         items = tuple(value)
@@ -114,10 +115,9 @@ def parse_sim_workarea(text):
     parts = s.split("x")
     if len(parts) != 2:
         raise ValueError("sim-workarea 格式应为 WxH（如 1366x728）: %r" % (text,))
-    try:
-        w, h = int(parts[0]), int(parts[1])
-    except Exception:
+    if not parts[0].isdigit() or not parts[1].isdigit():
         raise ValueError("sim-workarea 宽高需为整数: %r" % (text,))
+    w, h = int(parts[0]), int(parts[1])
     if w < 320 or h < 240:
         raise ValueError("sim-workarea 过小（至少 320x240）: %r" % (text,))
     return (0, 0, w, h)
@@ -202,7 +202,9 @@ def get_dpi_ratio(root=None):
 
 
 def resolve_ui_scale(spec=UI_SCALE_DEFAULT, dpi_ratio=1.0):
-    """解析 UI 缩放：'auto'/None → 夹取 dpi_ratio 到 [0.75,2.0]；显式数字需在范围内（非法抛 ValueError）。"""
+    """解析 UI 缩放：'auto'/None/'' → dpi_ratio 夹到 [0.75,2.0]；显式数字需在范围内（非法抛 ValueError）。
+    返回值统一 `round(value, 2)`（两位小数）；显式 NaN/Inf 也按非法抛 ValueError。
+    """
     try:
         dpi = float(dpi_ratio)
     except Exception:
@@ -343,4 +345,41 @@ def viewport_info(root=None, ui_scale=UI_SCALE_DEFAULT, simulated_workarea=None)
         "viewport_class": classify_viewport(work),
         "fit_main": [int(v) for v in fit_main_size(work)],
         "simulated": bool(simulated),
+    }
+
+
+def plan_responsive(work_area, main_size=DESIGN_MAIN, ui_scale=UI_SCALE_DEFAULT, dpi_ratio=1.0,
+                    chrome=MAIN_CHROME, margin=VIEW_MARGIN):
+    """C2 响应式主窗计划（纯函数）：返回 dict：
+    `viewport_class`, `compact`（工作区放不下设计主窗或有效缩放≠1 → 用滚动宿主折叠布局）, 
+    `effective_scale`, `apply_tk_scaling`（eff≠1 时应用 Tk scaling）, `fit_main`（客户区）,
+    `outer_size`（客户区+窗框估算）, `position`（主窗外框左上角，保证整窗外框尽量落在工作区留白内）,
+    `work_area`, `design_main`。
+    full 模式贴工作区左/上留白（把右侧空间留给独立面板）；compact 模式水平居中、顶部留白。
+    """
+    work = normalize_work_area(work_area)
+    dw, dh = _as_int_pair(main_size, "main_size")
+    m = _margin(margin)
+    cw, ch = _chrome_dims(chrome)
+    eff = resolve_ui_scale(ui_scale, dpi_ratio)
+    cls = classify_viewport(work, design=(dw, dh), chrome=(cw, ch), margin=m)
+    fit_w, fit_h = fit_main_size(work, design=(dw, dh), chrome=(cw, ch), margin=m)
+    scaled = abs(eff - 1.0) > 1e-6
+    compact = (cls == VIEW_COMPACT) or scaled
+    l, t, ww, hh = work
+    if cls == VIEW_COMPACT:
+        x = l + max(m, (ww - (fit_w + cw)) // 2)
+    else:
+        x = l + m
+    y = t + m
+    return {
+        "viewport_class": cls,
+        "compact": bool(compact),
+        "effective_scale": float(eff),
+        "apply_tk_scaling": bool(scaled),
+        "fit_main": (int(fit_w), int(fit_h)),
+        "outer_size": (int(fit_w + cw), int(fit_h + ch)),
+        "position": (int(x), int(y)),
+        "work_area": tuple(int(v) for v in work),
+        "design_main": (int(dw), int(dh)),
     }

@@ -1,8 +1,8 @@
-# PENTAX K-3 II 固件模拟器 · 当前入口 v35.0（2026-12-20 · Phase B / Menu P2 + Phase C1 视口诊断基础）
+# PENTAX K-3 II 固件模拟器 · 当前入口 v35.0（2026-12-20 · Phase B Menu P2 + Phase C1 诊断 + Phase C2 响应式）
 
 > **最新入口**（优先于 [v34.0 入口](PENTAX-K3II-当前入口-v34.0-2026-12-19.md) 及更早；v35.0 长程目标见 [长期自主完善计划 v35.0](PENTAX-K3II-长期自主完善计划-v35.0-2026-12-19.md)）。
 > 触发：用户 2026-12-20 00:01（本机时间）要求「根据表单自主执行长程任务，持续到 09:30 再收尾」→ 建立 goal 并按计划先做 **Phase B（Menu P2）**；随后继续 Phase C / A / D。
-> 基线：`b28ad24`（Phase C1 复核修复）；当前测试 **658 项**（源文件 `def test_` 644；20 UI focused 166 passed；Phase B 最终 gate 见 §2；Phase C1 修订后 gate 见 §5）；报告 `_analysis/m108_v35_menu_p2.md`、`_analysis/m110_v35_c1_viewport.md`、`_analysis/m110_review_v35_c1.md`。
+> 基线：`6bacc3e`（Phase C1 最终收据）；当前测试 **670 项**（源文件 `def test_` 656；22 UI focused 178 passed；Phase B 最终 gate 见 §2；Phase C1 修订后 gate 见 §5；Phase C2 gate 见 §6 待回填）；报告 `_analysis/m108_v35_menu_p2.md`、`_analysis/m110_v35_c1_viewport.md`、`_analysis/m111_v35_c2_responsive.md`。
 
 ## 0. 现在是什么（Phase B：宿主演示菜单 P2）
 
@@ -64,3 +64,14 @@
 - **reviewer-v35-c1**：`_analysis/m110_review_v35_c1.md`（初轮 0 Blocker / 2 Major / 6 Minor / 5 Nit）。修复：M1 chrome 宽；M2 惰性包初始化+运行时审计/无资产测试；m1 clamp、m2 空 sim、m3 文档（C1 无 `--ui-scale` CLI）、m4 严格校验、m5 隔离/运行时测试、m6 DPI 关系式；N1/N2/N4 同步。addendum 待回填。
 - **边界**：C1 是**纯逻辑/只读诊断**，**尚未改变真实窗口大小/布局**；C1 没有 `--ui-scale` CLI（纯函数/诊断字段已备；C2 才新增并应用 Tk scaling/尺寸）；`--sim-workarea` 是显式模拟（simulated:true），不等价真实 125%/150% DPI 屏；C2 才接入主窗 fit/compact、面板工作区安全布局/多列与位置 clamp。不写固件/检查点/引擎，不改旧屏像素。
 - **收据**：初轮 `d8cf23c` gate 657 passed/427.86s 等为修复前历史；**修订后提交 `b28ad24`**；全量 gate（HEAD `b28ad24`，01:55:02）：**658 passed, 0 skipped, 1 warning in 438.28s**（四项 476.0s；AV149；exit0；`_analysis/m110_gate_c1_final.txt`）；辅助 verify_evening/selfcheck/demo exit0、无字体 178 passed,5 skipped（9.58s）；clean-clone HEAD `b28ad24`：zip 10,215,045B / tracked4049 / initial4051，collect 658（2.40s）/ selfcheck 3.6s / focused 166（12.7s）/ fast_gate 41.7s / demo 15.0s 全 exit0（`m110_clean_clone_c1_final.txt`）。reviewer-v35-c1 addendum：M1/M2 及 m1–m6/N1/N2/N4 闭环，0 新 Blocker/Major；余 N6/N7 两个校验/docstring Nit 在 C2 修。
+
+## 6. Phase C2（响应式主窗 + 安全面板排布 + `--ui-scale`；评审中）
+
+- **`plan_responsive`**（viewport.py 纯函数）：chrome 16×40 计入；full=`1034×1293+8+8` 左对齐留右侧面板空间；compact 仅工作区不足时水平居中（1366→`1034×672+158+8`；1024→`992×712+8+8`）；显式 `--ui-scale` 或 auto DPI≠1 触发 compact（滚动容纳放大字体）但工作区 full 时仍左对齐。
+- **TkApp 响应式**（仅 main_size/sim/非auto scale）：full 模式实际内容/像素不变，主窗移到工作区留白 (8,8)；compact 模式创建 Canvas + 纵/横滚动条 + 内容 Frame，全部主窗口控件（bar/screen/caption/keys/help/dials/params）进入滚动宿主；标题追加 `· 模拟工作区 W×H`（sim 时），状态栏启动提示「紧凑布局…可滚动；模拟工作区…；UI 缩放…」（ignored? 真实可见 125% 截图已确认）；`--ui-scale` 通过 `tk scaling=96/72×scale` 真正生效。
+- **`panel_layout.py`+`arrange_panels`**：工作区感知。旧 gap/margin 收紧后的单列若合法保留 legacy；否则 `pack_region` 2D 打包（面积最小/高最小/稳定序）→ tile_right / tile_left / tile_work / cascade_work。真实 2560×1392 工作区三面板：**main bounds (15,8,1036×1325)、float (1060,39,515×440)、controls (1578,39,587×658)、body (1060,700,790×312)**，全在工作区内，面板两行组合（float+controls 同行；body 下方），无叠、不压主窗（CUA 只读实测；旧单列 1416>1392 必入任务栏）。小屏 tile_work/cascade 全部 clamp 工作区并状态栏提示；自动整理关恢复保存位置也用 `clamp_point`。
+- **CLI**：`--ui-scale auto|0.75..2.0`、`--sim-workarea WxH`（`--ui-info` 或 `--realscreen`；其它 exit2）；非法/非有限 scale 启动前 exit2；`--ui-info` 输出 `ui_scale_effective`。C1 N6/N7 同步修复（round docstring、拒绝 Mapping/set/下划线/带符号 sim、纯数字 WxH）。
+- **测试**：新 `test_ui_panel_layout.py` **7** + `test_ui_c2_responsive.py` **5**（含 3 个独立子进程隐藏 TkApp 场景；`plan_responsive`、full/compact/1024/125%/150% 实测、滚动区域/底部可见、标题/状态、CLI 校验）；`test_ui_viewport.py` 仍 10（N7 内加断言）。collect **670**（658+12）；源 def **656**；22 UI focused **178 passed**；+session 17 = 195 passed。
+- **实测证据**：真实 CUA 截图 [全屏 100% 主窗](images/k3ii-v35-c2-full-main.png)、[控制窗](images/k3ii-v35-c2-full-controls.png)、[紧凑 1366×728 模拟 + 125%](images/k3ii-v35-c2-compact-1366x728-s125.png)；隐藏 Tk 实测（full `1034x1293+8+8`；sim1366 `1034x672+158+8`、scrollregion/content 1276H、yview 到底；125% scaling≈1.6663/contentH1449；150% scaling≈1.998/contentH1739；全 自动断言）。
+- **边界**：只改宿主 Tk 窗口/字体/滚动/位置；不改固件/镜像/检查点/引擎/示意屏像素；`--sim-workarea`/`--ui-scale` 显式模拟并在标题/状态/JSON 标注；未验证真实 125/150% DPI 显示器；CUA 滚动尝试 FOREGROUND_REQUIRED 未重试（滚动可达由隐藏 Tk 断言+可见滚动条证明）；极小屏四窗面积不足会 tile_work/cascade 可能覆盖主窗（不谎称无叠）。真实 SendInput/C3、打包与长稳/C4 未做。
+- **收据**：待最终 gate/clean-clone/reviewer-v35-c2 后回填（`_analysis/m111_gate_v35_c2.txt`、`m111_review_v35_c2.md`）。

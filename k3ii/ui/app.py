@@ -25,6 +25,10 @@ from .ui_prefs import load_prefs, prefs_to_layout_kwargs, save_prefs
 from .ui_theme import (DEFAULT_UI_THEME, UI_THEMES, apply_ui_theme_tree, next_ui_theme,
                        normalize_ui_theme, palette_for, theme_color_map, ui_theme_label)
 from .window_layout import WindowLayout, WINDOW_LABELS, WINDOW_ORDER, arrange_positions
+from .viewport import (VIEW_COMPACT, VIEW_FULL, UI_SCALE_DEFAULT, MAIN_CHROME, VIEW_MARGIN,
+                       clamp_point, fit_main_size, get_dpi_ratio, normalize_work_area,
+                       plan_responsive, resolve_ui_scale, work_area_for_root)
+from .panel_layout import legacy_positions_valid, plan_panel_positions
 
 # 机壳层（C1-2）：纯几何在 body.py，Tk 适配在 body_canvas.py。
 # 这两层都不认识模拟器，窗口只是把它们的图元画出来、把点击翻译成 part id。
@@ -43,7 +47,10 @@ class TkApp:
                  background="#141414", auto_capture=True,
                  body_box=None, body_theme="dark", auto_refresh_ms=0,
                  key_order=None, ui_theme=DEFAULT_UI_THEME, ui_prefs_path=None, body_face="all",
-                 auto_arrange=None, main_size=None):  # v32：None=用 prefs/默认 True；显式 bool（CLI）优先
+                 auto_arrange=None, main_size=None, ui_scale=UI_SCALE_DEFAULT, sim_workarea=None):
+        # v32：auto_arrange None=用 prefs/默认 True；显式 bool（CLI）优先。
+        # v35 C2：responsive 仅在显式 main_size（realscreen）/sim_workarea/非auto ui_scale 时启用；
+        # 其它旧模式保持原行为。ui_scale 是 C2 新增；sim_workarea=(l,t,w,h)/(w,h) 仅模拟，不改真实屏幕。
         # v34.1：主线窗口可选的固定初始尺寸。realscreen 的 status/caption/help 文案随页面变化会让 Tk
         # 顶层窗口按 reqwidth 反复缩放（宽度 792↔1001/1036 抖动，按键位置跟着移动）；显式 geometry
         # 锁住宽高后，文案变化只换文字，不再改变窗口尺寸/键位。/其它模式 main_size=None 行为不变。
@@ -53,6 +60,24 @@ class TkApp:
                 self._main_size = (int(main_size[0]), int(main_size[1]))
             except Exception:
                 self._main_size = None
+        self._ui_scale_spec = UI_SCALE_DEFAULT if ui_scale is None else str(ui_scale)
+        self._sim_workarea = None
+        if sim_workarea is not None:
+            try:
+                self._sim_workarea = normalize_work_area(sim_workarea)
+            except ValueError:
+                raise
+        self._responsive = bool(self._main_size or self._sim_workarea is not None or
+                                self._ui_scale_spec.strip().lower() not in ("", "auto"))
+        self._compact_mode = False
+        self._parent = None
+        self._scroll_canvas = None
+        self._scroll_v = None
+        self._scroll_h = None
+        self._content = None
+        self._content_window = None
+        self._main_pos = None
+        self._viewport_plan = None
         # v28.0：可选宿主窗口偏好 JSON（启动读、变化/关闭写；只存宿主 UI 状态，不碰固件/镜像/检查点）
         self.ui_prefs_path = str(ui_prefs_path) if ui_prefs_path not in (None, "") else None
         self.ui_prefs_warnings = []
@@ -141,10 +166,22 @@ class TkApp:
         self.root.bind("<Configure>", self._on_root_configure, add="+")   # v24：主窗移动/定型时跟随重排面板
         if callable(getattr(self.screen, "host_param_rows", None)):
             self.root.bind("<KeyPress>", self._on_keypress, add="+")       # v25：仅 realscreen 宿主快捷键
+        self._init_responsive_layout(background)   # v35 C2：work-area fit / compact 滚动宿主 / ui-scale（仅响应式模式）
         self._build(background)
         apply_ui_theme_tree(self.root, DEFAULT_UI_THEME, self.ui_theme)   # v26：初始主题（origin=恒等色 + ttk 样式）
         if self._main_size:
-            self.root.geometry("%dx%d" % self._main_size)   # v34.1：锁住初始宽高，避免文案变更驱动窗口抖动
+            if self._main_pos is not None:
+                self.root.geometry("%dx%d+%d+%d" % (self._main_size[0], self._main_size[1],
+                                                   self._main_pos[0], self._main_pos[1]))
+            else:
+                self.root.geometry("%dx%d" % self._main_size)   # v34.1：锁住初始宽高，避免文案变更驱动窗口抖动
+        if self._compact_mode:
+            _vmsg = ["紧凑布局：窗口适应工作区，内容可滚动"]
+            if self._sim_workarea is not None:
+                _vmsg.append("模拟工作区 %d×%d" % (self._sim_workarea[2], self._sim_workarea[3]))
+            if abs(float(getattr(self, "_ui_scale_effective", 1.0)) - 1.0) > 1e-6:
+                _vmsg.append("UI 缩放 %.2fx" % float(self._ui_scale_effective))
+            self._set_status("；".join(_vmsg), sticky=4.0)
         if _prefs_loaded is not None and self.window_layout.open_ids():
             self._restoring_prefs = True
             for _key in self.window_layout.open_ids():
@@ -170,6 +207,88 @@ class TkApp:
         if self.ui_prefs_warnings:
             self._set_status("宿主窗口偏好有警告（已回退/忽略部分字段）：%s" % self.ui_prefs_warnings[0], sticky=3.0)
 
+    # ---- v35 C2：响应式主窗（工作区 fit / compact 滚动宿主 / ui-scale） -------------
+    def _init_responsive_layout(self, background):
+        """仅响应式模式（realscreen main_size / sim_workarea / 非 auto ui_scale）启用；旧模式不建滚动宿主。
+        full：按设计 1034×1293 且左上贴工作区留白；compact：fit 到工作区并把全部内容放进可滚动宿主。
+        注意 fit_main 是客户区；主窗外框按 MAIN_CHROME 估算并定位到工作区留白内。
+        """
+        self._parent = self.root
+        if not getattr(self, "_responsive", False):
+            return
+        if self._sim_workarea is not None:
+            try:
+                self.root.work_area_override = tuple(self._sim_workarea)
+                self.root.title("%s · 模拟工作区 %d×%d" % (self.root.title(),
+                                                           self._sim_workarea[2], self._sim_workarea[3]))
+            except Exception:
+                pass
+        try:
+            work = work_area_for_root(self.root)
+        except Exception:
+            work = tuple(self._sim_workarea) if self._sim_workarea is not None else None
+        if work is None:
+            return
+        dpi = get_dpi_ratio(self.root)
+        plan = plan_responsive(work, main_size=(self._main_size or (1034, 1293)),
+                               ui_scale=self._ui_scale_spec, dpi_ratio=dpi)
+        self._viewport_plan = plan
+        self._viewport_class = plan["viewport_class"]
+        self._ui_scale_effective = plan["effective_scale"]
+        self._main_size = tuple(plan["fit_main"])
+        self._main_pos = tuple(plan["position"])
+        self._compact_mode = bool(plan["compact"])
+        if plan["apply_tk_scaling"]:
+            try:
+                # Tk scaling 单位=像素/点（96 DPI 默认 96/72）；显式 --ui-scale 或 auto DPI>1 时按比例设字体。
+                self.root.tk.call("tk", "scaling", (96.0 / 72.0) * float(plan["effective_scale"]))
+            except Exception:
+                pass
+        if not self._compact_mode:
+            return
+        bg = background
+        self._scroll_canvas = tk.Canvas(self.root, bg=bg, highlightthickness=0, bd=0)
+        self._scroll_v = tk.Scrollbar(self.root, orient="vertical", command=self._scroll_canvas.yview)
+        self._scroll_h = tk.Scrollbar(self.root, orient="horizontal", command=self._scroll_canvas.xview)
+        self._scroll_canvas.configure(yscrollcommand=self._scroll_v.set, xscrollcommand=self._scroll_h.set)
+        self._scroll_v.pack(side="right", fill="y")
+        self._scroll_h.pack(side="bottom", fill="x")
+        self._scroll_canvas.pack(side="left", fill="both", expand=True)
+        self._content = tk.Frame(self._scroll_canvas, bg=bg)
+        self._content_window = self._scroll_canvas.create_window((0, 0), window=self._content, anchor="nw")
+        self._parent = self._content
+        self._content.bind("<Configure>", self._on_content_configure)
+        self._scroll_canvas.bind("<Configure>", self._on_scroll_canvas_configure)
+        self.root.bind("<MouseWheel>", self._on_scroll_mousewheel, add="+")
+
+    def _on_content_configure(self, event=None):
+        if self._scroll_canvas is None:
+            return
+        try:
+            self._scroll_canvas.configure(scrollregion=self._scroll_canvas.bbox("all"))
+        except Exception:
+            pass
+
+    def _on_scroll_canvas_configure(self, event):
+        if self._content is None or self._scroll_canvas is None:
+            return
+        try:
+            need_w = max(int(event.width), int(self._content.winfo_reqwidth()))
+            self._scroll_canvas.itemconfigure(self._content_window, width=need_w)
+            self._scroll_canvas.configure(scrollregion=self._scroll_canvas.bbox("all"))
+        except Exception:
+            pass
+
+    def _on_scroll_mousewheel(self, event):
+        if not self._compact_mode or self._scroll_canvas is None:
+            return
+        try:
+            delta = int(getattr(event, "delta", 0) or 0)
+            if delta:
+                self._scroll_canvas.yview_scroll(int(-delta / 120.0), "units")
+        except Exception:
+            pass
+
     def _c(self, origin_hex):
         """v26.0：按当前宿主 UI 主题，把 origin 色字面量换成对应主题色；未知色/非 hex 或未初始化（测试 fake）原样返回。"""
         mapping = getattr(self, "_ui_theme_map", None) or {}
@@ -177,7 +296,7 @@ class TkApp:
 
     # ---- 构建 ----------------------------------------------------
     def _build(self, bg):
-        bar = tk.Frame(self.root, bg=bg)
+        bar = tk.Frame(self._parent, bg=bg)
         bar.pack(fill="x", padx=8, pady=(8, 0))
         tk.Button(bar, text="抓一帧", command=self.capture).pack(side="left")
         tk.Button(bar, text="恢复", command=self.recover).pack(side="left", padx=(6, 0))
@@ -199,7 +318,7 @@ class TkApp:
         if self.body_box:
             self._build_body(bg)
 
-        self.screen_canvas = tk.Canvas(self.root, width=self.screen_box[0],
+        self.screen_canvas = tk.Canvas(self._parent, width=self.screen_box[0],
                                        height=self.screen_box[1], bg="#000000",
                                        highlightthickness=1, highlightbackground="#333333")
         self.screen_canvas.pack(padx=8, pady=(8, 0))
@@ -207,12 +326,12 @@ class TkApp:
         # 常驻标注：这一屏是谁画的、谁触发的（诚实边界写在界面上，而不是只写在文档里）。
         caption = getattr(self.screen, "caption", "") or ""
         if caption:
-            self.caption_label = tk.Label(self.root, text=caption, anchor="w",
+            self.caption_label = tk.Label(self._parent, text=caption, anchor="w",
                                           fg="#8a8a8a", bg=bg,
                                           font=("Microsoft YaHei UI", 8))
             self.caption_label.pack(fill="x", padx=10, pady=(2, 0))
 
-        self.key_canvas = tk.Canvas(self.root, width=self.key_box[0],
+        self.key_canvas = tk.Canvas(self._parent, width=self.key_box[0],
                                     height=self.key_box[1], bg=bg,
                                     highlightthickness=0)
         self.key_canvas.pack(padx=8, pady=8)
@@ -226,7 +345,7 @@ class TkApp:
     def _build_body(self, bg):
         "机身画布：三面并排的纯矢量机壳，点击只报 part id，不驱动模拟器。"
         w, h = self.body_box
-        self.body_canvas = tk.Canvas(self.root, width=w, height=h, bg=bg,
+        self.body_canvas = tk.Canvas(self._parent, width=w, height=h, bg=bg,
                                      highlightthickness=0)
         self.body_canvas._ui_theme_skip = True      # 机身画布用 body 主题色，不随 UI 配色重着色
         self.body_canvas.pack(padx=8, pady=(8, 0))
@@ -471,7 +590,7 @@ class TkApp:
     # ---- v22：窗口内常驻按键说明 + 宿主参数台 -----------------------------
     def _build_help(self, bg):
         """窗口内常驻『按键说明』：当前页上下文 + 逐键图例（realscreen）；其它模式用通用短说明。"""
-        self.help_frame = tk.Frame(self.root, bg=bg, highlightthickness=1, highlightbackground="#333333")
+        self.help_frame = tk.Frame(self._parent, bg=bg, highlightthickness=1, highlightbackground="#333333")
         self.help_frame.pack(fill="x", padx=8, pady=(2, 0))
         self.help_title = tk.Label(self.help_frame, text="按键说明", anchor="w", fg="#ffd27f", bg=bg,
                                    font=("Microsoft YaHei UI", 9, "bold"))
@@ -517,7 +636,7 @@ class TkApp:
         self._dial_target_labels = {}
         self._dial_drag = {}
         self.dial_frame = tk.LabelFrame(
-            self.root,
+            self._parent,
             text="虚拟前/后拨轮（宿主演示 · 各自目标可循环 · 滚轮/横向拖动旋转 · 点轮心=重置所控参数；不写固件/机内状态）",
             fg="#ffd27f", bg=bg, font=("Microsoft YaHei UI", 9, "bold"), padx=6, pady=4)
         self.dial_frame.pack(fill="x", padx=8, pady=(4, 0))
@@ -786,7 +905,7 @@ class TkApp:
             groups = ((None, "全部参数", tuple(rows)),)
         self._param_labels = {}
         self.param_frame = tk.LabelFrame(
-            self.root,
+            self._parent,
             text="参数调节（宿主演示 · 16 项 / 5 组；−/+ 或滚轮；只重画本窗口 Status/Live View 示意值，不写入固件/机内状态）",
             fg="#ffd27f", bg=bg, font=("Microsoft YaHei UI", 9, "bold"), padx=6, pady=4)
         self.param_frame.pack(fill="x", padx=8, pady=(6, 6))
@@ -1250,7 +1369,17 @@ class TkApp:
             _pp = (getattr(self, "_window_positions", None) or {}).get(key)
             if _pp:
                 try:
-                    panel.move(int(_pp[0]), int(_pp[1]))
+                    _px, _py = int(_pp[0]), int(_pp[1])
+                    # v35 C2：恢复位置时夹回当前工作区（换分辨率/任务栏/DPI 后避免面板在屏外丢失）；
+                    # fake root 无屏幕方法/无 size_hint 时保持旧行为。
+                    if hasattr(self.root, "winfo_screenwidth"):
+                        try:
+                            _work = work_area_for_root(self.root)
+                            _pw, _ph = panel.size_hint()
+                            _px, _py = clamp_point(_px, _py, int(_pw), int(_ph), _work, margin=4)
+                        except Exception:
+                            pass
+                    panel.move(_px, _py)
                 except Exception:
                     pass
         if arrange and getattr(self, "auto_arrange", True):
@@ -1295,7 +1424,11 @@ class TkApp:
         return self.open_panel(key)
 
     def arrange_panels(self):
-        """按主窗当前屏幕矩形排布已开面板（right / left / below / fallback）；返回 {id:(x,y)}。"""
+        """按主窗矩形在工作区内排布已开面板；返回 {id:(x,y)}（v35 C2：workarea + 安全打包）。
+        先尝试旧 right/left/below 单列策略（收紧 gap→3/margin→2，100%/2560×1440 的旧几何保持）；
+        仅当旧结果越出工作区/压主窗/面板互叠时，改用 `panel_layout.plan_panel_positions` 的
+        右侧/左侧 2D 打包（如 float+controls 一行、body 在下）或整屏工作区打包/极小屏级联。
+        """
         wl = getattr(self, "window_layout", None)
         panels = getattr(self, "_panels", None) or {}
         if wl is None:
@@ -1307,6 +1440,11 @@ class TkApp:
             screen = (int(self.root.winfo_screenwidth()), int(self.root.winfo_screenheight()))
         except Exception:
             return {}
+        try:
+            work = work_area_for_root(self.root)
+        except Exception:
+            work = (0, 0, int(screen[0]), int(screen[1]))
+        wl_x, wl_y, work_w, work_h = work
         items = []
         for key in WINDOW_ORDER:
             if not wl.is_open(key):
@@ -1325,15 +1463,28 @@ class TkApp:
         n_panels = len(items)
         if n_panels >= 2:
             total_h = sum(h for _, _, h in items) + gap * (n_panels - 1)
-            while gap > 3 and total_h > screen[1] - 2 * margin:
+            while gap > 3 and total_h > work_h - 2 * margin:
                 gap -= 1
                 total_h -= (n_panels - 1)
-            while margin > 2 and total_h > screen[1] - 2 * margin:
+            while margin > 2 and total_h > work_h - 2 * margin:
                 margin -= 1
-        pos = arrange_positions(anchor, items, screen=screen, gap=gap, margin=margin)
+        # 旧策略先在工作区局部坐标运行，再平移回屏幕坐标；合法性由 legacy_positions_valid 严格检查。
+        legacy_local = arrange_positions((anchor[0] - wl_x, anchor[1] - wl_y, anchor[2], anchor[3]),
+                                         items, screen=(work_w, work_h), gap=gap, margin=margin)
+        legacy = {k: (x + wl_x, y + wl_y) for k, (x, y) in legacy_local.items()}
+        if legacy_positions_valid(legacy, items, anchor, work):
+            pos, mode = legacy, "legacy"
+        else:
+            pos, mode = plan_panel_positions(anchor, items, work, gap=gap, margin=margin)
+        self._panel_layout_mode = mode
         for key, (x, y) in pos.items():
             try:
                 panels[key].move(x, y)
+            except Exception:
+                pass
+        if mode not in ("legacy", "empty") and callable(getattr(self, "_set_status", None)):
+            try:
+                self._set_status("面板排布：小屏安全降级（%s；全部限制在工作区内）" % mode, sticky=1.8)
             except Exception:
                 pass
         return pos

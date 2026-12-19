@@ -80,16 +80,18 @@ def test_parse_sim_workarea_and_normalize_strict_validation():
     assert V.parse_sim_workarea('1366x728') == (0, 0, 1366, 728)
     assert V.parse_sim_workarea(' 1280X720 ') == (0, 0, 1280, 720)
     assert V.parse_sim_workarea('1920×1080') == (0, 0, 1920, 1080)
-    for bad in ('bad', '0x720', '1366x', '1366x239', '320x0', '1x2x3', ''):
+    for bad in ('bad', '0x720', '1366x', '1366x239', '320x0', '1x2x3', '', '1_366x728', '+1366x728'):
         with pytest.raises(ValueError):
             V.parse_sim_workarea(bad)
     assert V.normalize_work_area((1366, 728)) == (0, 0, 1366, 728)
     assert V.normalize_work_area((10, 20, 1366, 728)) == (10, 20, 1366, 728)
     assert V.normalize_work_area([0, 0, '1280', '720']) == (0, 0, 1280, 720)
     # 顶层字符串/bytes/映射/bool/NaN/非整 float 一律拒绝；None/坏长度/非正尺寸拒绝。
+    from types import MappingProxyType
     for bad in ((0, 0), (0, 0, 100), (0, 0, -5, 100), 'bad', None, (0, 0, 100, 0),
                 '1234', '88', {1: 2, 3: 4, 5: 6, 7: 8}, b'1234', (True, 100), (0, 0, True, 100),
                 (0, 0, True, True), (0, 0, 100.5, 200), (0, 0, float('nan'), 200),
+                {1, 2, 3, 4}, frozenset({1, 2, 3, 4}), MappingProxyType({1: 2, 3: 4}),
                 (0, 0, float('inf'), 200), (0, 0, '1e2', 200)):
         with pytest.raises(ValueError):
             V.normalize_work_area(bad)
@@ -199,7 +201,7 @@ def test_viewport_module_has_no_tk_or_firmware_imports():
             mods.update(a.name.split('.')[0] for a in node.names)
         elif isinstance(node, ast.ImportFrom):
             mods.add((node.module or '').split('.')[0])
-    assert mods <= {'ctypes', 'math', 'os', 'sys'}, mods
+    assert mods <= {'collections', 'ctypes', 'math', 'os', 'sys'}, mods
     assert not ({'tkinter', 'unicorn', 'PIL', 'k3ii'} & mods)
     assert 'SPI_GETWORKAREA' in text and 'GetDpiForSystem' in text and 'simulated' in text
 
