@@ -131,3 +131,12 @@
 - **修订后辅助/无字体**：verify_evening/selfcheck/demo exit0；无字体 **198 passed, 5 skipped in 17.24s** exit0（`m113_*_c4_final.txt` / `m113_nofont_c4_final.txt`）。
 - **修订后 clean-clone**（HEAD `70db64a`，03:30:40–03:31:45）：zip **10,640,722 B**；`_audit_cleanclone_c4_final` +2 资产；tracked **4077** / initial **4079**；collect **678（2.17s；exit0 2.6s）**；selfcheck 3.0s；focused（22 UI + C4）**186（18.2s）**；fast gate **30.8s**（verify_all 19.5 / verify_lv 10.5 / consistency 0.8；四项 30.7s）；demo 10.8s；全 exit0（`m113_clean_clone_v35_c4_final.txt`）。
 - 边界：C3 真实输入未验；便携未发布/未签名/未在无 Python 干净机或非 Windows 验；未双击 bat 交互；soak 30/90/300s 仅本机 96DPI 单屏 origin 四窗 auto，不外推小时级无泄漏；不改固件/镜像/检查点/引擎/旧屏像素。
+
+## 10. Phase A 只读时间盒（E1/E2/E3 全负；结论与边界）
+
+> 2026-12-20 03:34–03:37；基线 `7df423d`；只读资产（p0_image sha256 `1b87bf35…14cfc`、boot.k3s `9bbf202b…dd42` 前后不变）；新增 `_analysis/phase_a/` 脚本/输出与 `_analysis/m114_phase_a_results.md`；未改固件/镜像/检查点/引擎/产品代码/测试。
+
+- **E1**：P-cold 执行 3,539,094 idle-wfi，2 次非 tick（handle20/22,mask0x80000000）；P-resume +20M/200tick：100 tick(handle128,mask0x02)+5 非 tick（handle60/mask0x80000×2、handle121/mask0x04×2、handle126/mask0x04×1）；全 SVC/LR0x215203C；**target105/106/107 命中 0**，位图0，commit0；仅 tick+固定小集合；负。
+- **E2**：C-Core 诊断（非真机，跳过 SCTLR）2M/20块 wall1.91s，SVC{2:1445}，里程碑与 E41 一致；服务/事件/显示/按键 PC 与内存写**全 0**；位图0/0/0；`[0x4041E87C]=0` 记录但无阳性解锁；入库脚本复跑一致；负。
+- **E3**：强制 post 105/106/107 成功（位图[4,1,1]/slot state[1,1,1]）；+20M/200tick 仅 DPU 7,088 写（全 offset0x500 触发）+DISPLAY_STATE 7,088 写；**commit0、layer_upload0、UI14=0、draw/present/upload0、descriptor0、handle0xFFFFFFFF**；负；对照 10M 全 0。
+- **结论**：m107 §4.2 全负分支成立——零补丁只读约束下 Phase A 不可解锁；两层独立缺失；停止 A 线，不修改产品基线/不声称自然调度/真机菜单；E4 可选静态映射未做。全部产物与复现命令在 m114 / `_analysis/phase_a/`。

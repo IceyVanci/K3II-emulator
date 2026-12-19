@@ -38,7 +38,8 @@
 | 03:12–03:22 | C4 reviewer 修订 | reviewer-v35-c4：0 Blocker/3 Major/9 Minor/8 Nit；M1 detached pythonw 真 None sentinel（out_none/err_none true, rc0/rc2）；M2 summarize 空窗/中途死/metrics 缺失 fail + auto 阈值 N−1；M3 --replace/--zip 安全（仅本工具目录、拒危险路径/任意 zip、原子替换）；Minor -sE 隔离、验证自检产物清理、notices（unicorn 无 license 文本记录）、--check-only 缺资产、加固复算 30/90/300 全 PASS | +1 C4 test → collect678/源def664；便携重建最终 zip 43,038,909B/SHA e4f99069…f2885765/1,882 entries/含 manifest 目录 130,605,051B；解包+投毒 PYTHONPATH 隔离实测全过 |
 | 03:23–03:30 | C4 复审 gate | 提交 70db64a；reviewer-v35-c4 addendum（M1–M3 闭环，0 Blocker/0 剩余 Major；余 6 Minor+2 Nit 非阻断）；全量 gate | **678 passed/361.92s**；四项393.5s；AV149；exit0 @03:29:55 |
 | 03:30–03:33 | C4 复审收尾 | 辅助/selfcheck/demo exit0；无字体198 passed,5 skipped（17.24s）；clean-clone（zip10,640,722B/tracked4077/initial4079；collect678 2.17s/selfcheck3.0s/focused186 18.2s/fast30.8s/demo10.8s全exit0）；填收据 | C4 完成；进入 Phase A/D |
-| 03:33+ | Phase A 时间盒 | E1 wakecore / E2 C-Core diag / E3 工作位上限（只读） | 进行中 |
+| 03:34–03:38 | Phase A 时间盒 | 写 E1/E2/E3 只读脚本并执行：E1 handle=r1/mask=r5 校正；E2 2M 诊断；E3 GuestCall.post_event 三工作位+20M；资产 sha 前后不变；归档 `_analysis/phase_a/` + m114 | **E1 负**（P-cold 3,539,094 idle-wfi/2 非 tick；P-resume +20M/200tick=100 tick+5 非 tick handle60/121/126；target=0）；**E2 负**（2M/20块/SVC1445/里程碑一致；服务/事件/显示/按键全0）；**E3 负**（POST True/[4,1,1]/state[1,1,1]；仅 DPU 7,088@0x500+DISP 7,088；commit/layer_upload/UI14/draw/present/descriptor=0；handle FFFFFFFF；对照全0）；m107 全负分支→Phase A 只读不可解锁，止损 |
+| 03:38+ | Phase A 收尾/D | 更新入口/收口/验收/README/进度；m114；后续 Phase D 工程化/文档/CI 与最终收口（不发布） | 进行中 |
 
 ## 2. 关键决策与发现
 
@@ -70,6 +71,6 @@
 
 - [x] B-1：reviewer 修复后最终 gate（648 passed/385.76s）/ 辅助 / clean-clone / reviewer addendum（0 Blocker/0 新 Major）；收据提交后完成。
 - [x] C：响应式/DPI（C1/C2 完成，C2 reviewer 复核通过）；真实输入 smoke（C3 负结果：前台拒绝，未绕过，待用户前台）；便携打包评估（C4 实际构建离线目录/zip）；长稳/性能（C4 30/90/300s PASS）；C4 gate/复核收尾中。
-- [ ] A：按 m107 的 E1–E4 做只读时间盒实验（不改固件/镜像/检查点/引擎）。
+- [x] A：E1/E2/E3 只读时间盒全负（m114；`_analysis/phase_a/` 3 脚本+3 输出；资产不变）；m107 全负分支→零补丁只读不可解锁、止损；E4 可选静态映射未做；不改产品/基线。
 - [ ] D：工程化（文档抽数/CI/发布准备，不发布）。
 - [ ] 09:30 到点收尾汇总。

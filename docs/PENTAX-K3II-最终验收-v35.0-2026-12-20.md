@@ -61,3 +61,13 @@
 | C4 工程化/测试（reviewer 后） | tools/ui_soak.py、tools/build_portable.py、run_ui pythonw None guard、tests/test_c4_tooling.py 5；真 None/安全/空窗 fail | **PASS**：5 tests 过（soak self-test/dry-run、summarize 空窗/中途死/metrics/阈值、便携计划/资产/排除、DETACHED pythonw 真 None sentinel rc0/rc2、replace/zip 安全/缺镜像）；collect 678/源 def 664/22 focused 181/+session 198 |
 | C4 收据与复核 | 修订后全量 gate/辅助/无字体/clean-clone/reviewer | **PASS**：修订后 `70db64a` gate **678 passed/361.92s/四项393.5s/AV149/exit0**；辅助 exit0；无字体 **198 passed,5 skipped/17.24s**；clean-clone collect678(2.17s)/selfcheck3.0s/focused186(18.2s)/fast30.8s/demo10.8s 全 exit0；reviewer addendum **M1–M3 全部闭环，0 Blocker/0 剩余 Major**（余 6 Minor+2 Nit 不阻断）；初轮 266df44 677/364.82s 为历史 |
 | 诚实边界 | C3 未验不冒充；C4 不发布/不上传/未签名；无字体许可/无 PyInstaller 事实；soak 只测 30/90/300s 本机 | 已写明（m112/m113/入口/收口） |
+
+## Phase A 只读时间盒（E1/E2/E3 全负；未解锁）
+
+| 验收项 | 判据 | 当前结果 |
+|---|---|---|
+| E1 投递归因 | P-cold/P-resume 各 20M 预算；handle=r1/mask=r5；target105/106/107=0；非 tick 上下文/ring | **负**：P-cold 3,539,094 idle-wfi，2 非 tick handle20/22 mask0x80000000；P-resume +20M/200tick=105 次（100 tick handle128/mask0x02 + 5 非 tick handle60/121/126）；全 SVC/LR0x215203C；target0、位图0、commit0；block ring 24（非逐指令32，已声明） |
+| E2 C-Core 诊断 2M | 诊断跳过 SCTLR；里程碑/SVC 可复现；服务/事件/显示/按键副作用全 0 | **负**：2,000,000/20块/count/wall1.91s；SVC{2:1445}；里程碑23/16485/418334/418335/418336/418337；全部 PC/内存写0；位图0/0/0；[0x4041E87C]=0；复跑一致 |
+| E3 强制三工作位 +20M | POST_VERIFY 成功；看 commit/layer_upload/UI14/draw/present/handle；对照无注入 | **负**：POST True/位图[4,1,1]/state[1,1,1]；+20M/200tick 仅 DPU 7,088 次 offset0x500 + DISPLAY_STATE 7,088；commit0/layer_upload0/UI14=0/draw0/present0/descriptor0/handle0xFFFFFFFF；对照10M全0 |
+| 约束与资产 | 只读镜像/检查点；不改引擎/固件/产品/测试；运行前后 sha256/mtime | **PASS**：p0_image `1b87bf35…14cfc`、boot.k3s `9bbf202b…dd42` 前后不变；`ASSET_UNCHANGED=True`；仅新增 `_analysis/phase_a/`（3脚本+3 UTF-8 输出）与 m114；未启动 Tk/gate |
+| Phase A 决策 | 按 m107 §4.2 全负分支止损；不声称解锁/自然调度/真机 | **成立**：零补丁只读约束下不可解锁；停止 A 线新假说；E4 可选静态映射未做；产品 UI 仍宿主演示，不修改基线/标注；报告 `_analysis/m114_phase_a_results.md` |

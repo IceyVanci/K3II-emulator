@@ -105,3 +105,15 @@
 - **reviewer-v35-c4 addendum**：**M1–M3 全部闭环；0 Blocker / 0 剩余 Major**；余非阻断 6 Minor+2 Nit（proc_metrics 返回值检查、PORTABLE_README 许可措辞、replace 先删后验 zip、tmp 名、csv_contract 名/环境断言、zip 非可复现；详见 m113 §6/§7）。
 - 初轮提交 `266df44`（gate 677 passed/364.82s/四项396.3s/AV149/exit0）为历史。**修订后提交 `70db64a`**（10 files +294/−71）。
 - **修订后全量 gate**（HEAD `70db64a`，03:29:55）：**678 passed, 0 skipped, 1 warning in 361.92s**（pytest 362.6s；verify_all 19.7s；verify_lv 10.4s；consistency 0.8s；四项 393.5s；AV149；exit0；`_analysis/m113_gate_v35_c4_final.txt`）；**辅助/无字体**：verify/selfcheck/demo exit0，无字体 **198 passed, 5 skipped in 17.24s**；**clean-clone**（HEAD `70db64a`，03:30:40–03:31:45）：zip **10,640,722B** / tracked **4077** / initial **4079**，collect 678（2.17s）/ selfcheck 3.0s / focused **186**（18.2s）/ fast gate 30.8s（verify_all 19.5 / lv 10.5 / consistency 0.8；四项 30.7s）/ demo 10.8s 全 exit0（`m113_clean_clone_v35_c4_final.txt`）。
+
+## 8. Phase A 只读时间盒结果（E1/E2/E3 全负；不再推进自然调度解锁）
+
+> 2026-12-20 03:34–03:37 本机，基线 `7df423d`（C4 最终收据）。只读资产（运行前后 sha256/mtime 不变）；只新增 `_analysis/phase_a/` 脚本/输出与报告 `_analysis/m114_phase_a_results.md`；不改固件/镜像/检查点/引擎/产品 UI/测试。
+
+- **E1 投递归因（0x0212A810；handle=r1, mask=r5；tick=handle128/mask0x02）**：
+  - P-cold：执行 3,539,094 后 `idle-wfi`（未耗尽 20M），N=2 非 tick：handle0x14/0x16、mask0x80000000、SVC mode、LR0x215203C、r0事件表基址0x40A01808；ring 经 0x212a7dc…→0x212a810；target105/106/107=0。
+  - P-resume：+20,000,000（1.14e9→1.16e9），ticks11,399→11,599（+200），wall2.7s；N=105：**100 tick (handle128,mask0x02)** + **5 非 tick**：handle60/mask0x80000×2、handle121/mask0x04×2、handle126/mask0x04×1；全 SVC mode/LR0x215203C；**target 105/106/107 命中 0**；三对象位图0；commit0。
+  - 判定：稳态窗口仅 tick 与固定小集合非 tick；无显示三兄弟工作位生产者；负。
+- **E2 C-Core 诊断态 2,000,000 条（非真机；跳过 SCTLR）**：交班0xA55A5AA5；2M/20块/停因 count/wall1.91s；SVC{2:1445}、sctlr_skips1；里程碑 23/16,485/418,334/418,335/418,336/418,337 与 E41 一致；**服务/事件/显示/按键 PC 与内存写全部 0**；位图0/0/0；`[0x4041E87C]=0` 原样记录但不构成阳性解锁；入库脚本复跑一致；负。
+- **E3 强制投 105(0x04)/106(0x01)/107(0x01) 上限**（宿主反事实，非自然）：POST_VERIFY 全 True，紧接位图 [4,1,1]/slot state[1,1,1]；继续 +20M（wall41.96s，ticks+200）后：DPU 写 7,088 次全在 offset0x500（bit0x200 触发）、DISPLAY_STATE 7,088 次；**commit 0x2080001C=0、layer_upload 4D14/4D40=0、UI14=0、draw_string/present/API/drv=0、descriptor=0、handle 仍0xFFFFFFFF**；仅 watch 0x024F3C20×1/0x02714D8C×1；最终 slot[2,1,1]/位图[0,2,1]；负。对照 10M 无注入全 0。
+- **决策**：按 m107 §4.2 全负分支，Phase A 在零补丁只读约束下不可解锁；两层独立缺失（A9 工作位生产者缺位 + 显示服务/驱动状态/对象初始化），C-Core 诊断继续跑也不补。停止 A 线新假说；E4 可选静态映射未做；不修改产品/基线、不声称自然出帧/真机菜单；继续 Phase D 工程化/收尾。产物：`_analysis/phase_a/`（3 脚本 + 3 UTF-8 输出）、`_analysis/m114_phase_a_results.md`。

@@ -1,0 +1,31 @@
+﻿  asset p0_image.bin sha256=1b87bf35b290e4b4e8910beb4055c34f97504b65e249ad65e5ccc0402bd14cfc mtime_ns=1795790975239736900
+  asset boot.k3s sha256=9bbf202b4ada8b9de6e26d971cb0f7a753e86a836b875808598cdd81b16add42 mtime_ns=1795973922455538800
+python.exe : WARNING: Your register accessing on id 112 is deprecated and will get UC_ERR_ARG in the future release (2.
+2.0) because the accessing is either no-op or not defined. If you believe the register should be implemented or there i
+s a bug, please submit an issue to https://github.com/unicorn-engine/unicorn. Set UC_IGNORE_REG_BREAK=1 to ignore this 
+warning.
+所在位置 行:1 字符: 268
++ ... _WALL='90'; & 'C:\Users\16454\AppData\Local\Programs\Python\Python313 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: Your r...e this warning.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+=== E3 arm control_no_inject (inject=False) budget=10000000 wall=60s ===
+  PRE ticks=11399 ins=1140000000 pc=0x02151A30 cpsr=0x60000193 sp=0x409F7FF8
+  PRE slot65/66/67 state=[2, 2, 2] wait=[1084237064, 1084237096, 1084237128] bitmaps+0x1C=[0, 0, 0]
+  POST_VERIFY []
+  POST bitmaps+0x1C=[0, 0, 0] slot states=[2, 2, 2]
+  SUMMARY {'arm': 'control_no_inject', 'inject': False, 'executed': 10000000, 'wall': 1.82, 'wall_hit': False, 'stop': 'max-instructions', 'POST_VERIFY': [], 'COMMIT_WRITES_2080001C': 0, 'DPU_0x20800500_WRITES': 0, 'LAYER_UPLOAD_4D14_HITS': 0, 'LAYER_UPLOAD_4D40_HITS': 0, 'UI14_HITS_TOTAL': 0, 'UI14_per_site': {}, 'DRV_UPLOAD_HITS': 0, 'API_UPLOAD_HITS': 0, 'DRAW_STRING_HITS': 0, 'PRESENT_CTOR_HITS': 0, 'ALL_WATCH': {}, 'writes': {'DPU': 0, 'LAYER_A': 0, 'LAYER_B': 0, 'DISP_STATE': 0, 'DESCRIPTOR': 0}, 'dpu_offsets_top': [], 'DISPLAY_HANDLE_4041E87C': 4294967295, 'DESCRIPTOR_first12': [], 'TCB_FINAL_65_66_67_state': [2, 2, 2], 'TCB_FINAL_65_66_67_wait': [1084237064, 1084237096, 1084237128], 'bitmaps_final_plus1C': [0, 0, 0], 'TICKS_END': 11499, 'INS_END': 1150000000, 'DISP_STATE_WRITES_by_off': {}}
+  ARM_VERDICT=NEGATIVE
+WARNING: Your register accessing on id 112 is deprecated and will get UC_ERR_ARG in the future release (2.2.0) because 
+the accessing is either no-op or not defined. If you believe the register should be implemented or there is a bug, plea
+se submit an issue to https://github.com/unicorn-engine/unicorn. Set UC_IGNORE_REG_BREAK=1 to ignore this warning.
+=== E3 arm test_post_105_106_107 (inject=True) budget=20000000 wall=90s ===
+  PRE ticks=11399 ins=1140000000 pc=0x02151A30 cpsr=0x60000193 sp=0x409F7FF8
+  PRE slot65/66/67 state=[2, 2, 2] wait=[1084237064, 1084237096, 1084237128] bitmaps+0x1C=[0, 0, 0]
+  POST_VERIFY [(105, 4, True, 4, 1), (106, 1, True, 1, 1), (107, 1, True, 1, 1)]
+  POST bitmaps+0x1C=[4, 1, 1] slot states=[1, 1, 1]
+  SUMMARY {'arm': 'test_post_105_106_107', 'inject': True, 'executed': 20000000, 'wall': 41.96, 'wall_hit': False, 'stop': 'max-instructions', 'POST_VERIFY': [(105, 4, True, 4, 1), (106, 1, True, 1, 1), (107, 1, True, 1, 1)], 'COMMIT_WRITES_2080001C': 0, 'DPU_0x20800500_WRITES': 7088, 'LAYER_UPLOAD_4D14_HITS': 0, 'LAYER_UPLOAD_4D40_HITS': 0, 'UI14_HITS_TOTAL': 0, 'UI14_per_site': {}, 'DRV_UPLOAD_HITS': 0, 'API_UPLOAD_HITS': 0, 'DRAW_STRING_HITS': 0, 'PRESENT_CTOR_HITS': 0, 'ALL_WATCH': {'024F3C20': 1, '02714D8C': 1}, 'writes': {'DPU': 7088, 'LAYER_A': 0, 'LAYER_B': 0, 'DISP_STATE': 7088, 'DESCRIPTOR': 0}, 'dpu_offsets_top': [('500', 7088)], 'DISPLAY_HANDLE_4041E87C': 4294967295, 'DESCRIPTOR_first12': [], 'TCB_FINAL_65_66_67_state': [2, 1, 1], 'TCB_FINAL_65_66_67_wait': [1084237032, 1084237096, 1084237128], 'bitmaps_final_plus1C': [0, 2, 1], 'TICKS_END': 11599, 'INS_END': 1160000471, 'DISP_STATE_WRITES_by_off': {'20': 0}}
+  ARM_VERDICT=NEGATIVE
+E3_VERDICTS ['NEGATIVE', 'NEGATIVE']
+ASSET_UNCHANGED=True

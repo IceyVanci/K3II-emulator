@@ -1,0 +1,27 @@
+﻿E2 start (diagnostic skip SCTLR; NOT natural scheduling)
+  asset p0_image.bin sha256=1b87bf35b290e4b4e8910beb4055c34f97504b65e249ad65e5ccc0402bd14cfc size=16838656 mtime_ns=1795790975239736900
+  asset boot.k3s sha256=9bbf202b4ada8b9de6e26d971cb0f7a753e86a836b875808598cdd81b16add42 size=859973 mtime_ns=1795973922455538800
+  host handoff=0xA55A5AA5
+  executed=2000000 chunks=20 reason='count' guard=None wall=1.91s last_pc=0x01004620 CPSR=0x60000010
+  spin=2 handoff_delivered=True sctlr_skips=1
+  SVC={2: 1445} skips=4
+  milestones/pc hits:
+    MS_CORE2_MAIN      hits=1     first_ins=23
+    MS_COPY_DONE       hits=1     first_ins=16485
+    MS_THUNK           hits=1     first_ins=418334
+    MS_LOW_3C          hits=1     first_ins=418335
+    MS_LOW_40          hits=1     first_ins=418336
+    MS_SRAM_LOOP       hits=7     first_ins=418337
+  memory write regions:
+    SERVICE_TABLE  writes=0
+    EVENT_TABLE_A  writes=0
+    EVENT_TABLE_B  writes=0
+    DISPLAY_STATE  writes=0
+    DESCRIPTOR     writes=0
+  key_sub_sample r0/r1=[]
+  state: [0x4041E87C]=0 bitmaps 105/106/107+0x1C=0,0,0 res0x40006944=[1, 0, 1074197748, 1]
+E2_SUMMARY {'REG_API_HITS': 0, 'STUB_FILL_HITS': 0, 'WAKE_CORE_HITS': 0, 'POST_EVENT_HITS': 0, 'KEY_SUB_SAMPLE_HITS': 0, 'KEY_POLL_HITS': 0, 'KEY_COLLAPSE_HITS': 0, 'SERVICE_TABLE_WRITES': 0, 'EVENT_TABLE_WRITES': 0, 'DISPLAY_HITS': 0, 'DISPLAY_STATE_WRITES': 0, 'DESCRIPTOR_WRITES': 0, 'KEY_SAMPLE_HITS': 0, 'milestones': {'MS_CORE2_MAIN': 23, 'MS_COPY_DONE': 16485, 'MS_THUNK': 418334, 'MS_LOW_3C': 418335, 'MS_LOW_40': 418336, 'MS_SRAM_LOOP': 418337}}
+E2_VERDICT=NEGATIVE
+  asset_after p0_image.bin unchanged=True
+  asset_after boot.k3s unchanged=True
+ASSET_UNCHANGED=True
