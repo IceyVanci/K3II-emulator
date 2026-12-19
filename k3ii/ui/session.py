@@ -161,6 +161,7 @@ class EmulatorSession:
         # （2026-12-14 已用 minidump 复现：unicorn.dll 读已释放地址 → 0xC0000005）。
         self._stop = threading.Event()
         self.thread_alive_after_close = False
+        self.last_run_error = None   # v34.1：最近一次 run 的 uc-error（UI 用来停自动刷新并显示；不改变引擎状态）
         _LIVE.add(self)
 
     # ---- 生命周期 ------------------------------------------------
@@ -256,6 +257,7 @@ class EmulatorSession:
         """推进 ins 条指令，返回新状态。"""
         if self._machine is None:
             raise SessionError("尚未 boot()")
+        self.last_run_error = None
         return self._run_in_worker(self._run_worker, int(ins))
 
     def _run_worker(self, ins):
@@ -268,7 +270,14 @@ class EmulatorSession:
             step = min(self.RUN_CHUNK, target - int(self._machine.ins))
             if step <= 0:
                 break
-            advance(self._machine, step)
+            result = advance(self._machine, step)
+            # v34.1：advance 若以 uc-error 收场（如 Invalid instruction），**不能**再继续逐条补到
+            # target：Cpu.run 已把 stop 置为 uc-error、试图重试同一条无效指令时每轮只前进 0/1 条，
+            # 100k 次循环会把 UI worker 卡住数分钟（--auto 下「MENU 进子菜单后卡死」的根因）。
+            # 立即返回；自动刷新侧读取 last_run_error 后停止并提示，宿主按键/菜单仍可操作。
+            if isinstance(result, dict) and (result.get("error") or result.get("stop_reason") == "uc-error"):
+                self.last_run_error = str(result.get("error") or "uc-error")
+                break
         return describe(self._machine)
 
     RUN_CHUNK = 100_000

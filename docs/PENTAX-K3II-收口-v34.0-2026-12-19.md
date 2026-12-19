@@ -57,3 +57,13 @@
 - 代码：`k3ii/ui/hostmenu.py`（新）、`k3ii/ui/realscreen.py`、`k3ii/ui/app.py`、`k3ii/ui/keylabels.py`、`run_ui.py`。
 - 测试：`tests/test_ui_hostmenu.py`（新）、`tests/test_ui_realscreen_menu.py`（新）、`tests/test_ui_realscreen.py`、`tests/test_ui_matrix_keys.py`、`tests/test_ui_hostparams.py`。
 - 图：`docs/images/k3ii-v34-*.png`（3 张）；报告 `_analysis/m102_v34_menu.md`；日志 `m103_*`。
+
+---
+
+## v34.1 用户实测反馈修复（2026-12-19 15:xx 追加；v34.0 收口后 hotfix）
+
+- 用户回报：① 窗口宽度自动不断变化；② 进 menu 后卡死。
+- 根因 ①：Tk 根窗无显式 geometry，status/caption/help 文案 reqwidth 变化 → 主窗 794↔1036 抖动，auto_arrange 面板跟着跳（进入菜单 caption req 981 → 1001）。修：`TkApp(main_size=(1034,1293))` + run_ui realscreen 接线；CUA 外框 1036×1325，24×0.2s 轮询同 bounds；其它模式 main_size=None 不变。
+- 根因 ②：`--auto` 的 `session.run(100000)` 撞 `UC_ERR_INSN_INVALID` 后 `_run_worker` 逐条重试补 target（每轮 +1 条即错）卡住 UI worker；4WD/4WR/4WOK 的 tap_matrix 排队 → 菜单死（KEY90 主线程仍可退层）。修：`_run_worker` 遇 `error/stop_reason=uc-error` 立即 break、`last_run_error`；`_auto_step` 遇错停自动刷新并状态栏提示。快速复测：4WD→4WR 14M→4WOK→MENU→status 14M；无点击 auto run 5.91→5.92。
+- 测试：collect **633** / 源 def **619**（+2 `test_ui_session.py`）；19 UI focused **141 passed**；+session **158 passed**；无字体 **153 passed, 5 skipped**；改 1 断言（run_ui main_size）。报告 `_analysis/m104_v34_1_width_freeze.md`、[修复 v34.1](PENTAX-K3II-修复-v34.1-2026-12-19.md)。
+- 全量 gate（633）：**633 passed, 0 skipped, 1 warning in 361.16 s**（pytest 361.9 / verify_all 19.9 / verify_lv 10.8 / consistency 0.8）；四项 **393.4 s**；**AV 148**；wrapper **exit 0** elapsed 393.5s（15:27:08–15:33:41 本机）→ `_analysis/m104_gate_full_633.txt`；verify/selfcheck/demo：verify_evening **exit 0 / 全部通过**（9 段 16 项 OK，15:36:33）；selfcheck **exit 0 / 全部通过**（15:36:36）；run_demo --fast **exit 0**（15:36:47）→ `m104_verify_evening.txt` / `m104_selfcheck.txt` / `m104_demo_fast.txt`；clean-clone：__V341CLEAN__。边界：不改引擎/固件/镜像/检查点；uc-error 的 invalid PC 根因未查，auto 停+提示、宿主菜单/按键仍可操作；仅 realscreen 固定初始尺寸。

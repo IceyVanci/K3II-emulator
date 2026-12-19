@@ -207,3 +207,15 @@
 - controls 控制窗尚未实现（WindowLayout 预留；open_panel('controls') 提示未实现）；v25 计划。
 - 实输入：CUA 只读截图（未发送系统鼠标）；隐藏 Tk `.invoke()` 验证真实 Tk 按钮回调；外部真实输入证据见 v23 m80。
 - 全量 gate 572 / verify / clean-clone 待 v24.0 收口前跑（见下续）。
+
+## v34.1 用户实测反馈修复（15:00–15:xx 追加）
+
+| 时刻 | 事件 | 证据 |
+|---|---|---|
+| 15:00–15:05 | 用户回报：① 窗口宽度自动不断变化；② menu 菜单进入后会卡死。复现：CUA 0.5s 轮询 main **794↔1036**；10s 处三面板 x1083→841；探针 root 792↔938（status req 52→549→177）、menu caption req 568→981 → 1001；auto 快速点击后 HANDLE_KEY 4WD/4WR/4WOK 缺失 | 本轮实测 |
+| 15:05–15:15 | 根因2：`--auto` 的 `session.run(100000)` 撞 `UC_ERR_INSN_INVALID` 后 `_run_worker` 逐条重试（resume 1140503911→912→913… 每条 0.01s，目标 1140600156；run 5.90→12.62 直至 close 才停）占住 UI worker；4WD/4WR/4WOK tap_matrix 排队 → 菜单死 | faulthandler + WORK 路径日志 |
+| 15:15–15:20 | 修①：`TkApp main_size` + run_ui realscreen `(1034,1293)`（客户区；CUA 外框 **1036×1325**；24×0.2s 轮询同 bounds；四窗无叠 x=293..1329 / 1343..1930；其它模式 main_size=None 不变）。修②：`EmulatorSession.last_run_error`；`_run_worker` 遇 error/stop_reason=uc-error 即 break；`_auto_step` 停自动并状态栏提示。新增 test_ui_session +2、run_ui 断言 +1；collect **633**（631+2）/源 def **619**；19 UI focused **141 passed**；+session **158 passed**；无字体 153+5 | 本轮实测 |
+| 15:20–15:25 | 修后快速点击探针 `v34_real_autoclick_probe.py`：w=1034 恒定；4WD→4WOK→4WD/4WR si=1→4WOK root→KEY90 status→**14M**；无点击 `run 5.91→5.92` 立即返回；`v34_width_probe_fixed.py` root 恒 1036；报告 `m104_v34_1_width_freeze.md` / 修复文档 / README / 验收 / 收口 | 本轮实测 |
+| 15:27:08–15:33:41 | **v34.1 全量 gate（633）**（job `pwsh-c3419fbf3dcd4674`，wrapper exit0）→ `_analysis/m104_gate_full_633.txt`：**633 passed, 0 skipped, 1 warning in 361.16 s**（pytest 361.9 / verify_all 19.9 / verify_lv 10.8 / consistency 0.8）；四项 **393.4 s**；AV 148；wrapper exit0 elapsed 393.5s | 本轮实测 |
+| 15:34–15:36 | **v34.1 verify_evening exit0**（15:36:33，9 段 16 项 OK）、**selfcheck exit0**（15:36:36，全部通过）、**demo exit0**（15:36:47）；日志 `m104_verify_evening.txt`/`m104_selfcheck.txt`/`m104_demo_fast.txt` | 本轮实测 |
+| 15:37– | 提交 v34.1 修复；final clean-clone；doc audit/consistency；补验收；窗口实测 | 下续 |

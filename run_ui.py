@@ -207,7 +207,9 @@ def main(argv=None):
         from k3ii.ui.keylabels import REALSCREEN_KEY_ORDER
 
         # m50/v34：6 直读 + LIVE + PLAY + 4WU/4WD/4WL/4WR/4WOK = 13 键 2 行（7+6；MENU 进宿主演示菜单）
-        app_kwargs = {"key_order": REALSCREEN_KEY_ORDER, "key_box": (640, 132)}
+        # v34.1：显式锁 Tk 客户区 1034x1293（=实测所有页 help/caption 的 max reqheight 1293；CUA 外框 1036x1325）。
+        # status/caption/help 文案随页变化时 Tk 不再按 reqwidth 自动 792↔1001/1036 抖动、键位不移动。
+        app_kwargs = {"key_order": REALSCREEN_KEY_ORDER, "key_box": (640, 132), "main_size": (1034, 1293)}
     elif args.fwmenu:
         from k3ii.ui.keylabels import FWMENU_KEY_ORDER
 

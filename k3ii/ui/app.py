@@ -43,7 +43,16 @@ class TkApp:
                  background="#141414", auto_capture=True,
                  body_box=None, body_theme="dark", auto_refresh_ms=0,
                  key_order=None, ui_theme=DEFAULT_UI_THEME, ui_prefs_path=None, body_face="all",
-                 auto_arrange=None):          # v32：None=用 prefs/默认 True；显式 bool（CLI）优先
+                 auto_arrange=None, main_size=None):  # v32：None=用 prefs/默认 True；显式 bool（CLI）优先
+        # v34.1：主线窗口可选的固定初始尺寸。realscreen 的 status/caption/help 文案随页面变化会让 Tk
+        # 顶层窗口按 reqwidth 反复缩放（宽度 792↔1001/1036 抖动，按键位置跟着移动）；显式 geometry
+        # 锁住宽高后，文案变化只换文字，不再改变窗口尺寸/键位。/其它模式 main_size=None 行为不变。
+        self._main_size = None
+        if main_size is not None:
+            try:
+                self._main_size = (int(main_size[0]), int(main_size[1]))
+            except Exception:
+                self._main_size = None
         # v28.0：可选宿主窗口偏好 JSON（启动读、变化/关闭写；只存宿主 UI 状态，不碰固件/镜像/检查点）
         self.ui_prefs_path = str(ui_prefs_path) if ui_prefs_path not in (None, "") else None
         self.ui_prefs_warnings = []
@@ -134,6 +143,8 @@ class TkApp:
             self.root.bind("<KeyPress>", self._on_keypress, add="+")       # v25：仅 realscreen 宿主快捷键
         self._build(background)
         apply_ui_theme_tree(self.root, DEFAULT_UI_THEME, self.ui_theme)   # v26：初始主题（origin=恒等色 + ttk 样式）
+        if self._main_size:
+            self.root.geometry("%dx%d" % self._main_size)   # v34.1：锁住初始宽高，避免文案变更驱动窗口抖动
         if _prefs_loaded is not None and self.window_layout.open_ids():
             self._restoring_prefs = True
             for _key in self.window_layout.open_ids():
@@ -1506,7 +1517,13 @@ class TkApp:
 
             def done(cap):
                 self._auto_busy = False
+                err = getattr(self.session, "last_run_error", None)
                 self._on_capture(cap)
+                if err:
+                    # v34.1：自动化跑出 uc-error 时，Session.run 现在只返回不空转；这里停掉自动刷新并
+                    # 给明确提示（否则每次节拍都重复报错）。宿主菜单/按键仍可继续操作。
+                    self._auto_ms = 0
+                    self._set_status("自动刷新已停止：固件运行出错（%s）；宿主界面/菜单仍可操作" % err, sticky=4.0)
 
             def work():
                 # 每次刷新推进一小段，让 tick 真的往前走（TICK 数字会变，界面才像在跑）。

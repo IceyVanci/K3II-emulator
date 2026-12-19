@@ -248,6 +248,7 @@ def test_run_ui_wires_real_key_order_for_realscreen():
     text = (root / "run_ui.py").read_text(encoding="utf-8")
     assert "REALSCREEN_KEY_ORDER" in text
     assert '"key_order": REALSCREEN_KEY_ORDER' in text
+    assert '"main_size": (1034, 1293)' in text, "v34.1：realscreen 固定主窗 client 尺寸，防 Tk 按文案 reqwidth 反复缩放"
     assert "Playback" in text and "PLAY" in text
     from k3ii.ui import keylabels as KL
     # m60/v34：13 键 2 行（7+6）= 6 直读 + LIVE + PLAY + 4WU/4WD/4WL/4WR/4WOK（后两键给宿主菜单上下选）

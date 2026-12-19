@@ -72,6 +72,52 @@ def test_run_advances_instructions_in_worker_thread():
     assert all(name.startswith("k3ii-session") for name in m.thread_names)
 
 
+class _ErrorMachine(FakeMachine):
+    """第一次 resume 只前进 1 条并报 uc-error；若 _run_worker 继续逐条重试会卡 100k 次。"""
+
+    def __init__(self):
+        super().__init__(ins=1000)
+        self.err_resumes = 0
+
+    def resume(self, target):
+        self.err_resumes += 1
+        if self.err_resumes == 1:
+            self.ins += 1
+            self._stop_reason = "uc-error"
+            return {"instructions": self.ins, "stop_reason": "uc-error",
+                    "error": "Invalid instruction (UC_ERR_INSN_INVALID)"}
+        return super().resume(target)
+
+
+def test_run_breaks_on_uc_error_instead_of_retrying_to_target():
+    """v34.1：advance 报 uc-error 时立刻收尾（否则自动刷新卡死 UI worker）。"""
+    import time
+    m = _ErrorMachine()
+    s, _ = make_session(m)
+    try:
+        s.boot("cold")
+        t0 = time.time()
+        st = s.run(10 ** 6)
+        dt = time.time() - t0
+    finally:
+        s.close()
+    assert dt < 2.0
+    assert m.err_resumes == 1, "一旦 uc-error 不得再逐条重试到 target"
+    assert st["ins"] == 1001 and st["stop"] == "uc-error"
+    assert "Invalid instruction" in s.last_run_error
+
+
+def test_run_clears_last_error_after_success():
+    s, m = make_session()
+    try:
+        s.boot("cold")
+        assert s.last_run_error is None
+        st = s.run(5)
+    finally:
+        s.close()
+    assert st["ins"] == 1005 and s.last_run_error is None
+
+
 def test_state_is_read_only_and_repeatable():
     s, m = make_session()
     try:
