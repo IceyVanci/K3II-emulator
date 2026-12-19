@@ -31,7 +31,9 @@
 | 02:23–02:28 | C2 reviewer 修订 | reviewer-v35-c2：0 Blocker/4 Major/6 Minor/4 Nit；修 M1（anchor∩work+inside 校验；5 组外置 anchor；负 gap/重复 id）、M2（alpha=0 已映射 canvas 1017×655/content 1017×1276/1024×1449/1218×1739、xview .835→1、yview .513→1、菜单后 1293H）、M3（客户区 anchor→expand 外框；真实 bounds 重测）、M4（三处滚轮绑定 break+root guard+高精度步长+单测）、Minor（旧模式零影响条件化/cascade 文案/legacy 严格/CLI 无效参数运行时审计/Tk scaling close 恢复）；+3 tests → collect673/源def659/22 focused181/+session198 | 修订完成；02:27 复测真实 bounds：main(15,8,1036×1325)/float(1068,7,515×440)/controls(1586,7,587×658)/body(1068,668,790×312) | 
 | 02:30–02:48 | C2 修订 gate | 提交 94b282e；reviewer-v35-c2 addendum（M1–M4 全闭环，0 Blocker/0 剩余 Major；840 组纯几何 BAD 0；5 条 Nit/Minor 不阻断）；全量 gate 重跑 | **673 passed/351.74s**；四项383.5s；AV149；exit0 @02:48:25 |
 | 02:49–02:52 | C2 修订收尾 | 辅助/selfcheck/demo exit0；无字体193 passed,5 skipped（16.80s）；clean-clone（zip10,520,665B/tracked4058/initial4060；collect673 2.24s/selfcheck3.4s/focused181 18.4s/fast34.1s/demo11.8s 全exit0）；填收据 | C2 完成；准备 C4 |
-| 02:52+ | C4 工具+便携+soak | 新增 tools/ui_soak.py + tools/build_portable.py + tests/test_c4_tooling.py；run_ui stdout None guard；构建离线便携目录/zip 并实测；30/90/300s soak；m112(C3负结果)+m113(C4) | 进行中 |
+| 02:52–02:54 | C4 工具/便携 | tools/ui_soak.py、tools/build_portable.py、tests/test_c4_tooling.py 4 tests；run_ui stdout/stderr None guard（pythonw --ui-info rc0/非法 scale rc2）；实测离线便携目录/zip（1,881 files；130,574,074B→zip 43,035,454B/SHA 4c0b417c…；verify_ok=true）；便携 info/selfcheck/compact125 截图 1034×672；zip 解包 info/selfcheck 过 | 4 C4 tests 过；collect677/源def663 |
+| 02:55–03:04 | C4 soak 30/90/300s | 真实 run_ui --realscreen --auto 四窗；Win32 采样 5s；首轮 30s hash-only 误报 auto=0 保留并改 mtime+采样连续；复测 30s/90s/300s | **全 PASS**：6/18/60 采样、auto 6/6/18/18/60/60、4 窗稳定全在 work；WS 193.3→194.8/最高194.9MiB；Private 166.8→167.1/最高167.3MiB；CPUΔ1.55/6.41/20.17s；句柄491–494/GDI204–210 |
+| 03:04–03:08 | C3/C4 文档+提交 | m112（C3 负结果）；m113（便携+soak）；入口/收口/验收/进度/README；提交 C4；后续 gate/clone/reviewer | 进行中 |
 
 ## 2. 关键决策与发现
 
@@ -47,6 +49,9 @@
 - **C2 诚实边界**：CUA 滚动因 FOREGROUND_REQUIRED 未激活/未重试，不声称真实滚轮；滚动可达性由隐藏 Tk 自动断言（scrollregion/yview/params_bottom）与可见窗口滚动条存在证明；`--sim-workarea`/`--ui-scale` 在标题/状态显式标注；真实 125/150% DPI 显示器未测；未改固件/镜像/检查点/引擎/旧屏像素。
 - **C2 复核修订教训**：① 面板排布必须对 anchor 与工作区求交并在返回前逐窗验证在界（reviewer 720 组探针 283 组越界全部来自屏外 anchor）；② withdraw 根窗的 Canvas 是 1×1，yview_moveto(1) 必到底——测试必须用 alpha=0 已映射窗口断言真实 canvas/xview/yview；③ Tk `winfo_rootx/rooty/width/height` 是客户区，不是含标题栏外框，面板避让要扩外框；④ root `<MouseWheel>` 会抢拨轮/参数值的滚轮改值，控件绑定必须 `"break"`+root 按 widget 跳过。
 - **C3 真实输入负结果**：CUA 窗口级截图/布局日志可用；需要前台的 activate 被 Windows 拒绝（FOREGROUND_DENIED），background click dispatched 但 Tk 未收到有效输入；按规则未绕过（不脚本伪造系统输入）、未重试。故真实 SendInput/UIA 路径本机本会话未验证，仅记录探针日志/负结果；C2 的滚动/菜单可达仍由映射 Tk 自动断言与可见截图支撑，不冒充真实点击/滚轮已验。
+- **C4 便携决策**：PyInstaller 未安装且不联网安装；实际构建离线完整 CPython3.13.12+Tk（非 embeddable）+unicorn 2.1.4+Pillow 12.1.1 目录与 zip；不打包 Windows 字体（许可）/docs/tests/refs/其余 site-packages；必需 p0_image.bin、可选 boot.k3s；zip 仅本机 ignored 产物不发布（43,035,454B≈41.04MiB；解包压缩包实测 info/selfcheck 通过）；manifest 记录许可证元数据（unicorn BSD、Pillow MIT-CMU，非法律意见）。
+- **C4 soak 度量教训**：`--auto` 每 1.5s 重写示意屏 PNG 但示意屏内容不含 tick，**图片字节/hash 不变**；只比 hash 会把持续自动帧误判 0。改按 mtime/hash 变化且每个 5s 采样点连续命中统计 `auto_update_samples`；保留首轮失败记录，再用 30/90/300s 三档复测全 PASS（60/60 连续），内存平台期 193→194.8MiB、句柄/GDI 稳定。
+- **C4 诚实边界**：soak 不做菜单真实点击（C3 前台拒绝，不伪造输入）；只在 96DPI 单屏 origin 四窗 auto 做 30/90/300s，不外推小时级无泄漏；便携未在无 Python 干净机/非 Windows/未双击 bat 交互/未签名未发布；`pythonw` 只验 `--ui-info` 路径。
 
 ## 3. Phase A 并行侦察（只读子代理，00:04–00:20）
 
@@ -59,7 +64,7 @@
 ## 4. 待办（滚动）
 
 - [x] B-1：reviewer 修复后最终 gate（648 passed/385.76s）/ 辅助 / clean-clone / reviewer addendum（0 Blocker/0 新 Major）；收据提交后完成。
-- [ ] C：响应式/DPI 适配设计；真实输入 smoke；便携打包评估；长稳/性能。
+- [x] C：响应式/DPI（C1/C2 完成，C2 reviewer 复核通过）；真实输入 smoke（C3 负结果：前台拒绝，未绕过，待用户前台）；便携打包评估（C4 实际构建离线目录/zip）；长稳/性能（C4 30/90/300s PASS）；C4 gate/复核收尾中。
 - [ ] A：按 m107 的 E1–E4 做只读时间盒实验（不改固件/镜像/检查点/引擎）。
 - [ ] D：工程化（文档抽数/CI/发布准备，不发布）。
 - [ ] 09:30 到点收尾汇总。

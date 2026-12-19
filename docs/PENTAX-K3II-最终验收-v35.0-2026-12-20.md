@@ -49,3 +49,15 @@
 | 测试计数 | collect 673（658+15）；源 def 659；22 focused 181 passed；+session 198 passed | PASS |
 | 全量 gate/clean-clone/复核 | 修订后重新实跑；文档/门禁一致 | **PASS**：修订后 `94b282e` gate **673 passed/351.74s/四项383.5s/AV149/exit0**；辅助/无字体 **193 passed,5 skipped/16.80s**；clean-clone collect673(2.24s)/selfcheck3.4s/focused181(18.4s)/fast34.1s/demo11.8s 全 exit0；reviewer addendum **M1–M4 全部闭环，0 Blocker/0 剩余 Major**（余 5 Nit/Minor 不阻断）；初轮 670/435.67s 为历史 |
 | 诚实边界 | 真实 125/150% DPI 屏未测；CUA 滚动/点击因 FOREGROUND_REQUIRED/DENIED 未成功未绕过；极小屏 tile_work 可覆盖主窗/cascade 可贴边溢出；未做 C3 真实输入/C4 | 已写明 |
+
+## Phase C3 / C4（真实输入负结果 + 便携评估 + UI soak；待最终 gate/复核）
+
+| 验收项 | 判据 | 当前结果 |
+|---|---|---|
+| C3 真实系统输入 | 可见窗口 CUA 点击 MENU/4WD/4WOK 驱动真实 Tk 输入；或如实记负 | **未验证（负结果）**：后台 click dispatched=true 无输入效果；activate `FOREGROUND_DENIED`；未绕过/未用脚本伪造；报告 m112/日志入库；不冒充通过 |
+| C4 便携构建 | 离线完整 CPython+Tk+unicorn/Pillow 目录+zip；必需/可选资产；不含字体/许可说明；PyInstaller 未安装事实 | **PASS（本机实测）**：1,881 files/130,574,074B；zip 43,035,454B（≈41.04MiB）SHA-256 4c0b417c…8543b；verify_ok=true；p0_image 必需、boot.k3s 可选已带；fonts false/PyInstaller false |
+| C4 便携运行 | 便携解释器独立导入/`--ui-info`/`--selfcheck`/compact125 UI；zip 解包独立 | **PASS**：unicorn2.1.4/Pillow12.1.1/tkinter rc0；ui-info（sim1366+1.25→compact1034×672/eff1.25）rc0；selfcheck 全过；compact 125% 1034×672 PNG 归档；解包目录清 PYTHONPATH info/selfcheck rc0；completeness 未在无 Python 机/未双击 bat，已声明 |
+| C4 UI soak | 真实 run_ui `--auto` 四窗；bounds 稳态/在 work；auto 连续；内存/CPU/句柄/GDI 趋势；30/90/300s | **PASS**：30s/90s/300s（6/18/60 采样；auto 6/6、18/18、60/60；4 窗 stable/in-work；WS 193.24→194.22/193.54→194.82/193.09→194.82 max194.86；Private max 167.29/167.62/167.27；CPUΔ1.55/6.41/20.17s；句柄494max；GDI210max）；auto 按 mtime 统计（首轮 hash-only 误报已修）；不伪造交互、不外推小时级 |
+| C4 工程化/测试 | tools/ui_soak.py、tools/build_portable.py、run_ui pythonw stdout None guard、tests/test_c4_tooling.py 4 | **PASS**：4 tests 过（soak self-test/dry-run/summarize 失败路径/便携计划+pythonw）；collect 677/源 def 663/22 focused 181/+session 198 |
+| C4 收据与复核 | 提交后全量 gate/辅助/无字体/clean-clone/reviewer | 待回填 |
+| 诚实边界 | C3 未验不冒充；C4 不发布/不上传/未签名；无字体许可/无 PyInstaller 事实；soak 只测 30/90/300s 本机 | 已写明（m112/m113/入口/收口） |

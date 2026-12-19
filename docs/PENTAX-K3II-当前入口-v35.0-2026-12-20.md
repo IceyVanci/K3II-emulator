@@ -2,7 +2,7 @@
 
 > **最新入口**（优先于 [v34.0 入口](PENTAX-K3II-当前入口-v34.0-2026-12-19.md) 及更早；v35.0 长程目标见 [长期自主完善计划 v35.0](PENTAX-K3II-长期自主完善计划-v35.0-2026-12-19.md)）。
 > 触发：用户 2026-12-20 00:01（本机时间）要求「根据表单自主执行长程任务，持续到 09:30 再收尾」→ 建立 goal 并按计划先做 **Phase B（Menu P2）**；随后继续 Phase C / A / D。
-> 基线：`94b282e`（Phase C2 最终收据）；当前测试 **673 项**（源文件 `def test_` 659；22 UI focused 181 passed；Phase B 最终 gate 见 §2；Phase C1 修订后 gate 见 §5；Phase C2 修订后 gate 见 §6）；报告 `_analysis/m108_v35_menu_p2.md`、`_analysis/m110_v35_c1_viewport.md`、`_analysis/m111_v35_c2_responsive.md`、`_analysis/m111_review_v35_c2.md`。
+> 基线：`a36dc45`（Phase C2 最终收据）；当前测试 **677 项**（源文件 `def test_` 663；22 UI focused 181 passed；C4 工具 4 tests；Phase B 最终 gate 见 §2；Phase C1 修订后 gate 见 §5；Phase C2 修订后 gate 见 §6；Phase C3/C4 gate 见 §7 待回填）；报告 `_analysis/m108_v35_menu_p2.md`、`_analysis/m110_v35_c1_viewport.md`、`_analysis/m111_v35_c2_responsive.md`、`_analysis/m111_review_v35_c2.md`、`_analysis/m112_c3_real_input.md`、`_analysis/m113_v35_c4_package_soak.md`。
 
 ## 0. 现在是什么（Phase B：宿主演示菜单 P2）
 
@@ -77,3 +77,28 @@
 - **reviewer-v35-c2（`m111_review_v35_c2.md`）**：初轮 0 Blocker / 4 Major / 6 Minor / 4 Nit；修订：M1 anchor∩work+inside 校验/外置 anchor→tile_work/cascade + 5 组测试；M2 alpha=0 映射探针断言真实 canvas/xview/yview/菜单滚动；M3 客户区 anchor 扩外框+重测 bounds；M4 三处控件绑定 `"break"`+root guard+高精度步长+单测；Minor 旧模式零影响条件化、cascade 文案、legacy 严格性、CLI 运行时审计、恢复 Tk scaling、重复 id/负 gap。addendum：M1–M4 全部闭环，0 Blocker/0 剩余 Major（见下）。
 - **reviewer-v35-c2 addendum**：M1–M4 全部闭环，**0 Blocker / 0 剩余 Major**；840 组纯几何 BAD 0；余 5 条 Nit/Minor 不阻断（pack_region 重复 id 返回 None、event_generate 未跑真实滚轮—C3 前台限制、固定 chrome 高 DPI 未验、alpha=0 探针 sleep 固定、口径小项）。
 - **收据（修订后）**：提交 **`94b282e`**（14 files +472/−145）；全量 gate HEAD `94b282e` @02:48:25：**673 passed, 0 skipped, 1 warning in 351.74s**（pytest 352.9s；verify_all 19.1s；verify_lv 10.2s；consistency 1.3s；四项 **383.5s**；AV149；exit0；`_analysis/m111_gate_v35_c2_final.txt`）；辅助 verify/selfcheck/demo exit0；无字体 **193 passed, 5 skipped in 16.80s**；clean-clone HEAD `94b282e`（02:49:13–02:50:23）：zip **10,520,665B** / tracked **4058** / initial **4060**，collect **673（2.24s）** / selfcheck 3.4s / focused **181（18.4s）** / fast gate **34.1s**（verify_all 20.9 / verify_lv 11.5 / consistency 1.6；四项 34.0s）/ demo 11.8s 全 exit0（`_analysis/m111_clean_clone_c2_fix_final.txt`）。初轮 `95cbde6`（670/435.67s/clean 全过）为历史。C1 Nit N6/N7 已修复；真实 OS 输入 C3 负结果见 m112，未冒充。
+
+## 7. Phase C3 / C4（真实输入负结果 + 便携评估 + UI soak；待最终 gate/复核）
+
+### 7.1 C3 真实输入 smoke（负结果，未绕过）
+
+- 可见探针 `TkApp` 实际窗口 + 日志；CUA 后台 `win.click([606,465])` 返回 dispatched=true 但 `RealStatusSource.handle_key` 无记录、截图 hash 不变；`app.activate()` 返回 **FOREGROUND_DENIED**（Windows 拒绝前台）；按规则未绕过/未重试/未用脚本伪造输入；CUA scroll 早前也是 FOREGROUND_REQUIRED。
+- 结论：真实 SendInput/UIA/CUA 系统点击本会话**未验证**；不写通过；需用户将窗口置前台后重跑；内部 Tk 路径/映射隐藏 Tk 滚动证据另见 B/C2，不冒充真实输入。报告 `_analysis/m112_c3_real_input.md`，日志 `_analysis/m112_c3_input_probe.log`。
+
+### 7.2 C4 便携打包评估（不发布）
+
+- `tools/build_portable.py`：实际构建离线完整 CPython 3.13.12+Tcl/Tk+unicorn 2.1.4+Pillow 12.1.1 目录/zip（非 PyInstaller；`find_spec` 无 PyInstaller；非 embeddable）。目录 `_analysis/refs/portable_v35/PENTAX-K3II-v35.0-portable`（ignored 本地产物），**1,881 文件 / 130,574,074 B（≈124.5 MiB，manifest 前）**；zip `PENTAX-K3II-v35.0-portable.zip` **43,035,454 B（≈41.04 MiB）**，SHA-256 `4c0b417cb319260c7b7dc2a5fa1f755a5a834e4f88756e25d3874b8c2ab8543b`。`p0_image.bin` 必需（16.8MB，已带）；`boot.k3s` 可选（已带 1 个）；**不含 Windows 字体**（许可）；不含 docs/tests/refs/其余 site-packages。
+- 实证：manifest `verify_ok=true`；便携 `python -B -c import unicorn,PIL,tkinter` rc0（prefix=便携目录，版本 2.1.4/12.1.1）；便携 `--ui-info`（含 sim1366+1.25 → compact/1034×672/effective1.25）rc0；便携 `--selfcheck` rc0 全部通过；便携真实 `--realscreen --sim-workarea 1366x728 --ui-scale 1.25 --screenshot` rc0，1034×672 PNG（`docs/images/k3ii-v35-c4-portable-compact-s125.png`）；zip 解包到新目录后清 PYTHONPATH，`--ui-info`/`--selfcheck` rc0 全过。
+- `run_ui.py` stdout/stderr None guard（pythonw）：`tests/test_c4_tooling.py` 中 pythonw `--ui-info` rc0/非法 scale rc2。未双击 bat 交互起窗、未在无 Python 干净机/非 Windows 验证；未签名/未上传/未发布。
+
+### 7.3 C4 UI soak（真实四窗 `--auto`）
+
+- `tools/ui_soak.py`（stdlib+ctypes Win32；无 psutil 运行期依赖）：真实 `run_ui.py --realscreen --auto --float-monitor --body-window --controls-window --ui-theme origin`；5s 采样、3s settle；EnumWindows/GetWindowRect、GetProcessMemoryInfo/GetProcessTimes/句柄/GUI resources、`_analysis/frame*.png` mtime+hash。
+- 结果（全 PASS）：30s 6 采样 auto 6/6；90s 18 采样 auto 18/18；300s 60 采样 auto 60/60；每次采样均 4 窗且 bounds 稳定全在 work 2560×1392（GetWindowRect 含不可见 resize border：main[8,8,1050×1332]/float[1061,7,529×447]/body[1061,668,804×319]/controls[1579,7,601×665]）。
+- 资源：WorkingSet 首→末/最高：30s 193.24→194.22/194.63，90s 193.54→194.82/194.99，300s 193.09→194.82/194.86 MiB；Private：30s 165.98→166.98/167.29，90s 166.81→167.33/167.62，300s 165.86→167.09/167.27 MiB；CPU Δ：1.55s/6.41s/20.17s；句柄 491–494、GDI 204–210（平台期，未见持续增长）。产物 `_analysis/soak_v35/ui_soak_{30,90,300}.{json,csv,log}`（本地 ignored）。
+- 诚实：auto 帧按 1.5s 写 PNG，但示意屏视觉字节相同（hash 不变，mtime 变）；首轮 30s 仅看 hash 误报 0（保留 `ui_soak_30_initial_metric.*`），已修为 mtime+hash 并统计采样命中；soak 不合成输入/不点菜单（C3 前台拒绝），证明自动帧连续/窗口稳定/资源趋势，不证明菜单真实点击，不外推小时级无泄漏。报告 `_analysis/m113_v35_c4_package_soak.md`。
+
+### 7.4 收据（待回填）
+
+- 提交：待填（C4_COMMIT）；测试：collect **677**（673+4）；源 def **663**；22 focused 181；新增 `tests/test_c4_tooling.py` 4。
+- 全量 gate：待填（`_analysis/m113_gate_v35_c4.txt`）；辅助/无字体：待填；clean-clone：待填（`_analysis/m113_clean_clone_v35_c4.txt`）；reviewer-v35-c4：待填。

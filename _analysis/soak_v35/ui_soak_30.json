@@ -1,0 +1,727 @@
+{
+  "schema": "ui-soak-v1",
+  "wall_time": "2026-12-20T02:56:13+08:00",
+  "seconds_requested": 30.0,
+  "interval_s": 5.0,
+  "settle_s": 3.0,
+  "cmd": [
+    "C:\\Users\\16454\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+    "-u",
+    "run_ui.py",
+    "--realscreen",
+    "--ui-theme",
+    "origin",
+    "--auto",
+    "--float-monitor",
+    "--body-window",
+    "--controls-window"
+  ],
+  "cwd": "F:\\gfx100s-emulator\\pentax",
+  "work_area": [
+    0,
+    0,
+    2560,
+    1392
+  ],
+  "platform": "win32",
+  "python": "3.13.12",
+  "artifacts": {
+    "log": "_analysis\\soak_v35\\ui_soak_30.log",
+    "csv": "_analysis\\soak_v35\\ui_soak_30.csv",
+    "json": "_analysis\\soak_v35\\ui_soak_30.json"
+  },
+  "interaction": "none（本脚本不伪造输入；C3 CUA 前台被拒，见 m112）",
+  "summary": {
+    "alive_end": true,
+    "expected_windows": 4,
+    "window_counts": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "windows_initial": [
+      {
+        "hwnd": 1967990,
+        "title": "PENTAX K-3 II 固件模拟器 · 虚拟界面",
+        "class": "TkTopLevel",
+        "bounds": [
+          8,
+          8,
+          1050,
+          1332
+        ]
+      },
+      {
+        "hwnd": 985410,
+        "title": "PENTAX K-3 II · 浮动屏幕（宿主镜像）",
+        "class": "TkTopLevel",
+        "bounds": [
+          1061,
+          7,
+          529,
+          447
+        ]
+      },
+      {
+        "hwnd": 133508,
+        "title": "PENTAX K-3 II · 机身窗（宿主示意 · 三面）",
+        "class": "TkTopLevel",
+        "bounds": [
+          1061,
+          668,
+          804,
+          319
+        ]
+      },
+      {
+        "hwnd": 133542,
+        "title": "PENTAX K-3 II · 控制窗（宿主 Controls）",
+        "class": "TkTopLevel",
+        "bounds": [
+          1579,
+          7,
+          601,
+          665
+        ]
+      }
+    ],
+    "windows_final": [
+      {
+        "hwnd": 1967990,
+        "title": "PENTAX K-3 II 固件模拟器 · 虚拟界面",
+        "class": "TkTopLevel",
+        "bounds": [
+          8,
+          8,
+          1050,
+          1332
+        ]
+      },
+      {
+        "hwnd": 985410,
+        "title": "PENTAX K-3 II · 浮动屏幕（宿主镜像）",
+        "class": "TkTopLevel",
+        "bounds": [
+          1061,
+          7,
+          529,
+          447
+        ]
+      },
+      {
+        "hwnd": 133508,
+        "title": "PENTAX K-3 II · 机身窗（宿主示意 · 三面）",
+        "class": "TkTopLevel",
+        "bounds": [
+          1061,
+          668,
+          804,
+          319
+        ]
+      },
+      {
+        "hwnd": 133542,
+        "title": "PENTAX K-3 II · 控制窗（宿主 Controls）",
+        "class": "TkTopLevel",
+        "bounds": [
+          1579,
+          7,
+          601,
+          665
+        ]
+      }
+    ],
+    "bounds_stable_after_settle": true,
+    "all_bounds_in_workarea": true,
+    "working_mb_min": 193.24,
+    "working_mb_max": 194.63,
+    "working_mb_first": 193.24,
+    "working_mb_last": 194.22,
+    "private_mb_min": 165.98,
+    "private_mb_max": 167.29,
+    "private_mb_first": 165.98,
+    "private_mb_last": 166.98,
+    "cpu_start_s": 1.81,
+    "cpu_end_s": 3.36,
+    "cpu_delta_s": 1.55,
+    "handles_min": 491,
+    "handles_max": 494,
+    "gdi_min": 204,
+    "gdi_max": 206,
+    "auto_updates": 6,
+    "auto_update_samples": 6,
+    "frames": {
+      "frame_realscreen.png": {
+        "changes": 6,
+        "last_size": 18916
+      }
+    },
+    "samples": 6,
+    "fail_reasons": [],
+    "pass": true,
+    "exit_code": 0
+  },
+  "samples": [
+    {
+      "t_s": 0.0,
+      "alive": true,
+      "windows": [
+        {
+          "hwnd": 1967990,
+          "title": "PENTAX K-3 II 固件模拟器 · 虚拟界面",
+          "class": "TkTopLevel",
+          "bounds": [
+            8,
+            8,
+            1050,
+            1332
+          ]
+        },
+        {
+          "hwnd": 985410,
+          "title": "PENTAX K-3 II · 浮动屏幕（宿主镜像）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1061,
+            7,
+            529,
+            447
+          ]
+        },
+        {
+          "hwnd": 133508,
+          "title": "PENTAX K-3 II · 机身窗（宿主示意 · 三面）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1061,
+            668,
+            804,
+            319
+          ]
+        },
+        {
+          "hwnd": 133542,
+          "title": "PENTAX K-3 II · 控制窗（宿主 Controls）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1579,
+            7,
+            601,
+            665
+          ]
+        }
+      ],
+      "metrics": {
+        "working_mb": 193.24,
+        "peak_working_mb": 193.26,
+        "private_mb": 165.98,
+        "pagefile_mb": 165.98,
+        "kernel_s": 0.36,
+        "user_s": 1.45,
+        "cpu_s": 1.81,
+        "handles": 494,
+        "gdi": 204,
+        "user_objects": 172
+      },
+      "frame_files": [
+        "frame_32low565.png",
+        "frame_565.png",
+        "frame_b2_chain.png",
+        "frame_b2_draw.png",
+        "frame_bringup.png",
+        "frame_camera_check.png",
+        "frame_cold_menu.png",
+        "frame_cold_text.png",
+        "frame_fwmenu_0.png",
+        "frame_fwmenu_1.png",
+        "frame_fwmenu_2.png",
+        "frame_fwtext.png",
+        "frame_menu_root.png",
+        "frame_menu_sub.png",
+        "frame_natural.png",
+        "frame_realscreen.png",
+        "frame_selfcheck_default.png",
+        "frame_selfcheck_menu.png",
+        "frame_selfcheck_realscreen.png",
+        "frame_selfcheck_text.png",
+        "frame_speed.png",
+        "frame_speed_menu.png",
+        "frame_ui.png",
+        "frame_ui_auto.png",
+        "frame_ui_default.png",
+        "frame_ui_full.png",
+        "frame_ui_menu.png",
+        "frame_ui_menu2.png",
+        "frame_ui_smoke.png"
+      ]
+    },
+    {
+      "t_s": 5.03,
+      "alive": true,
+      "windows": [
+        {
+          "hwnd": 1967990,
+          "title": "PENTAX K-3 II 固件模拟器 · 虚拟界面",
+          "class": "TkTopLevel",
+          "bounds": [
+            8,
+            8,
+            1050,
+            1332
+          ]
+        },
+        {
+          "hwnd": 985410,
+          "title": "PENTAX K-3 II · 浮动屏幕（宿主镜像）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1061,
+            7,
+            529,
+            447
+          ]
+        },
+        {
+          "hwnd": 133508,
+          "title": "PENTAX K-3 II · 机身窗（宿主示意 · 三面）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1061,
+            668,
+            804,
+            319
+          ]
+        },
+        {
+          "hwnd": 133542,
+          "title": "PENTAX K-3 II · 控制窗（宿主 Controls）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1579,
+            7,
+            601,
+            665
+          ]
+        }
+      ],
+      "metrics": {
+        "working_mb": 194.2,
+        "peak_working_mb": 195.23,
+        "private_mb": 166.98,
+        "pagefile_mb": 166.98,
+        "kernel_s": 0.48,
+        "user_s": 1.7,
+        "cpu_s": 2.19,
+        "handles": 494,
+        "gdi": 206,
+        "user_objects": 171
+      },
+      "frame_files": [
+        "frame_32low565.png",
+        "frame_565.png",
+        "frame_b2_chain.png",
+        "frame_b2_draw.png",
+        "frame_bringup.png",
+        "frame_camera_check.png",
+        "frame_cold_menu.png",
+        "frame_cold_text.png",
+        "frame_fwmenu_0.png",
+        "frame_fwmenu_1.png",
+        "frame_fwmenu_2.png",
+        "frame_fwtext.png",
+        "frame_menu_root.png",
+        "frame_menu_sub.png",
+        "frame_natural.png",
+        "frame_realscreen.png",
+        "frame_selfcheck_default.png",
+        "frame_selfcheck_menu.png",
+        "frame_selfcheck_realscreen.png",
+        "frame_selfcheck_text.png",
+        "frame_speed.png",
+        "frame_speed_menu.png",
+        "frame_ui.png",
+        "frame_ui_auto.png",
+        "frame_ui_default.png",
+        "frame_ui_full.png",
+        "frame_ui_menu.png",
+        "frame_ui_menu2.png",
+        "frame_ui_smoke.png"
+      ]
+    },
+    {
+      "t_s": 10.05,
+      "alive": true,
+      "windows": [
+        {
+          "hwnd": 1967990,
+          "title": "PENTAX K-3 II 固件模拟器 · 虚拟界面",
+          "class": "TkTopLevel",
+          "bounds": [
+            8,
+            8,
+            1050,
+            1332
+          ]
+        },
+        {
+          "hwnd": 985410,
+          "title": "PENTAX K-3 II · 浮动屏幕（宿主镜像）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1061,
+            7,
+            529,
+            447
+          ]
+        },
+        {
+          "hwnd": 133508,
+          "title": "PENTAX K-3 II · 机身窗（宿主示意 · 三面）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1061,
+            668,
+            804,
+            319
+          ]
+        },
+        {
+          "hwnd": 133542,
+          "title": "PENTAX K-3 II · 控制窗（宿主 Controls）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1579,
+            7,
+            601,
+            665
+          ]
+        }
+      ],
+      "metrics": {
+        "working_mb": 194.63,
+        "peak_working_mb": 195.23,
+        "private_mb": 167.29,
+        "pagefile_mb": 167.29,
+        "kernel_s": 0.64,
+        "user_s": 1.86,
+        "cpu_s": 2.5,
+        "handles": 491,
+        "gdi": 206,
+        "user_objects": 170
+      },
+      "frame_files": [
+        "frame_32low565.png",
+        "frame_565.png",
+        "frame_b2_chain.png",
+        "frame_b2_draw.png",
+        "frame_bringup.png",
+        "frame_camera_check.png",
+        "frame_cold_menu.png",
+        "frame_cold_text.png",
+        "frame_fwmenu_0.png",
+        "frame_fwmenu_1.png",
+        "frame_fwmenu_2.png",
+        "frame_fwtext.png",
+        "frame_menu_root.png",
+        "frame_menu_sub.png",
+        "frame_natural.png",
+        "frame_realscreen.png",
+        "frame_selfcheck_default.png",
+        "frame_selfcheck_menu.png",
+        "frame_selfcheck_realscreen.png",
+        "frame_selfcheck_text.png",
+        "frame_speed.png",
+        "frame_speed_menu.png",
+        "frame_ui.png",
+        "frame_ui_auto.png",
+        "frame_ui_default.png",
+        "frame_ui_full.png",
+        "frame_ui_menu.png",
+        "frame_ui_menu2.png",
+        "frame_ui_smoke.png"
+      ]
+    },
+    {
+      "t_s": 15.08,
+      "alive": true,
+      "windows": [
+        {
+          "hwnd": 1967990,
+          "title": "PENTAX K-3 II 固件模拟器 · 虚拟界面",
+          "class": "TkTopLevel",
+          "bounds": [
+            8,
+            8,
+            1050,
+            1332
+          ]
+        },
+        {
+          "hwnd": 985410,
+          "title": "PENTAX K-3 II · 浮动屏幕（宿主镜像）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1061,
+            7,
+            529,
+            447
+          ]
+        },
+        {
+          "hwnd": 133508,
+          "title": "PENTAX K-3 II · 机身窗（宿主示意 · 三面）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1061,
+            668,
+            804,
+            319
+          ]
+        },
+        {
+          "hwnd": 133542,
+          "title": "PENTAX K-3 II · 控制窗（宿主 Controls）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1579,
+            7,
+            601,
+            665
+          ]
+        }
+      ],
+      "metrics": {
+        "working_mb": 194.2,
+        "peak_working_mb": 195.23,
+        "private_mb": 167.12,
+        "pagefile_mb": 167.12,
+        "kernel_s": 0.81,
+        "user_s": 1.95,
+        "cpu_s": 2.77,
+        "handles": 491,
+        "gdi": 206,
+        "user_objects": 170
+      },
+      "frame_files": [
+        "frame_32low565.png",
+        "frame_565.png",
+        "frame_b2_chain.png",
+        "frame_b2_draw.png",
+        "frame_bringup.png",
+        "frame_camera_check.png",
+        "frame_cold_menu.png",
+        "frame_cold_text.png",
+        "frame_fwmenu_0.png",
+        "frame_fwmenu_1.png",
+        "frame_fwmenu_2.png",
+        "frame_fwtext.png",
+        "frame_menu_root.png",
+        "frame_menu_sub.png",
+        "frame_natural.png",
+        "frame_realscreen.png",
+        "frame_selfcheck_default.png",
+        "frame_selfcheck_menu.png",
+        "frame_selfcheck_realscreen.png",
+        "frame_selfcheck_text.png",
+        "frame_speed.png",
+        "frame_speed_menu.png",
+        "frame_ui.png",
+        "frame_ui_auto.png",
+        "frame_ui_default.png",
+        "frame_ui_full.png",
+        "frame_ui_menu.png",
+        "frame_ui_menu2.png",
+        "frame_ui_smoke.png"
+      ]
+    },
+    {
+      "t_s": 20.11,
+      "alive": true,
+      "windows": [
+        {
+          "hwnd": 1967990,
+          "title": "PENTAX K-3 II 固件模拟器 · 虚拟界面",
+          "class": "TkTopLevel",
+          "bounds": [
+            8,
+            8,
+            1050,
+            1332
+          ]
+        },
+        {
+          "hwnd": 985410,
+          "title": "PENTAX K-3 II · 浮动屏幕（宿主镜像）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1061,
+            7,
+            529,
+            447
+          ]
+        },
+        {
+          "hwnd": 133508,
+          "title": "PENTAX K-3 II · 机身窗（宿主示意 · 三面）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1061,
+            668,
+            804,
+            319
+          ]
+        },
+        {
+          "hwnd": 133542,
+          "title": "PENTAX K-3 II · 控制窗（宿主 Controls）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1579,
+            7,
+            601,
+            665
+          ]
+        }
+      ],
+      "metrics": {
+        "working_mb": 194.22,
+        "peak_working_mb": 195.23,
+        "private_mb": 166.98,
+        "pagefile_mb": 166.98,
+        "kernel_s": 0.86,
+        "user_s": 2.17,
+        "cpu_s": 3.03,
+        "handles": 491,
+        "gdi": 206,
+        "user_objects": 170
+      },
+      "frame_files": [
+        "frame_32low565.png",
+        "frame_565.png",
+        "frame_b2_chain.png",
+        "frame_b2_draw.png",
+        "frame_bringup.png",
+        "frame_camera_check.png",
+        "frame_cold_menu.png",
+        "frame_cold_text.png",
+        "frame_fwmenu_0.png",
+        "frame_fwmenu_1.png",
+        "frame_fwmenu_2.png",
+        "frame_fwtext.png",
+        "frame_menu_root.png",
+        "frame_menu_sub.png",
+        "frame_natural.png",
+        "frame_realscreen.png",
+        "frame_selfcheck_default.png",
+        "frame_selfcheck_menu.png",
+        "frame_selfcheck_realscreen.png",
+        "frame_selfcheck_text.png",
+        "frame_speed.png",
+        "frame_speed_menu.png",
+        "frame_ui.png",
+        "frame_ui_auto.png",
+        "frame_ui_default.png",
+        "frame_ui_full.png",
+        "frame_ui_menu.png",
+        "frame_ui_menu2.png",
+        "frame_ui_smoke.png"
+      ]
+    },
+    {
+      "t_s": 25.14,
+      "alive": true,
+      "windows": [
+        {
+          "hwnd": 1967990,
+          "title": "PENTAX K-3 II 固件模拟器 · 虚拟界面",
+          "class": "TkTopLevel",
+          "bounds": [
+            8,
+            8,
+            1050,
+            1332
+          ]
+        },
+        {
+          "hwnd": 985410,
+          "title": "PENTAX K-3 II · 浮动屏幕（宿主镜像）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1061,
+            7,
+            529,
+            447
+          ]
+        },
+        {
+          "hwnd": 133508,
+          "title": "PENTAX K-3 II · 机身窗（宿主示意 · 三面）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1061,
+            668,
+            804,
+            319
+          ]
+        },
+        {
+          "hwnd": 133542,
+          "title": "PENTAX K-3 II · 控制窗（宿主 Controls）",
+          "class": "TkTopLevel",
+          "bounds": [
+            1579,
+            7,
+            601,
+            665
+          ]
+        }
+      ],
+      "metrics": {
+        "working_mb": 194.22,
+        "peak_working_mb": 195.23,
+        "private_mb": 166.98,
+        "pagefile_mb": 166.98,
+        "kernel_s": 0.98,
+        "user_s": 2.38,
+        "cpu_s": 3.36,
+        "handles": 491,
+        "gdi": 206,
+        "user_objects": 170
+      },
+      "frame_files": [
+        "frame_32low565.png",
+        "frame_565.png",
+        "frame_b2_chain.png",
+        "frame_b2_draw.png",
+        "frame_bringup.png",
+        "frame_camera_check.png",
+        "frame_cold_menu.png",
+        "frame_cold_text.png",
+        "frame_fwmenu_0.png",
+        "frame_fwmenu_1.png",
+        "frame_fwmenu_2.png",
+        "frame_fwtext.png",
+        "frame_menu_root.png",
+        "frame_menu_sub.png",
+        "frame_natural.png",
+        "frame_realscreen.png",
+        "frame_selfcheck_default.png",
+        "frame_selfcheck_menu.png",
+        "frame_selfcheck_realscreen.png",
+        "frame_selfcheck_text.png",
+        "frame_speed.png",
+        "frame_speed_menu.png",
+        "frame_ui.png",
+        "frame_ui_auto.png",
+        "frame_ui_default.png",
+        "frame_ui_full.png",
+        "frame_ui_menu.png",
+        "frame_ui_menu2.png",
+        "frame_ui_smoke.png"
+      ]
+    }
+  ]
+}

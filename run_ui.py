@@ -41,7 +41,18 @@ import os
 import pathlib
 import sys
 
-sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # 管道/重定向时也输出 UTF-8
+# v35 C4：pythonw.exe / 无控制台 --windowed 启动时 sys.stdout/stderr 可为 None；
+# 直接 reconfigure 会 AttributeError 崩溃。仅在有流时设置 UTF-8（print 在 None 时安全 no-op）。
+if sys.stdout is not None:
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # 管道/重定向时也输出 UTF-8
+    except Exception:
+        pass
+if sys.stderr is not None:
+    try:
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 
 ROOT = pathlib.Path(__file__).resolve().parent
 IMAGE = ROOT / "_analysis" / "p0_image.bin"

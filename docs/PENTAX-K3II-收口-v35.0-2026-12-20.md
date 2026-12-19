@@ -106,3 +106,26 @@
 - **修订后辅助/无字体**：verify_evening/selfcheck/demo exit0（全部通过）；无字体 **193 passed, 5 skipped in 16.80s** exit0（`m111_verify_c2_final.txt` / `m111_selfcheck_c2_final.txt` / `m111_demo_c2_final.txt` / `m111_nofont_c2_final.txt`）。
 - **修订后 clean-clone**（HEAD `94b282e`，02:49:13–02:50:23）：`clean_clone_c2_fix.zip` **10,520,665 B**；`_audit_cleanclone_c2_fix` +2 资产；tracked **4058** / initial **4060**；collect **673（2.24s，exit0 2.8s）**；selfcheck 3.4s；focused **181（18.4s）**；fast gate **34.1s**（verify_all 20.9 / verify_lv 11.5 / consistency 1.6；四项 34.0s）；demo 11.8s；全 exit0（`m111_clean_clone_c2_fix_final.txt`）。
 - **reviewer-v35-c2 addendum**：M1–M4 全部闭环，**0 Blocker / 0 剩余 Major**；840 组纯几何 BAD 0；余 5 条 Nit/Minor 不阻断（pack_region 重复 id 返回 None、真实滚轮 event_generate 未跑（C3 前台限制已声明）、固定 chrome 高 DPI 未验（已声明）、alpha=0 探针 sleep、口径小项）。C1 Nit N6/N7 已修。真实 OS 输入 C3 负结果见 m112，未冒充已验。
+
+## 9. Phase C3 / C4（真实输入负结果 + 便携评估 + UI soak；待最终 gate/复核）
+
+> 基线 `a36dc45`（C2 最终收据）；C3 只做可见探针/只读截图尝试；C4 不改固件/镜像/检查点/引擎/像素，不发布/不上传。
+
+### 9.1 C3 真实输入（负结果）
+
+- CUA 可见探针：后台 `win.click` dispatched 但无 handle_key/画面变化；`app.activate()` **FOREGROUND_DENIED**；按规则未绕过、未用 SendInput 脚本、未重试。真实系统点击/滚轮本会话未验证，未冒充通过；需用户置前台后重跑。报告 `_analysis/m112_c3_real_input.md`，日志 `_analysis/m112_c3_input_probe.log`。
+
+### 9.2 C4 交付与实测
+
+- `tools/build_portable.py` 实际构建离线完整 CPython3.13.12+Tk+unicorn2.1.4+Pillow12.1.1 目录/zip：1,881 文件 / 130,574,074B（manifest 前≈124.5MiB），zip **43,035,454B（≈41.04MiB）** SHA-256 `4c0b417cb319260c7b7dc2a5fa1f755a5a834e4f88756e25d3874b8c2ab8543b`；必需镜像 16.8MB 已带、检查点可选已带、无 Windows 字体、无 PyInstaller（未安装）；`verify_ok=true`；便携/解包目录 `--ui-info`、`--selfcheck`、compact125 `--screenshot` 全 rc0；zip 解包新目录清 PYTHONPATH 后 info/selfcheck 全过。本地产物 `_analysis/refs/portable_v35/`（ignored，不提交/不发布）。
+- `tools/ui_soak.py` 真实四窗 `--auto` soak：30s/90s/300s 全 PASS（6/18/60 采样；4 窗每次；bounds 稳定全在 work；auto 6/6、18/18、60/60；WS 193.1–194.9MiB；Private 165.9–167.6MiB；CPU Δ 1.55/6.41/20.17s；句柄491–494；GDI204–210）。auto 帧字节不变需按 mtime 统计（首轮 30s hash-only 误报 0 已修并保留原记录）；soak 不伪造交互（C3 前台拒绝，菜单真实点击未验）。产物 `_analysis/soak_v35/ui_soak_{30,90,300}.{json,csv,log}`。
+- `tests/test_c4_tooling.py` **4 tests**（soak self-test/dry-run、summarize 失败路径、便携 check-only 计划/资产/排除、pythonw 无控制台 guard）→ collect **677**（673+4）；源 def **663**；22 focused 181；+session 198。`run_ui.py` stdout/stderr None guard。截图 `docs/images/k3ii-v35-c4-portable-compact-s125.png`；报告 `_analysis/m113_v35_c4_package_soak.md`。
+
+### 9.3 收据（待回填）
+
+- 提交：待填（C4_COMMIT）。
+- 全量 gate：待填（`_analysis/m113_gate_v35_c4.txt`）。
+- 辅助/无字体：待填（预期无字体：22 focused181 + session17 + C4 4 = 202 exec，其中 5 skipped →197 passed,5 skipped；以实跑为准）。
+- clean-clone：待填（`_analysis/m113_clean_clone_v35_c4.txt`）。
+- reviewer-v35-c4：待填（`_analysis/m113_review_v35_c4.md`）。
+- 边界：C3 真实输入未验；便携未发布/未签名/未在无 Python 干净机或非 Windows 验；未双击 bat 交互；soak 30/90/300s 仅本机 96DPI 单屏 origin 四窗 auto，不外推小时级无泄漏；不改固件/镜像/检查点/引擎/旧屏像素。
