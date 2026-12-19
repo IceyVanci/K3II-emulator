@@ -75,8 +75,8 @@
 ## 6. 收据
 
 - 初轮提交：`95cbde6`（gate 670 passed/435.67s/四项474.1s/AV149/exit0；clean-clone collect670/2.63s、focused178/17.7s、fast44.4s、demo15.4s 全过；见 `m111_gate_v35_c2.txt`、`m111_clean_clone_c2_final.txt` 历史记录）——**被 reviewer 指出 4 Major，修订后收据见下**。
-- **修订后提交**：待填（C2_FIX_COMMIT）。
-- **修订后全量 gate**：待填（`_analysis/m111_gate_v35_c2_final.txt`）。
-- **修订后辅助/无字体**：待填（预期无字体 193 passed,5 skipped；181+17=198，其中5 skipped）。
-- **修订后 clean-clone**：待填（`_analysis/m111_clean_clone_v35_c2_final.txt`）。
-- **reviewer-v35-c2 addendum**：待复核后追加。
+- **修订后提交**：`94b282e`（v35.0 Phase C2 复核修复；14 files changed +472/−145）。
+- **修订后全量 gate**（HEAD `94b282e`，2026-12-20 02:48:25 本机）：`_analysis/m111_gate_v35_c2_final.txt`：**673 passed, 0 skipped, 1 warning in 351.74s**（pytest 352.9s；verify_all 19.1s；verify_lv 10.2s；consistency 1.3s；四项 **383.5s**；AV 噪声 149；wrapper exit 0）。
+- **修订后辅助/无字体**（HEAD `94b282e`）：verify_evening / selfcheck / demo --fast 全 exit0（结论全部通过；`m111_verify_c2_final.txt` / `m111_selfcheck_c2_final.txt` / `m111_demo_c2_final.txt`）；无字体 **193 passed, 5 skipped in 16.80s** exit0（`m111_nofont_c2_final.txt`；22 UI focused + session 23 文件）。
+- **修订后 clean-clone**（HEAD `94b282e`，02:49:13–02:50:23）：`_analysis/refs/clean_clone_c2_fix.zip` **10,520,665 B**；`_audit_cleanclone_c2_fix` +2 资产；**tracked 4058 / initial 4060**；collect **673（2.24s；exit0 2.8s）**；selfcheck 3.4s；focused（22 UI）**181 passed（18.4s）**；fast gate **34.1s**（verify_all 20.9 / verify_lv 11.5 / consistency 1.6；四项 34.0s；exit0）；demo --fast 11.8s；全 exit0（`m111_clean_clone_c2_fix_final.txt`）。
+- **reviewer-v35-c2 addendum**（`_analysis/m111_review_v35_c2.md`）：**M1–M4 全部闭环，0 Blocker / 0 剩余 Major**；840 组纯几何探针 BAD 0；映射探针/expand/真实 bounds 算术一致；旧模式条件化/cascade 文案/legacy/CLI audit/scaling 恢复确认。余 5 条 Nit/Minor 不阻断：pack_region 重复 id 返回 None（plan 层 ValueError）、event_generate 未跑真实滚轮（C3 前台限制，已声明）、expand 固定 chrome 高 DPI 未验（已声明）、alpha=0 探针 sleep 固定可改轮询、口径小项。真实 SendInput 仍未验（m112 负结果）。

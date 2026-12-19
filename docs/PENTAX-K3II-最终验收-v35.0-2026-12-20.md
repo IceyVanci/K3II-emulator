@@ -22,7 +22,7 @@
 
 边界：宿主演示菜单，非固件像素/非真机菜单树/非实时设置；图标型/长句默认/命名异常已披露；不改固件/镜像/检查点/引擎；未发布。
 
-## Phase C1（宿主视口纯逻辑 + 工作区/DPI 诊断基础，进行中）
+## Phase C1（宿主视口纯逻辑 + 工作区/DPI 诊断基础；reviewer 闭环）
 
 | 验收项 | 判据 | 当前结果 |
 |---|---|---|
@@ -34,7 +34,7 @@
 | 全量 gate / clean-clone / 复核 | C1 修订后实跑；文档/门禁一致 | 修订后 `b28ad24` gate **658 passed/438.28s/四项476.0s/AV149/exit0**；辅助/无字体 178 passed,5 skipped；clean-clone collect658/selfcheck3.6s/focused166/fast41.7s/demo15.0s 全 exit0；reviewer addendum 0 新 Blocker/Major，M1/M2+小项闭环；余 N6/N7 Nit 在 C2 修 |
 | 诚实边界 | C1 未接入真实窗口布局；C1 无 `--ui-scale` CLI（仅 API/诊断字段，C2 新增并应用）；模拟不等价真实 DPI 屏 | 已写明 |
 
-## Phase C2（响应式主窗 + 安全面板排布 + `--ui-scale`；reviewer-v35-c2 修复后）
+## Phase C2（响应式主窗 + 安全面板排布 + `--ui-scale`；reviewer-v35-c2 复核通过）
 
 | 验收项 | 判据 | 当前结果 |
 |---|---|---|
@@ -47,5 +47,5 @@
 | 位置 clamp/旧模式零影响 | 仅响应式恢复保存位置 clamp（(-500,999)→(4,284) 等）；非响应式 (-500,999) 原样；旧 2560×1440 fake→legacy；arrange_panels 非响应式走旧屏幕/anchor | PASS |
 | 旧行为/像素 | 未改示意屏像素/键条；full 100% 主窗内容完整，仅位置改为工作区外框 (8,8) 与面板 2D 打包；旧聚焦测试保持 | PASS（全量套件 + CUA 截图） |
 | 测试计数 | collect 673（658+15）；源 def 659；22 focused 181 passed；+session 198 passed | PASS |
-| 全量 gate/clean-clone/复核 | 修订后重新实跑；文档/门禁一致 | 待回填（初轮 95cbde6 gate670/435.67s、nofont190+5、clone全过为历史；reviewer 4 Major 已修待 addendum） |
+| 全量 gate/clean-clone/复核 | 修订后重新实跑；文档/门禁一致 | **PASS**：修订后 `94b282e` gate **673 passed/351.74s/四项383.5s/AV149/exit0**；辅助/无字体 **193 passed,5 skipped/16.80s**；clean-clone collect673(2.24s)/selfcheck3.4s/focused181(18.4s)/fast34.1s/demo11.8s 全 exit0；reviewer addendum **M1–M4 全部闭环，0 Blocker/0 剩余 Major**（余 5 Nit/Minor 不阻断）；初轮 670/435.67s 为历史 |
 | 诚实边界 | 真实 125/150% DPI 屏未测；CUA 滚动/点击因 FOREGROUND_REQUIRED/DENIED 未成功未绕过；极小屏 tile_work 可覆盖主窗/cascade 可贴边溢出；未做 C3 真实输入/C4 | 已写明 |

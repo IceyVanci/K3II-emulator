@@ -35,7 +35,7 @@
 - 布局预算：初版 P2 menu root `1240×1310`/caption 1220/help 346 超主窗；缩短 caption/root help、更新 legend 后 hidden Tk 实测 **MAX_REQ=1293 / MAX_REQ_W=1017 / captionW=997 / helpH=329**（`_analysis/m108_layout_budget.txt`）。
 - 回归补强（reviewer）：legend P2 专项断言；panel 改值后缀退出即恢复；13 组 60 子项标签+默认值 golden；`_menu_window` 纯函数 + `rows 7-13/13` 提示捕获；`capture` detail 拒绝；`switch_tab` 归零 sub/detail 索引；unused imports 清理。
 - 视觉：8 张单图 + 接触表归档 `docs/images/k3ii-v35-menu-*.png`（480×320 宿主 PIL 渲染；图内文字为画面内建标注）；接触表见入口文档 §2。
-- 全量 gate 初轮（HEAD `a6b2e9e`）：**646 passed, 0 skipped, 1 warning in 416.35s**（四项 457.9s；AV 149；exit 0；`_analysis/m108_gate_v35_b.txt`）。最终 HEAD 的 gate/clean-clone 待回填（见 §5）。
+- 全量 gate 初轮（HEAD `a6b2e9e`）：**646 passed, 0 skipped, 1 warning in 416.35s**（四项 457.9s；AV 149；exit 0；`_analysis/m108_gate_v35_b.txt`）。最终 HEAD 的 gate/clean-clone 见 §5 收据（已实跑）。
 
 ## 4. 诚实边界 / 已知未做（Phase B 范围）
 
@@ -68,7 +68,7 @@
 - `k3ii/ui/viewport.py` + `tests/test_ui_viewport.py`（**10 tests**，reviewer 修复后）+ `run_ui.py --ui-info [--sim-workarea WxH]`（不建窗；不导入 TkApp/不启动引擎；`k3ii/ui/__init__.py` 惰性导出使诊断链不加载 unicorn/Tk/PIL/session）；报告 `_analysis/m110_v35_c1_viewport.md`、复核 `_analysis/m110_review_v35_c1.md`。
 - 主机实测：screen 2560×1440、work_area 2560×1392、dpi_ratio 1.0、full、fit_main 1034×1293、simulated false。模拟 1366×728：compact、fit_main 1034×672、simulated true。
 - 计数（修订后）：collect **658**（648+10）；源 def **644**；20 UI focused（19 + viewport）**166 passed**（以最终实跑为准）。
-- reviewer-v35-c1（初轮 0 Blocker / 2 Major / 6 Minor / 5 Nit）：M1 已修（chrome 宽 16 计入 full 边界 **1066×1349**/fit 宽度 992/768 等）；M2 已修（惰性包初始化 + sys.modules/audit hook/无资产隔离测试；`--ui-info` 不加载 unicorn/Tk/PIL/session）；m1 clamp 边界、m2 空 `--sim-workarea=`、m3 文档、m4 严格校验、m5 隔离/运行时测试、m6 DPI 关系式；N1/N2/N4 同步。addendum 待回填。
+- reviewer-v35-c1（初轮 0 Blocker / 2 Major / 6 Minor / 5 Nit）：M1 已修（chrome 宽 16 计入 full 边界 **1066×1349**/fit 宽度 992/768 等）；M2 已修（惰性包初始化 + sys.modules/audit hook/无资产隔离测试；`--ui-info` 不加载 unicorn/Tk/PIL/session）；m1 clamp 边界、m2 空 `--sim-workarea=`、m3 文档、m4 严格校验、m5 隔离/运行时测试、m6 DPI 关系式；N1/N2/N4 同步。addendum 闭环（见 §5.2 收据）。
 - 诚实边界：C1 是纯逻辑/只读诊断；**C1 没有 `--ui-scale` CLI**（仅 `resolve_ui_scale()` API/诊断字段；C2 才新增 CLI 并应用 Tk scaling/尺寸）；`--sim-workarea` 是显式模拟（simulated:true）；未做真实 DPI 屏验证；未发布、未改固件/镜像/检查点/引擎/旧屏像素；**C1 尚未改变真实窗口几何/布局**。
 
 ### 7.2 收据
@@ -80,7 +80,7 @@
 - **修订后 clean-clone**（HEAD `b28ad24`，01:56:02–01:57:18）：`clean_clone_c1_final.zip` **10,215,045 B**；`_audit_cleanclone_c1_final` +2 资产；tracked **4049** / initial **4051**；collect **658（2.40s，exit0 3.0s）**；selfcheck 3.6s；focused 166（12.7s）；fast_gate 41.7s（verify_all 27.1 / verify_lv 13.6 / consistency 0.9；四项 41.6s）；demo 15.0s；全 exit0（`m110_clean_clone_c1_final.txt`）。
 - **reviewer-v35-c1 addendum（`m110_review_v35_c1.md` §7）**：M1/M2 闭环；m1–m6 闭环；N1/N2/N4 闭环；**0 新 Blocker/Major，无修复回归**；余 Nit N6（resolve_ui_scale docstring 未写 round）/N7（非 dict Mapping/set 迭代与 parse_sim 下划线数字）在 C2 修；N5 时点项由本节实跑闭环。
 
-## 8. Phase C2（响应式主窗/滚动宿主/`--ui-scale`/安全面板排布；reviewer 修复后）
+## 8. Phase C2（响应式主窗/滚动宿主/`--ui-scale`/安全面板排布；reviewer 复核通过）
 
 > 基线 `6bacc3e`（C1 最终收据）；本阶段只改宿主 Tk 窗口布局/缩放/面板排布，不改固件/镜像/检查点/引擎/示意屏像素；真实 125/150% DPI 显示器未测，`--ui-scale`/`--sim-workarea` 为显式模拟。
 
@@ -101,8 +101,8 @@
 ### 8.2 收据
 
 - 初轮 `95cbde6`（gate 670 passed/435.67s；nofont190+5；clean-clone 全过）为历史，被复核修订后收据取代。
-- **修订后提交**：待填（C2_FIX_COMMIT）。
-- **修订后全量 gate**：待填（`_analysis/m111_gate_v35_c2_final.txt`）。
-- **修订后辅助/无字体**：待填（预期无字体 193 passed,5 skipped；181+17=198）。
-- **修订后 clean-clone**：待填（`_analysis/m111_clean_clone_v35_c2_final.txt`）。
-- **reviewer-v35-c2 addendum**：待回填。
+- **修订后提交**：**`94b282e`**（v35.0 Phase C2 复核修复；14 files changed +472/−145）。
+- **修订后全量 gate**（HEAD `94b282e`，02:48:25）：`_analysis/m111_gate_v35_c2_final.txt`：**673 passed, 0 skipped, 1 warning in 351.74s**（pytest 352.9s；verify_all 19.1s；verify_lv 10.2s；consistency 1.3s；四项 **383.5s**；AV149；exit0）。
+- **修订后辅助/无字体**：verify_evening/selfcheck/demo exit0（全部通过）；无字体 **193 passed, 5 skipped in 16.80s** exit0（`m111_verify_c2_final.txt` / `m111_selfcheck_c2_final.txt` / `m111_demo_c2_final.txt` / `m111_nofont_c2_final.txt`）。
+- **修订后 clean-clone**（HEAD `94b282e`，02:49:13–02:50:23）：`clean_clone_c2_fix.zip` **10,520,665 B**；`_audit_cleanclone_c2_fix` +2 资产；tracked **4058** / initial **4060**；collect **673（2.24s，exit0 2.8s）**；selfcheck 3.4s；focused **181（18.4s）**；fast gate **34.1s**（verify_all 20.9 / verify_lv 11.5 / consistency 1.6；四项 34.0s）；demo 11.8s；全 exit0（`m111_clean_clone_c2_fix_final.txt`）。
+- **reviewer-v35-c2 addendum**：M1–M4 全部闭环，**0 Blocker / 0 剩余 Major**；840 组纯几何 BAD 0；余 5 条 Nit/Minor 不阻断（pack_region 重复 id 返回 None、真实滚轮 event_generate 未跑（C3 前台限制已声明）、固定 chrome 高 DPI 未验（已声明）、alpha=0 探针 sleep、口径小项）。C1 Nit N6/N7 已修。真实 OS 输入 C3 负结果见 m112，未冒充已验。

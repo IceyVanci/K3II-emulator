@@ -29,7 +29,9 @@
 | 02:18–02:21 | C2 收尾 | 辅助/selfcheck/demo exit0；无字体190 passed,5 skipped（13.43s）；clean-clone（zip10,502,980B/tracked4056/initial4058；collect670 2.63s/selfcheck3.9s/focused178 17.7s/fast44.4s/demo15.4s 全exit0）；文档填数；等 reviewer-v35-c2 | 待复核结果 |
 | 02:21–02:23 | C3 真实输入尝试（失败记录） | 可见探针启动/布局日志；CUA 激活 FOREGROUND_DENIED；bg click（fresh screenshot 后）dispatched=true 但 Tk 无输入/无画面变化；未绕过、未重试；`m112_c3_input_probe.log` | 负结果：真实 OS 输入未验；不冒充 CUA 已验证；滚动/输入只读截图+内部事件路径为限 |
 | 02:23–02:28 | C2 reviewer 修订 | reviewer-v35-c2：0 Blocker/4 Major/6 Minor/4 Nit；修 M1（anchor∩work+inside 校验；5 组外置 anchor；负 gap/重复 id）、M2（alpha=0 已映射 canvas 1017×655/content 1017×1276/1024×1449/1218×1739、xview .835→1、yview .513→1、菜单后 1293H）、M3（客户区 anchor→expand 外框；真实 bounds 重测）、M4（三处滚轮绑定 break+root guard+高精度步长+单测）、Minor（旧模式零影响条件化/cascade 文案/legacy 严格/CLI 无效参数运行时审计/Tk scaling close 恢复）；+3 tests → collect673/源def659/22 focused181/+session198 | 修订完成；02:27 复测真实 bounds：main(15,8,1036×1325)/float(1068,7,515×440)/controls(1586,7,587×658)/body(1068,668,790×312) | 
-| 02:28+ | C2 修订收尾 | 文档计数/m111 修订；提交；重跑全量 gate；辅助/无字体；clean-clone；reviewer addendum；之后 C4 | 进行中 |
+| 02:30–02:48 | C2 修订 gate | 提交 94b282e；reviewer-v35-c2 addendum（M1–M4 全闭环，0 Blocker/0 剩余 Major；840 组纯几何 BAD 0；5 条 Nit/Minor 不阻断）；全量 gate 重跑 | **673 passed/351.74s**；四项383.5s；AV149；exit0 @02:48:25 |
+| 02:49–02:52 | C2 修订收尾 | 辅助/selfcheck/demo exit0；无字体193 passed,5 skipped（16.80s）；clean-clone（zip10,520,665B/tracked4058/initial4060；collect673 2.24s/selfcheck3.4s/focused181 18.4s/fast34.1s/demo11.8s 全exit0）；填收据 | C2 完成；准备 C4 |
+| 02:52+ | C4 工具+便携+soak | 新增 tools/ui_soak.py + tools/build_portable.py + tests/test_c4_tooling.py；run_ui stdout None guard；构建离线便携目录/zip 并实测；30/90/300s soak；m112(C3负结果)+m113(C4) | 进行中 |
 
 ## 2. 关键决策与发现
 
