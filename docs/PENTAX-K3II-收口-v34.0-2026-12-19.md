@@ -34,11 +34,11 @@
 | 全量 gate（631） | **631 passed, 0 skipped, 1 warning in 387.51 s**（pytest 388.4 / verify_all 22.6 / verify_lv 11.3 / consistency 0.8）；四项 **423.1 s**；**AV 148**；wrapper **exit 0**（14:13:32–14:20:35 本机） | `_analysis/m103_gate_full_631.txt` |
 | verify_evening | **exit 0 / 全部通过**（9 段 16 项 OK；最终 14:23:39 本机） | `_analysis/m103_verify_evening.txt` |
 | selfcheck / demo | `--selfcheck` **exit 0、自检结果全部通过**（4 源 OK，14:23:42）；`run_demo.py --fast` **exit 0**（14:23:53） | `_analysis/m103_selfcheck.txt`、`m103_demo_fast.txt` |
-| 文档门禁 | __DOCGATE__ | 收口后复跑 |
+| 文档门禁 | **doc audit 162 处命中 / 已解释 162 / 未解释 0；consistency 全部一致**（14:49 复跑，exit 0） | 本轮实测 |
 | reviewer-v30 v34 只读复核 | **通过：无 Blocker / 无 Major；1 Minor + 2 Nit**（Minor：`run_ui --help` 旧 11 键文案；Nit：handler 异常吞/ BFS attrs 未含 `_before_menu/_menu`）→ 均已修（见下）；独立 BFS 20 万状态 / 1,424,696 转移 caption+退出还原 0 违反；`m103_review_v34.md` | 复核 |
 | clean-clone | HEAD `1ae1ef8`：**zip 9,754,523 B；初始 4018 = tracked 4016 + 2**；collect **631**（1.79 s）；selfcheck 全部通过（exit 0，3.2 s）；focused **141 passed**（6.9 s）；`--fast` **33.9 s** 四项 OK（33.8 s；verify_all 21.7/verify_lv 11.2/consistency 0.9）；demo exit 0（11.4 s）；副本 `F:\gfx100s-emulator\_audit_cleanclone_v34_final` | `_analysis/m103_clean_clone_v34_final.md` |
 
-### v34.0 reviewer 收尾修订（待最终 gate 填数）
+### v34.0 reviewer 收尾修订（已填数）
 
 - Minor 修：`run_ui.py` docstring + `--realscreen` argparse help → 13 键 7+6 / MENU 宿主菜单描述（`--help` 不再说 11 键）；
 - Nit 修：`_on_direct_without_fold` handler 异常显示『宿主界面动作异常（…）』（不再只显本页无动作）；`test_ui_realscreen.py` BFS attrs 加 `_before_menu` + 菜单 layer/index（非 menu 页折叠 None；notice 仍由专门测试覆盖）；
