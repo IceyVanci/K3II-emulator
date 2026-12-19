@@ -104,4 +104,5 @@
 | E4-lite 可选读表 | 只读 watch 服务表 120×56；P-cold/P-resume；资产不变；不改 Phase A 结论 | **阴性补充**：P-cold 读4,355/写1,256（读地址仅4真登记槽0-based7/8/16/39=1-based8/9/17/40）；P-resume10M读0写0；资产不变；静态字面量0；见m120 |
 | 3600s 四窗 soak（m121） | 720 采样；4窗稳定/在work；auto连续；内存/句柄/GDI平台；exit0 | **PASS**：auto720/720；WS197.00→197.87/最高198.48MiB；Private最高168.77MiB；CPUΔ217.73s；GDI204–210；句柄初始639→回落540平台（min539/max639非增长）；exit0；`ui_soak_3600.*` |
 | C3 重试（m121） | 一次前台探针；模拟点击；系统输入审批/交接；不绕过 | **仍未验**：activate 后 Win32 实测探针到前台；窗口定向模拟点击不达 Tk（无 INPUT）；`useSystemInput:true` 等待审批30s超时未执行；未重试/未自写SendInput/未绕过；watchdog 关闭无残留；C3 口径不变 |
+| compact125 1800s soak（m122） | 360 采样；compact125 四窗；可见界在 sim1366×728；auto连续；资源；exit0 | **PASS**：auto360/360；visible main[165,8,1036×704]/float[9,2,623×470]/body[33,26,948×320]/controls[57,25,718×701] 稳定在1366×728；raw=false 如实（不可见边框）；WS193.17→194.96/最高195.00MiB；Private最高167.32MiB；CPUΔ107.86s；句柄487–493；exit0；`ui_soak_compact125_1800.*` |
 | 边界 | 不外推/未发布/测试计数 | 保持684/源def670；仅本机 `--auto`，不证明更长时间/其他主题组合/真实菜单交互/真实DPI；C3仍未验；不外推跨轮绝对内存；未发布 |

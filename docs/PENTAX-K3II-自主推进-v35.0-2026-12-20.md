@@ -55,6 +55,7 @@
 | 05:50–06:00 | Post-RC 可选 E4-lite + 报告 | 服务表只读读写 watch（P-cold/P-resume 10M）；m119/m120；入口§11/收口§13/验收/README/CHANGELOG/索引/进度更新；m114 注记 | E4-lite：P-cold 读4,355/写1,256（仅4真登记槽0-based7/8/16/39，空槽0读）；P-resume 10M读0写0；静态字面量0；资产不变；不改 Phase A 结论；测试684；不发布 |
 | 06:51–07:00 | Post-RC 3600s soak + C3 重试 | 1小时四窗 origin auto soak（m121）；随后一次 C3 可见探针重试（激活/模拟点击/系统输入审批） | **3600s PASS**：720采样/auto720/720；WS197.00→197.87/最高198.48MiB；Private最高168.77MiB；CPUΔ217.73s；GDI204–210；句柄639→540平台；raw/visible bounds稳定；exit0；`ui_soak_3600.*`。**C3仍未验**：Win32 实测探针到前台；模拟点击无INPUT；`useSystemInput:true`等待审批30s超时未执行；未重试/未绕过/未自写SendInput；watchdog关闭无残留；`m121_c3_retry.log` |
 | 07:00–07:10 | Post-RC 最终收尾 | m121/m119/m112 注记；入口§11/收口§13/验收/README/CHANGELOG/索引/进度更新；3600s 产物入库；收尾提交+doc_guard/ci docs/release_check strict | 测试684/源def670；不外推/未发布/未签名；最终 clean HEAD 复核结果见入口§11 |
+| 06:54–07:25 | Post-RC compact125 1800s soak | sim1366×728/scale1.25/四窗 `--auto` 30min（m122） | **PASS**：360采样/auto360/360；可见外框稳定全在sim（main[165,8,1036×704]/float[9,2,623×470]/body[33,26,948×320]/controls[57,25,718×701]）；raw=false如实保留；WS193.17→194.96/最高195.00MiB；Private最高167.32MiB；CPUΔ107.86s；句柄487–493；GDI206–209；exit0；`ui_soak_compact125_1800.*` |
 
 ## 2. 关键决策与发现
 
