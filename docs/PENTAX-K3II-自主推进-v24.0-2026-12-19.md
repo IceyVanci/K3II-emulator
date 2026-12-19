@@ -182,7 +182,9 @@
 | 14:10– | 测试：collect **631**（+11）、源 def **617**；focused **141 passed**；无字体 **136 passed, 5 skipped**；写报告 `m102_v34_menu.md`/入口/收口 v34.0、README/验收/审计/计划；doc audit+consistency；全量 gate（631）→ verify/clean-clone/提交（下续） | 本轮实测 |
 | 14:13:32–14:20:35 | **v34.0 全量 gate（631）**（job `pwsh-fe454aab2a0540ff`，wrapper exit0）→ `_analysis/m103_gate_full_631.txt`：**631 passed, 0 skipped, 1 warning in 387.51 s**（pytest 388.4 / verify_all 22.6 / verify_lv 11.3 / consistency 0.8）；四项 **423.1 s**；**AV 148** | 本轮实测 |
 | 14:21–14:24 | **v34.0 verify_evening exit 0**（14:23:39，9 段 16 项 OK）；`--selfcheck` exit 0（14:23:42，全部通过）；`run_demo --fast` exit 0（14:23:53）；日志 `m103_verify_evening.txt`/`m103_selfcheck.txt`/`m103_demo_fast.txt` | 本轮实测 |
-| 14:24– | 填数并提交 v34.0；v34 clean-clone；补验收/README/推进/计划；最终复核与窗口实测 | （下续） |
+| 14:24 | 提交 v34.0 = **`1ae1ef8`**（22 files changed, 905 insertions(+), 52 deletions(-)；tracked 4016；含报告/入口/收口/截图 3 张/新模块/新测试） | git log |
+| 14:25–14:26 | **v34 clean-clone（HEAD 1ae1ef8）**：zip 9,754,523 B；初始 **4018=tracked4016+2**；collect **631**（1.79 s）；selfcheck OK（3.2 s）；focused **141 passed**（6.9 s）；`--fast` **33.9 s**（四项 33.8 s；verify_all 21.7/verify_lv 11.2/consistency 0.9）；demo exit0（11.4 s） | `m103_clean_clone_v34_final.txt` |
+| 14:26– | reviewer-v30 只读复核 v34（在跑）；待其结论；doc audit/consistency+最终提交；真实窗口留给用户实测 MENU | （下续） |
 
 ### v24.0 完成项（已编码）
 

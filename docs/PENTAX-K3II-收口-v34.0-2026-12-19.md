@@ -34,7 +34,7 @@
 | verify_evening | **exit 0 / 全部通过**（9 段 16 项 OK；最终 14:23:39 本机） | `_analysis/m103_verify_evening.txt` |
 | selfcheck / demo | `--selfcheck` **exit 0、自检结果全部通过**（4 源 OK，14:23:42）；`run_demo.py --fast` **exit 0**（14:23:53） | `_analysis/m103_selfcheck.txt`、`m103_demo_fast.txt` |
 | 文档门禁 | __DOCGATE__ | 收口后复跑 |
-| clean-clone | __CLEANCLONE__ | `_analysis/m103_clean_clone_v34_final.md` |
+| clean-clone | HEAD `1ae1ef8`：**zip 9,754,523 B；初始 4018 = tracked 4016 + 2**；collect **631**（1.79 s）；selfcheck 全部通过（exit 0，3.2 s）；focused **141 passed**（6.9 s）；`--fast` **33.9 s** 四项 OK（33.8 s；verify_all 21.7/verify_lv 11.2/consistency 0.9）；demo exit 0（11.4 s）；副本 `F:\gfx100s-emulator\_audit_cleanclone_v34_final` | `_analysis/m103_clean_clone_v34_final.md` |
 
 ## 4. 诚实边界 / 未做
 
