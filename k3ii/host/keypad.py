@@ -332,6 +332,10 @@ class KeyPad:
         }
         pc_here = uc.reg_read(UC_ARM_REG_PC)
         saved_regs = {r: uc.reg_read(r) for r in _CALL_SAVE_REGS}
+        # v34.2 reviewer 收尾：探针期间会清 pending IRQ/WFI 状态与 stop_reason，但这些是调用者现场；
+        # 如果探针恰好落在已锁存 timer IRQ 时，不还原就会丢一拍（下次 tick 才重发）。保存→探测期清空→finally 还原。
+        saved_sched = {n: getattr(cpu, n, None) for n in
+                       ("_pending_irq", "_irq_due", "_due_irq", "_wfi_resume", "_cpsr_pending", "_stop_reason")}
         cpu._pending_irq = None
         cpu._irq_due = False
         cpu._due_irq = None
@@ -367,6 +371,9 @@ class KeyPad:
             # 否则在固件任意执行点上 sample() 后，下一次自动 run 会撞无效 PC。
             for _r, _v in saved_regs.items():
                 uc.reg_write(_r, _v)
+            # 还原探针前已锁存的 IRQ/WFI/CPSR/stop_reason 现场（探针期间它们被清空以隔离定时器）。
+            for _n, _v in saved_sched.items():
+                setattr(cpu, _n, _v)
         return out
 
     def _prime(self, group: int) -> None:

@@ -228,4 +228,8 @@
 |---|---|---|
 | 23:20–23:27 | 纯 Session 复现：boot→3×run(100k)→tap 4WD→4WOK→run → uc-error 1140500095/173 PC=0x40A01804 LR=0x0209C004；2/4 runs 后不触发；寄存器 diff：R0/R1/R2/LR 被改 | `v341_auto_taps_probe.py`/`v341_auto_taps_matrix_probe.py`/`v341_tap_regs_probe.py` |
 | 23:27–23:33 | 修 `KeyPad._invoke`：保存/还原 R0–R12+LR（`_CALL_SAVE_REGS`）；修后 tap→run 1140600156 max-instructions last None；post 0..9→1141700000 全 max-instructions；新增 regression（17 regs before==after + next run OK）。定向 keypad/matrix/session **92 passed**；collect **634**/def **620**；19 UI focused **142**；+session **159**；无字体 **154+5** | 本轮实测 |
-| __PENDING_V342__ | __PENDING_V342_TEXT__ | 待续 |
+| 23:34–23:38 | reviewer-v30 只读复核 v34.2：**通过（无 Blocker/Major）**；1 既有 Minor（_invoke 清 pending IRQ/WFI/CPSR/stop_reason 未还原；`_pending_irq=29/_due_irq=29` tap 后变 None）+ 1 文档 Nit；`m105_review_v34_2.md` | 复核 |
+| 23:38–23:40 | **reviewer 收尾同轮修**：`saved_sched` 六字段（_pending_irq/_irq_due/_due_irq/_wfi_resume/_cpsr_pending/_stop_reason）开头保存、finally 还原；回归断言 after_sched==before_sched 且 before pending 非 None；实测 tap 前后全同；92 targeted 通过；文档 Nit 改 | 本轮实测 |
+| 23:39:22–23:45:55 | **v34.2 复核后最终全量 gate（634，含 saved_sched）**（job `pwsh-53baebe05cad45ed`，wrapper exit0）→ `m105_gate_final_634.txt`：**634 passed, 0 skipped, 1 warning in 397.38 s**（pytest 398.0 / verify_all 22.1 / verify_lv 11.6 / consistency 0.7）；四项 **432.4 s**；**AV 149**；退出0 elapsed 432.5s（之前 GPR 后 gate 634 passed/389.96s/423.8s→`m105_gate_full_634.txt`） | 本轮实测 |
+| 23:47–23:49 | **v34.2 verify_evening exit0**（23:49:16，9 段 16 项 OK）、**selfcheck exit0**（23:49:19，全部通过）、**demo exit0**（23:49:32）；日志 `m105_verify_evening.txt`/`m105_selfcheck.txt`/`m105_demo_fast.txt` | 本轮实测 |
+| 23:50– | 提交 v34.2 复核收尾；final clean-clone；doc audit/consistency；填数 | 下续 |

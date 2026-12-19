@@ -177,6 +177,9 @@ def test_sample_restores_continuation_registers_after_auto_runs():
     names = ("R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9",
              "R10", "R11", "R12", "SP", "LR", "PC", "CPSR")
     before = {n: cpu.mu.reg_read(getattr(A, "UC_ARM_REG_" + n)) for n in names}
+    sched_names = ("_pending_irq", "_irq_due", "_due_irq", "_wfi_resume", "_cpsr_pending", "_stop_reason")
+    before_sched = {n: getattr(cpu, n, None) for n in sched_names}
+    assert before_sched["_pending_irq"] is not None, "该状态下确有已锁存 IRQ，才能验到还原"
 
     class _Ses:
         def machine(self):
@@ -189,6 +192,8 @@ def test_sample_restores_continuation_registers_after_auto_runs():
     assert r["down"]["press"] == 0x10 and r["up"]["release"] == 0x10
     after = {n: cpu.mu.reg_read(getattr(A, "UC_ARM_REG_" + n)) for n in names}
     assert after == before, "sample() 必须还原全部 GPR/LR/SP/PC/CPSR"
+    after_sched = {n: getattr(cpu, n, None) for n in sched_names}
+    assert after_sched == before_sched, "sample() 必须还原已锁存 IRQ/WFI/CPSR/stop_reason 现场"
 
     st = cpu.resume(cpu.ins + 100_000)
     assert st.get("error") is None, st.get("error")

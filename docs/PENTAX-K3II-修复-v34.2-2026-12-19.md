@@ -11,9 +11,10 @@
 ## 数字（v34.2，待全量 gate 填）
 
 - collect **634**（+1）；源 def **620**；19 UI focused **142 passed**；+session **159 passed**；无字体 **154 passed, 5 skipped**；新回归 `test_sample_restores_continuation_registers_after_auto_runs` (17 regs before==after + next run OK)。
-- 全量 gate（634）：__V342GATE__；verify/selfcheck/demo：__V342VERIFY__；clean-clone：__V342CLEAN__。
+- 全量 gate（634）：**634 passed, 0 skipped, 1 warning in 397.38 s**（pytest 398.0 / verify_all 22.1 / verify_lv 11.6 / consistency 0.7）；四项 **432.4 s**；**AV 149**；wrapper **exit 0** elapsed 432.5s（23:39:22–23:45:55 本机）→ `_analysis/m105_gate_final_634.txt`；此前 v34.2 首轮 gate（GPR 修复后）634 passed/389.96s/四项423.8s/AV149 exit0（`m105_gate_full_634.txt`）；verify/selfcheck/demo：verify_evening **exit 0 / 全部通过**（9 段 16 项 OK，23:49:16）；selfcheck **exit 0 / 全部通过**（23:49:19）；run_demo --fast **exit 0**（23:49:32）→ `m105_verify_evening.txt` / `m105_selfcheck.txt` / `m105_demo_fast.txt`；clean-clone：__V342CLEAN__。
 
 ## 边界
 
 - 改 `k3ii/host/keypad.py` 宿主探针寄存器还原；不改 engine/Cpu/固件/镜像/检查点；只多保存 R0–R12/LR。
+- reviewer-v30 v34.2 只读复核 **通过（无 Blocker/Major）**；其 1 个既有 Minor（pending IRQ/WFI/CPSR/stop_reason 现场被探针清空未还原）也已在收尾修：`saved_sched` 六字段开头保存、finally 还原；回归扩展 after_sched==before_sched（实测 `_pending_irq=29/_due_irq=29` 前后一致）。1 文档 Nit（`_invoke` 调用方措辞）已改。复核报告 `_analysis/m105_review_v34_2.md`。
 - v34.0/34.1 MENU 与主窗固定尺寸不变。
