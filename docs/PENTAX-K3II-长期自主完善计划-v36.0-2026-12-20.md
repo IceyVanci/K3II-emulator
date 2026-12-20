@@ -1,7 +1,8 @@
-# PENTAX K-3 II 固件模拟器 · 长程自主完善计划 v36.0（2026-12-20 设计稿 v1.1 · 未执行）
+# PENTAX K-3 II 固件模拟器 · 长程自主完善计划 v36.0（2026-12-20 设计稿 v1.2 · 未执行）
 
 > **状态：仅记录，尚未执行。** 基线：`477f42c`（v35.0 Post-RC 最终收据）、collect **684**、tracked 4128、工作树 clean（2026-12-20 17:32 本机核对）；本设计稿 docs-only 入库后 tracked **4129**。
 > 审校：**v1.1**（2026-12-20 19:05）——按独立评审更正 5 处事实/口径、补时间盒/定量阈值/版号/许可等缺口，详见 §10。
+> 用户验收追加：**v1.2**（2026-12-20 21:45）——用户反馈「menu 中的二级菜单仍然无法进入」；复现判读 + 新增 **G13 / Phase G0**（§11；`_analysis/m125_menu_second_level_feedback.md`）。
 > 触发：用户 2026-12-20 17:31「当前项目还有哪些不足，设计一份长程自主执行完善的任务目标，但是先不执行」。
 > 相关：[当前入口 v35.0](PENTAX-K3II-当前入口-v35.0-2026-12-20.md)、[收口 v35.0](PENTAX-K3II-收口-v35.0-2026-12-20.md)、[最终验收 v35.0](PENTAX-K3II-最终验收-v35.0-2026-12-20.md)、[发布前清单 v35.0](PENTAX-K3II-发布前清单-v35.0-2026-12-20.md)、[文档索引 v35.0](PENTAX-K3II-文档索引-v35.0-2026-12-20.md)、`_analysis/m117`–`m123`。
 
@@ -47,6 +48,7 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 | **G6** | **Menu P3 未做：绝大多数菜单行只读** | 5 类 14 页签 91 顶层 + 60 组内行已建；**只有 Image Capture Settings 的 3 个 HostParams（format / jpeg_pixels / jpeg_quality）可编辑**（HostParams 全库 16 项，仅 3 项接入菜单）；其余只读 detail；**B1 Playback 页签 6 顶层行已在；未做的是手册 p.16+ 的回放操作/子页功能**；根页值与 detail 值可不一致（A1 HDR 根 `HDR AUTO` vs detail `Off`）；长句/图标用 ASCII 占位；条件项 `Exposure Mode` 总显示 | Phase G：从 m106 渲染页选 3–5 组纯枚举/开关类（候选：HDR Capture 3、Lens Correction 4、LCD Display 3、D-Range Settings 2、File No. 2、Electronic Level 2）接入 HostParams；统一口径；Playback 有依据才做；≥3 组 ≥10 行可编辑 |
 | **G7** | **键盘可达性为零** | 全 UI 无 `<Tab>` / `takefocus` / `focus_set` / 方向键焦点遍历（grep 无命中）；只有 12 项宿主快捷键（F5–F11、`[` `]` `,` `.`、Ctrl+R；`keybindings.py` DEFAULT_ROWS）+ 按键条（依赖鼠标点）；无 Q/R 映射；无长按重复 / E-Dial 语义；无对比度/无障碍自评 | Phase F：Tab/Shift+Tab 焦点环（可见焦点，默认像素 hash 不变）+ Enter/Space 激活；Tk 层键盘旅程测试；Q/R 只做手册有依据的；5 主题对比度纯计算；如实称「无障碍-lite」 |
 | **G8** | **界面是宿主近似（性质，不在主攻）** | 宿主 PIL 480×320 画布，图标/长句/默认值是手册示例或 HostParams 演示；**不是固件像素、不是真机菜单树、不是实时设置**；受 Phase A 全负限制 | 不做；继续在 caption/legend/文档醒目标注；不得把宿主演示写成「已实现真机 UI」 |
+| **G13** | **菜单二级入口「无法进入」：可发现性/可达性（用户验收实报，2026-12-20 21:34）** | 用户原话「menu中的二级菜单仍然无法进入」。复现（`28650cf`，真 session + Tk Button-1）：**状态机通** — `MENU → 4WD×2 → 4WOK` 进 `image_capture`；A1 HDR Capture / A2 Lens Correction / B1 Slideshow 4WOK 均进 detail；4WR 24M→14M。**但** 91 顶层行仅 **14 行有 ▶**（13 detail + 1 子菜单），77 行 4WOK 只给英文 notice；A1 默认行 Exposure Mode 无 ▶；屏幕行不可点、无键盘 Enter/方向键；hint 写 `4WOK: open` 未说仅 ▶ 行；detail 全只读。旧测试用假 bridge/直调 handle_key，未覆盖真桥 + Tk 点击 E2E（m125） | **Phase G0（P0-反馈）**：先取证用户步骤；修提示/引导（动态 hint、中文 notice、▶ 图例、help 三步）；可选屏幕行点击/Enter=4WOK；自动化 14 ▶/77 非 ▶ + 真实 session Tk E2E；用户复验。**先于 G P3** |
 
 ### 1.3 P2 · 工程与文档
 
@@ -65,13 +67,20 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 
 ### 1.5 不足 → 阶段映射（一眼看）
 
-| 不足 | G1 | G2 | G3 | G4 | G5 | G6 | G7 | G8 | G9 | G10 | G11 | G12 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 阶段 | E | E/H | H | F/H | F | G | F | — | F | H | 小清理 | H |
+| 不足 | G1 | G2 | G3 | G4 | G5 | G6 | G7 | G8 | G9 | G10 | G11 | G12 | G13 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 阶段 | E | E/H | H | F/H | F | G | F | — | F | H | 小清理 | H | **G0** |
+
+### 1.6 用户验收反馈的诊断（2026-12-20 21:45 · G13 → Phase G0）
+
+- **能进入**（真 session + 真 `InputBridge.tap_matrix` 固件采样 + Tk `event_generate('<Button-1>')`，非假桥）：`KEY90 → 4WD×2 → 4WOK` → layer `image_capture` → `4WD → 4WR` jpeg_pixels 24M→14M → `4WOK` confirm；A1 HDR Capture / A2 Lens Correction / B1 Slideshow 的 `4WOK → detail` 也通过；`--auto` + 三面板同条件复测也通过。
+- **缺口更可能在可发现性**：91 顶层行只有 **14 行有 ▶**（13 detail + 1 可调子菜单），**77 行 4WOK 仅英文 notice**；A1 默认高亮第 0 行 `Exposure Mode` 无 ▶；屏幕行不可点；无键盘 Enter/方向键；hint 固定 `4WOK: open`；detail 全只读。
+- **待确认**：若用户确按 `4WD×2 → 4WOK` 仍失败，则与本次复现不符 → 要用户步骤/截图，按 bug 处理（G0-a），不预设结论。
+- 详细证据：`_analysis/m125_menu_second_level_feedback.md`；计划落点：§3 Phase G0、§11。
 
 ## 2. 长程任务总目标（v36.0）
 
-> 在 `477f42c` 基线上、**不发布、不改固件/镜像/检查点/引擎/默认像素**，在默认 **8 小时**时间窗内（约 4–8 个自主回合；授权时可改 deadline）完成：**E 真实输入闭环（有结论即可）→ F 键盘可达性 + 质量基线 → G Menu P3 可编辑扩展 → H 发布准备 v2（仍不发布）**。每阶段以可复现证据收口（新测试、focused、无字体、全量 gate、clean-clone、独立 reviewer；数字来自日志），旧默认像素 hash 不变，宿主演示标注不变。做不到的如实写「未验」。
+> 在 `477f42c` 基线上、**不发布、不改固件/镜像/检查点/引擎/默认像素**，在默认 **8 小时**时间窗内（约 4–8 个自主回合；授权时可改 deadline）完成：**G0 菜单二级入口可达性（用户验收）→ E 真实输入闭环（有结论即可）→ F 键盘可达性 + 质量基线 → G Menu P3 可编辑扩展 → H 发布准备 v2（仍不发布）**。每阶段以可复现证据收口（新测试、focused、无字体、全量 gate、clean-clone、独立 reviewer；数字来自日志），旧默认像素 hash 不变，宿主演示标注不变。做不到的如实写「未验」。
 
 ### 2.1 预期终态（v36.0 完成时应同时成立）
 
@@ -82,7 +91,8 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 5. **发布准备 v2**：可复现 zip（达不到则记未达成 + 残差）；`SHA256SUMS` 全覆盖；SBOM + 依赖锁；全量第三方许可；最小干净环境（或写明「非干净机」）；`release_check` 涵盖新项。
 6. **工程纪律**：collect 684 → **≥696**（约 700–720；F 约 8–15 / G 约 4–8 / H 约 2–4 新增，以实际为准）；gate 0 failed；clean-clone 全过；reviewer-v36 0 Blocker / 0 Major；`doc_guard` 0 命中；文档数字与日志一致。
 7. **边界不变**：未发布 / 未上传 / 未签名 / 无 tag / 无 remote；固件、镜像、检查点、引擎、默认像素未改；不把宿主演示称为真机 UI。
-8. **完成判据**：P0（G1–G5）每项都有判定终态（通过，或写明「未验（原因）＋如何再验」），且 F/G/H 必做项达成，才可写「v36.0 完成」；否则只写「本轮收尾 · 部分达成」并逐条列未达成。**未验 ≠ 通过**，P0 不得默默略过。
+8. **菜单二级入口可达（G13，用户验收）**：hint/notice 明确「▶ = 4WOK 可进入」；14 个 ▶ 行全部可进入、77 个非 ▶ 行有明确提示；真实 session + Tk 点击 E2E 通过；用户复验通过（或报告写明仍失败并给步骤）。
+9. **完成判据**：P0（G1–G5）每项都有判定终态（通过，或写明「未验（原因）＋如何再验」），且 F/G/H 必做项达成，才可写「v36.0 完成」；否则只写「本轮收尾 · 部分达成」并逐条列未达成。**未验 ≠ 通过**，P0 不得默默略过。
 
 ### 2.2 不做 / 延后
 
@@ -92,6 +102,23 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 - 公开 release：无用户明确批准永不进入。
 
 ## 3. 分阶段计划
+
+### Phase G0（P0-反馈 · 上限 0.5 小时）菜单二级入口可达性（用户验收反馈）
+
+> 触发：2026-12-20 21:34 用户反馈「menu中的二级菜单仍然无法进入」。复现判读见 §1.6 / §11 / `_analysis/m125_menu_second_level_feedback.md`。
+
+**G0-a 用户步骤取证（先做）**：请用户确认当时 ①按的是 `4WD×2 → 4WOK` 吗 ②点了屏幕里的行吗 ③按了键盘 Enter/方向键吗；要屏幕提示原文/截图。按用户步骤复现；若按 ① 仍失败 → 记 bug，不预设「可发现性」解释。
+**G0-b 提示/引导修复（不改状态机语义）**：
+- 选中带 ▶ 行 → hint `4WOK: open <label>`；选中无 ▶ 行 → 中文提示「此行为只读目录项，无子页；带 ▶ 的行可 4WOK 进入（如 Image Capture Settings）」；help 菜单根页加三步：`4WD 选 ▶ 行 → 4WOK 进入 → MENU 返回`。
+- legend/符号：明确 `▶ = 4WOK 可进入`；说明 91 行里只有 14 行有 ▶（13 detail + 1 可调）；把 `host demo (P2): ... no host subpage` 的英文冷提示改中文/可见。
+**G0-c 可选输入别名**：屏幕行单击 = 选中该行，双击 = 4WOK（与 F1 键盘 Tab/Enter 一起做）；走白名单 + 前后 hash。
+**G0-d 自动化**：
+- HostMenuModel 遍历：14 个 ▶ 行 `enter()` 均为 detail/submenu，77 个非 ▶ 行均为 notice；断言计数。
+- 新增真实 session + 真 `InputBridge` + Tk `event_generate('<Button-1>')` E2E（`tests/test_ui_menu_e2e.py`，缺资产 skip）：`KEY90 → 4WD×2 → 4WOK`（layer=image_capture）→ `4WD → 4WR → 4WOK`（jpeg_pixels 24M→14M）。
+- 截图：菜单 root 带 ▶ + submenu + detail；收据进 m125→m126。
+**G0-e 回归 & 复验**：旧默认像素 hash 不变（hint/notice 属菜单页白名单）；改文字涉及 golden 的测试同步；用户复验通过或如实「待复验」。
+
+**DoD**：用户能按（或经提示）进入至少一个 ▶ 子页并看到明确反馈；或按用户步骤复现失败 → bug 单列；自动化 14/77 与真实 session E2E 通过。**不改**：不把 detail 说成可编辑；不把「14 行」当全部。
 
 ### Phase E（P0 · 上限 1 小时）真实输入闭环（C3 收尾）
 
@@ -165,18 +192,20 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 - **提交**：每阶段独立 commit（主题写清阶段与证据号），可单独 revert；不改写历史收据。
 - **环境**：本机 Windows；pytest 需 `PYTHONPATH=..._analysis/sandbox_shim`、`TEMP/TMP` 指向可写临时目录、`PYTHONUTF8=1`；用仓库 `tools/` 现成入口；不安装网络依赖。裸 `python` 若是 WindowsApps stub → 用 `py -3.13` 或绝对路径 Python 3.13。
 - **测试计数**：新测试加入后 collect 必须上升并可解释（`--collect-only -q`）；若不变要写明理由。
+- **用户验收反馈优先**：新的用户验收反馈先做 triage（m125 报告，复现/判读/是否 bug）；影响主线的 P0 反馈（如 G13）先行处理（G0），不拖到 Phase G。
 
 ## 5. 建议顺序与时间盒
 
 | 顺序 | 阶段 | 建议投入（硬上限） | 依赖 | 价值/理由 |
 |---|---|---|---|---|
+| 0 | **G0** 菜单二级入口可达性（用户 21:34 反馈） | 0.5 小时 | 用户步骤确认（可选） | 用户刚报的堵塞；先于 E |
 | 1 | **E** 真实输入闭环 | 1 小时 | 用户批准或用户手动（E2b/E2c） | 把最悬的 C3 结掉；无批准也能走 E2a/E1 留档 |
 | 2 | **F** 键盘可达性 + 质量基线 | 2 小时 | 无 | 用户可感知、可测，直接回应 G7/G4/G5/G9 |
 | 3 | **G** Menu P3 | 2 小时 | 无 | 直接回应「菜单只读」的主要功能缺口 G6 |
 | 4 | **H** 发布准备 v2 | 2 小时 | F/G 之后（测试数定稿） | 资产完整性 G3/G10；仍不发布 |
 | 5 | I（可选） | ≤1 小时 | 新证据 | 没证据不启动（不计入默认 8 小时） |
 
-**默认时间盒（单一墙钟）**：用户回复「按 v36.0 自主推进」且未给 deadline 时，**从授权起 8 小时**，到点立即收口（写清已完成/未完成）；用户给的 deadline 优先。按上表顺序，每阶段硬上限 = 表内小时（含 gate ≈6 分钟/轮、clean-clone ≈1–2 分钟、reviewer 时间）；到上限未达成就写「未达成（原因）」并转下一阶段。**「回合」定义**：一次完整闭环（改码 → 测试 → 门禁 → 文档 → 复核），排期以小时为准、不以轮次计时。
+**默认时间盒（单一墙钟）**：用户回复「按 v36.0 自主推进」且未给 deadline 时，**从授权起 8 小时**（G0 0.5 + E 1 + F 2 + G 2 + H 2 = 7.5 小时，留 0.5 小时缓冲），到点立即收口（写清已完成/未完成）；用户给的 deadline 优先。按上表顺序，每阶段硬上限 = 表内小时（含 gate ≈6 分钟/轮、clean-clone ≈1–2 分钟、reviewer 时间）；到上限未达成就写「未达成（原因）」并转下一阶段。**「回合」定义**：一次完整闭环（改码 → 测试 → 门禁 → 文档 → 复核），排期以小时为准、不以轮次计时。
 **阶段出口**：上一阶段 DoD 达成即进下一阶段；未达成就写「未达成（原因）」后进入下一阶段（不占后面时间）；每阶段独立提交，可单独 revert。
 **依赖与顺序**：E 未通过不阻断 F/G（但 G1 状态不得改）；若先 F 后 G，G 新增行的 Tab 顺序要纳入 F1 同一焦点序并补测试；`--layer release` 最终一次要在 F/G 之后（依赖最终测试数）。
 
@@ -291,4 +320,31 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 - 用户：deadline（默认授权起 8h）、LICENSE 选择、是否批准系统输入。
 - 默认假设：升 36.0.0；新增 `--layer release`、`tools/perf_probe.py`、`tools/doc_links.py`。
 - **本文件仍是设计稿：未创建 goal、未执行。**
+
+
+## 11. 用户验收反馈追加（v1.2 · 2026-12-20 21:45）
+
+> 用户 21:34 检查刚启动的四窗 UI 后：「**menu中的二级菜单仍然无法进入，进行分析，完善计划**」。
+> 证据与全文：`_analysis/m125_menu_second_level_feedback.md`。
+
+### 11.1 复现与判读
+
+- 环境：HEAD `28650cf`；同启动命令（`--realscreen --auto --float-monitor --body-window --controls-window`），2560×1440 / work 2560×1392 / DPI 1.0 / origin；用户关窗后 job exit0。
+- **可以进入**（真实 `EmulatorSession` + 真 `InputBridge.tap_matrix` 固件采样 + Tk `event_generate('<Button-1>')`；非 v35 smoke 的假 bridge）：
+  - `KEY90 → 4WD×2 → 4WOK` → layer `image_capture`（sub 0）→ `4WD` → jpeg_pixels → `4WR` 24M→14M → `4WOK` → root `confirmed`。
+  - A1 HDR Capture（4WD×5 → 4WOK）→ detail `hdr`；A2 Lens Correction（4WOK）→ detail `lens_correction`；`PLAY → MENU` B1（4WOK Slideshow）→ detail `slideshow`。
+  - `--auto`（1500ms）+ 三面板同条件复测也通过；`4WL` 14 页签循环正常。
+- **可发现性缺口（更可能解释「无法进入」）**：
+  - 91 顶层行仅 **14 行有 ▶**（13 detail + 1 可调子菜单；A1 2 / A2 3 / A3 2 / A4 4 / B1 1 / D1 1 / D2 1）；**77 行 4WOK 只给英文 notice**；C1、D3、D4、E1–E4 共 **7 页** **0** 个 ▶ 行。
+  - A1 默认高亮第 0 行 `Exposure Mode` 无 ▶ → 直接 4WOK 只见 `host demo (P2): read-only catalog row; no host subpage`；要 4WD 到第 3 行 `Image Capture Settings` 或第 6 行 `HDR Capture` 再 4WOK。
+  - 屏幕行不可点（`screen_canvas` 无 Button-1 绑定）；无键盘 Enter/方向键；hint 固定 `4WOK: open` 未说只对 ▶ 行；help 很长；detail 全只读。
+  - 旧测试网没抓到：`v35_menu_event_smoke.py` 用假 bridge；其余直调 `handle_key` 或合成 `_on_matrix_tap` dict；无「真 session + 真桥 + Tk 点击」E2E。
+- **待确认**：若用户确按 `4WD×2 → 4WOK` 仍失败，则与本次复现不符 → 需要用户步骤/截图，按 bug 处理（G0-a），不预设结论。
+
+### 11.2 对计划的修改（已写入正文）
+
+- **新增 G13**（§1.2，用户验收实报）+ §1.6 诊断摘要；§1.5 映射 → Phase G0。
+- **新增 Phase G0**（P0-反馈 · 上限 0.5h，§3，置于 Phase E 前）：G0-a 用户步骤取证 → G0-b 提示/引导（动态 hint、中文 notice、▶ 图例、help 三步）→ G0-c 可选屏幕行点击/Enter=4WOK → G0-d 自动化（14 ▶ 全进入 / 77 非 ▶ 仅提示；真实 session Tk E2E）→ G0-e 回归 + 用户复验。
+- §2.1 新增终态 8（菜单二级入口可达）；§5 顺序 **G0 → E → F → G → H**（0.5+1+2+2+2 = 7.5h，8h 含 0.5h 缓冲）；§4 新增「用户验收反馈优先」。
+- 不改：状态机既有语义、默认像素；只动提示/引导与测试网（改页面文字走白名单 + hash 对照）。
 
