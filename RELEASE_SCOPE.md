@@ -1,7 +1,7 @@
 # 发布 staging 说明（2026-12-20）
 
 > 本目录 = PENTAX K-3 II 固件模拟器（宿主演示路线）的**公开发布 staging 仓库**。
-> 未发布、无 remote、无 tag；README / LICENSE 等按用户要求**留待后续补齐**。
+> 未发布、无 remote、无 tag；README 于 2026-12-20 换成新稿；LICENSE 等其余发布文件仍待补。
 
 ## 本目录是什么
 
@@ -13,7 +13,7 @@
 
 - `k3ii/`（81）：模拟器 + 宿主演示 UI 源码；`tests/`（79）：684 collected；`tools/`（7）。
 - `docs/`（21）：8 份当前文档（v35.0 的入口/收口/最终验收/自主推进/发布前清单/文档索引；v35.0 与 v36.0 长期计划）+ 13 张 v35 截图。
-- `run_ui.py`、`run_demo.py`、`启动-PENTAX-K3II模拟器.bat`、`README.md`（现有旧稿，待重写）、`CHANGELOG.md`、`VERSION`、`pytest.ini`、`.gitignore`。
+- `run_ui.py`、`run_demo.py`、`启动-PENTAX-K3II模拟器.bat`、`README.md`（2026-12-20 新稿，替换原 98KB 旧稿）、`CHANGELOG.md`、`VERSION`、`pytest.ini`、`.gitignore`。
 
 ## 未包含（仍在主仓 `pentax/`；历史里仍有）
 
@@ -24,8 +24,8 @@
 
 ## 注意
 
-- **历史没有清洗**：485 个 commit 里仍能看到被移出工作树的内容（按要求「包括 git 提交历史」）。若要在 GitHub 彻底隐藏，需用 `git filter-repo` 重写（未做）。
+- **历史没有清洗**：487 个 commit 里仍能看到被移出工作树的内容（按要求「包括 git 提交历史」）。若要在 GitHub 彻底隐藏，需用 `git filter-repo` 重写（未做）。
 - **无固件镜像/检查点**（不能随公开仓库分发）：`run_ui.py` 需要 `_analysis/p0_image.bin`（必需）、`_checkpoints/boot.k3s`（可选）才完整运行；`run_ui.py --ui-info` 无需资产可跑。
 - 无资产时：`pytest --collect-only` 仍 684；依赖镜像/检查点的测试会 skip（部分检查类测试会因缺 `_analysis` 证据/资产而失败，属预期）。
-- **待办（未做）**：README 重写、LICENSE / 第三方许可、remote 添加与首次 push、tag/release、发布前验证与用户批准。
+- **待办（未做）**：LICENSE / 第三方许可、remote 添加与首次 push、tag/release、发布前验证与用户批准。
 
