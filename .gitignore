@@ -1,0 +1,50 @@
+# ---- 固件与逆向产物（大，且不应进版本库）----
+_research/
+_ghidra/
+*.bin
+# [2026-12-15 v17.0 G3] 图集是固件画出的 24x48 位图缓存（41,824 B / 721 条，确定性、指纹 fail-closed），
+# 入库后干净克隆也能拿到「首访 1602.5 -> 7.3 ms」的路径；镜像 p0_image.bin 仍不入库。
+!_analysis/atlas/glyphs.bin
+*.zip
+*.k3s
+_checkpoints/
+
+# ---- 分析脚本的中间产物 ----
+_analysis/*.txt
+_analysis/*.json
+!_analysis/task_classes.json
+_analysis/*.bak
+_analysis/*.png
+_analysis/*.md5
+
+# ---- 文档备份（doc_append 会生成）----
+docs/*.bak
+
+# ---- Python ----
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# ---- 编辑器/系统 ----
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+# ---- 崩溃取证产物（E49，2026-12-14）----
+_analysis/crashhunt/dumps/
+_analysis/crashhunt/*.txt
+_analysis/crashhunt/*.dmp
+*.dmp
+# ---- 稳定性 soak（2026-12-15）：自测产物与原始日志本地保留，总账 JSON 入库 ----
+_analysis/soak/smoke/
+_analysis/soak/smoke_timeout/
+_analysis/soak/run_*.log
+_analysis/soak/_probe_logs.py
+_analysis/soak/*/run_*.log
+_analysis/refs/
+
+pytest-of-*/
+pytest-cache-files-*/
+
+c2probe_*/
+debug.log

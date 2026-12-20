@@ -1,0 +1,245 @@
+{
+  "name": "k3ii",
+  "note": "地址映射是数据不是代码。每一项都必须能指回一条实测记录（见 evidence 字段）。",
+  "image_base": "0x02000000",
+  "reset_entry": "0x02000200",
+  "ram": [
+    {
+      "name": "dram",
+      "base": "0x40000000",
+      "size": "0x80000000",
+      "evidence": "#108448 写 0x80020000；#712074 写 0x7EA1FFFC；#712867 写 0xBFC1C7FC；0xC0000000 起为 SRAM，故 DRAM 到 0xC0000000 为止（2 GiB）。H-DRAM-SIZE"
+    }
+  ],
+  "sram": [
+    {
+      "name": "sram",
+      "base": "0xC0000000",
+      "size": "0x00010000",
+      "evidence": "复位路径 0x02000200 先写 0xC0001FFC"
+    }
+  ],
+  "boot_mirror": {
+    "name": "boot-mirror",
+    "base": "0x00000000",
+    "size": "0x00001000",
+    "evidence": "向量表在镜像 0x02000000 处用 LDR-PC 指向 0x02000200/0x022ECxxx，只有被镜像到 0 才可能生效。H-VEC-ALIAS"
+  },
+  "devices": [
+    {
+      "driver": "clk",
+      "base": "0xF8100000",
+      "size": "0x2000",
+      "evidence": "T3-clkblock.md"
+    },
+    {
+      "driver": "clk-handshake",
+      "base": "0xF8102000",
+      "size": "0x1000",
+      "evidence": "T3-clkblock.md + H-CLK-730"
+    },
+    {
+      "driver": "ddr",
+      "base": "0x20050000",
+      "size": "0x10000",
+      "evidence": "R3-ddr.md"
+    },
+    {
+      "driver": "ddr-phy",
+      "base": "0x20060000",
+      "size": "0x10000",
+      "evidence": "R3-ddr.md"
+    },
+    {
+      "driver": "shadow",
+      "name": "pinmux",
+      "base": "0xD0001000",
+      "size": "0x1000",
+      "evidence": "首触 #3572 区域"
+    },
+    {
+      "driver": "shadow",
+      "name": "gpio",
+      "base": "0xD0002000",
+      "size": "0x1000",
+      "evidence": "首触 #3572 区域"
+    },
+    {
+      "driver": "shadow",
+      "name": "sysctl",
+      "base": "0xD0000000",
+      "size": "0x1000",
+      "evidence": "首触 #3572 区域"
+    },
+    {
+      "driver": "shadow",
+      "name": "padcfg",
+      "base": "0xFFF64000",
+      "size": "0x1000",
+      "evidence": "只写"
+    },
+    {
+      "driver": "shadow",
+      "name": "sys0",
+      "base": "0xF8000000",
+      "size": "0x1000",
+      "evidence": "首触 #3572"
+    },
+    {
+      "driver": "shadow",
+      "name": "sys1",
+      "base": "0xCF000000",
+      "size": "0x1000",
+      "evidence": "首触 #3575"
+    },
+    {
+      "driver": "shadow",
+      "name": "ddrreg",
+      "base": "0x20040000",
+      "size": "0x1000",
+      "evidence": "首触 #3578（pc=0 的早期阶段写 +0x04/+0x80/+0xA0..AC/+0xC0）| 完成位（17:0x 取证）：0x0258E368 是**无超时**自旋——bl 0x024B8550 读 +0x24 再 and #1，为 0 就跳回自己；irq=29 下 5M~8M 区间同一条指令执行 373,770 次，串口再无输出。同一族还有一个 kick 写 +0x20 bit0 的例程（0x024B8534 orrne/biceq #1），**但整个 boot 从未调用它**（0x20040020 零写入，只有 +0x04/+0x08/+0x0C/+0x80/+0xA0..AC 各一次）。因此该控制器在进入这个轮询时就必须是「就绪」状态，+0x24 的 bit0 只能由硬件保证为 1。H-DDR-24",
+      "force": {
+        "0x24": "0x1"
+      }
+    },
+    {
+      "driver": "codecbus",
+      "name": "codecbus",
+      "base": "0x30013000",
+      "size": "0x1000",
+      "evidence": "首触 #15863562：pc=0x02754E44 在此处写 4 字节 | 身份（17:5x 取证）：音频编解码器总线控制器——0x02754E3C 按对象 +0x18/+0x1C/+0x20.. 依次写本块寄存器；0x027550C4/D4/E4/F4 是状态位 getter；上电后 AudioC 的 SetReg/GetReg 全部失败并刷屏。H-CODEC-04"
+    },
+    {
+      "driver": "shadow",
+      "name": "blkfff45",
+      "base": "0xFFF40000",
+      "size": "0x20000",
+      "evidence": "首触 #1125202647：pc=0x024E4A00 在 0xFFF50300 写 4 字节值 1，严格模式 strict-reject。按 0xFFF4/0xFFF5 两段一并登记（同属 0xFFF6 外设区下方的连续块）"
+    },
+    {
+      "driver": "shadow",
+      "name": "blkfff6",
+      "base": "0xFFF60000",
+      "size": "0x1000",
+      "evidence": "首触 #1124687133：pc=0x0254666C 在此读 4 字节，严格模式 strict-reject。夹在 padcfg 0xFFF64000 与 exiu 0xFFF6F000 之间，同属 0xFFF6 外设区"
+    },
+    {
+      "driver": "shadow",
+      "name": "blk20a8",
+      "base": "0x20A00000",
+      "size": "0x300000",
+      "evidence": "首触 #1124113265：pc=0x027128BC 在此写 4 字节 0x00FF00FF，严格模式 strict-reject；#1124114033 又在 +0x1000 写同值，说明是一个跨页的填充区域（疑似 DMA/帧缓冲测试图案）。尺寸按 64 KiB 登记，越过文件加载超时重试（65535 tick）之后才出现"
+    },
+    {
+      "driver": "shadow",
+      "name": "blk20d5",
+      "base": "0x20D50000",
+      "size": "0x1000",
+      "evidence": "首触 #3901361：pc=0x024BA1B0 在此处做 1 字节读，严格模式 strict-reject。该地址在 0x20040024 就绪位为 1 之后才首次出现，属于 DDR 初始化序列的下一站"
+    },
+    {
+      "driver": "shadow",
+      "name": "mpcore",
+      "base": "0xFFFF0000",
+      "size": "0x10000",
+      "evidence": "首触 #91638 读 0xFFFFA040"
+    },
+    {
+      "driver": "shadow",
+      "name": "dsp-exc",
+      "base": "0x30012000",
+      "size": "0x1000",
+      "evidence": "首触 #714901，0x0273D02C 的读-改-写通道寄存器 | 归属更正（13:00 取证）：DSP 异常状态块；紧邻 DSP Data Abort before PC 串 (0x0273D188)"
+    },
+    {
+      "driver": "usio",
+      "base": "0x30080000",
+      "size": "0x1000",
+      "evidence": "TX 例程 0x02707380，H-USIO-5D"
+    },
+    {
+      "driver": "shadow",
+      "name": "imgproc0",
+      "base": "0xC6000000",
+      "size": "0x1000",
+      "evidence": "实测 #1,005,504 读 0xC6000204（首触）；#1,0xx,xxx 处 0x0256D9C0 无超时轮询 0xC600002C 的 bit1（ublx #1,#1），恒为 0 则永久死等。H-C600-2C | +0x24 是状态寄存器：0x0256F758..0x0256F7B4 一族 getter 分别取 bit18/17/16/11/10/9，0x0256DD98 无超时轮询 bit17。H-C600-24 | 归属更正（13:00 取证）：多级图像处理单元信息表驱动（0x029DCFD4 的 Dump 串）；**不是显示端口**",
+      "force": {
+        "0x2C": "0x00000002",
+        "0x24": "0x00070E00"
+      },
+      "self_clear": {
+        "0x2C": "0x01000000"
+      }
+    },
+    {
+      "driver": "shadow",
+      "name": "imgproc1",
+      "base": "0xC7000000",
+      "size": "0x1000",
+      "evidence": "实测 #1,013,868 首触读 0xC7000204；#6,000,000 处同一轮询 0x0256D9C0 等到的是 0xC700002C 的 bit1。与 0xC600 同形同语义 | +0x24 是状态寄存器：0x0256F758..0x0256F7B4 一族 getter 分别取 bit18/17/16/11/10/9，0x0256DD98 无超时轮询 bit17。H-C600-24 | 归属更正（13:00 取证）：同上，第二实例 | 完成位（20:1x 取证）：0x0256FC58 先读本块 +0x2C、置 bit24(0x01000000)、写回；紧接着 0x0256DBF8 的循环 bl 0x0256FC98（取 bit24）在 bit24==1 时原地重试——实测 10M 内 211,742 次。故 bit24 是「忙」，硬件完成后自清。H-C600-2C24",
+      "force": {
+        "0x2C": "0x00000002",
+        "0x24": "0x00070E00"
+      },
+      "self_clear": {
+        "0x2C": "0x01000000"
+      }
+    },
+    {
+      "driver": "shadow",
+      "name": "dsp-exc2",
+      "base": "0x30011000",
+      "size": "0x1000",
+      "evidence": "实测 #1,031,049 在 0x02755508 写 0x30011000；与 0x30012000 相邻，疑为同类通道块 | 归属更正（13:00 取证）：0x30011000，与 0x30012000 同族"
+    },
+    {
+      "driver": "shadow",
+      "name": "blk200x",
+      "base": "0x20070000",
+      "size": "0x00810000",
+      "evidence": "实测 #3,181,248 读 0x200A0000、#3,182,288 读 0x200C0000（步长 0x20000），访问器 0x026E4A7C 只取 bit0；判为 0x200x0000 一族的小控制块，整段先做影子 | 实测 #3,183,404 还需覆盖 0x20070000（ddr-phy 与本块之间原本有 64 KiB 空洞）"
+    },
+    {
+      "driver": "shadow",
+      "name": "blk2003",
+      "base": "0x20030000",
+      "size": "0x10000",
+      "evidence": "实测 #3,183,328 读 0x20030000（0x024B32E8）；0x200x0000 一族的低端实例，紧邻 ddrreg 0x20040000"
+    },
+    {
+      "driver": "shadow",
+      "name": "blk2000",
+      "base": "0x20000000",
+      "size": "0x00030000",
+      "evidence": "实测 #3,183,549 读 0x20000000（0x024E836C）；0x200x0000 一族的基座，止于 ddrreg 0x20040000"
+    },
+    {
+      "driver": "shadow",
+      "name": "sric",
+      "base": "0x30070000",
+      "size": "0x1000",
+      "evidence": "实测 #3,189,532 在 0x02820CD8 读 0x30070000；与 USIO 0x30080000 相邻，属 0x3xxxxxxx 外设段 | 归属更正（13:00 取证）：[Scheduler] SRIC Handshake NG!! (0x02824904)"
+    },
+    {
+      "driver": "shadow",
+      "name": "hdmi",
+      "base": "0x30018000",
+      "size": "0x1000",
+      "evidence": "同页字符串 trace IO_HDMI@0x025464A3；0x30018000 在字面量池里有 55 个访问点、字节宽访问（storage-surface 取证）。启动路径未访问，先做影子"
+    },
+    {
+      "driver": "shadow",
+      "name": "blk30014",
+      "base": "0x30014000",
+      "size": "0x1000",
+      "evidence": "实测 #3,190,146 在 0x02718CA4 读 0x3001406C；0x3001xxxx 一族，与 0x30011000/0x30012000 相邻"
+    },
+    {
+      "driver": "shadow",
+      "name": "exiu",
+      "base": "0xFFF6F000",
+      "size": "0x1000",
+      "evidence": "实测 #3,190,192 在 0x0256BA48 读 0xFFF6F000；早期 R4 取证已把它标为外部中断单元 EXIU（只读 +0x008）"
+    }
+  ]
+}
