@@ -52,6 +52,7 @@
 - 1800s 四窗 origin `--auto` soak **PASS**：360 采样/auto360/360；WS 193.05→194.95/最高195.16MiB；Private最高167.76MiB；CPUΔ109.8s；句柄487–493/GDI204–209；raw bounds 稳定/在work；exit0；artifacts `_analysis/soak_v35/ui_soak_1800.*`。
 - 600s 四窗 forest `--auto` soak **PASS**：120 采样/auto120/120；WS 193.45→194.96/最高195.51MiB；Private最高168.17MiB；CPUΔ35.21s；exit0；`ui_soak_forest600.*`。
 - 可选 E4-lite（m120）：服务表 120×56 只读读写 watch；P-cold 读4,355/写1,256，读地址仅4真登记槽（0-based7/8/16/39）；P-resume +10M 读0写0；静态字面量0；`ASSET_UNCHANGED=True`；不改变 Phase A 全负/止损口径。
+- forest 四窗 3600s 一小时 auto soak **PASS**（m123）：720采样/auto720/720；raw/可见 bounds 稳定在2560×1392；WS192.86→194.61/最高194.77MiB；Private最高167.26MiB；CPUΔ214.44s；GDI204–210；句柄487–499平台（非持续增长）；exit0；`ui_soak_forest3600.*`。
 - compact125 四窗 1800s soak **PASS**（m122）：sim1366×728/scale1.25/panels/auto 30min；360采样/auto360/360；DWM可见外框稳定全在sim（main[165,8,1036×704]/float[9,2,623×470]/body[33,26,948×320]/controls[57,25,718×701]）；raw GetWindowRect 因不可见边框仍 false 如实保留；WS193.17→194.96/最高195.00MiB；Private最高167.32MiB；CPUΔ107.86s；句柄487–493；exit0；`ui_soak_compact125_1800.*`。
 - 3600s 一小时四窗 origin auto soak **PASS**（m121）：720 采样/auto720/720；WS 197.00→197.87/最高198.48MiB；Private最高168.77MiB；CPUΔ217.73s；GDI204–210；句柄初始639→回落540平台（min539/max639，非增长）；raw/可见 bounds 稳定/在work；exit0；`ui_soak_3600.*`。
 - C3 重试（m121，仍未验）：activate 后只读 Win32 实测探针到前台；窗口定向模拟点击不达 Tk（无 INPUT）；一次 `useSystemInput:true` 点击等待审批/交接 30s 超时未执行；未重试/未自写 SendInput/未绕过；watchdog 正常关闭无残留；真实输入仍未验，宿主演示口径不变；`m121_c3_retry.log`。
