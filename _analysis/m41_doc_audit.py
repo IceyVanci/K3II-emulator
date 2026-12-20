@@ -15,8 +15,10 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "_ghidra", "_ghidra2", "_ghidra3",
-             "_ghidra_scripts", "_research", "_checkpoints", "docs/images",
+             "_ghidra_scripts", "_research", "_checkpoints", "docs/images", "refs",
              "pytest-cache-files-kfjtjjyy", "pytest-cache-files-twnn_17f"}
+# 2026-12-20: "refs" added — _analysis/refs is gitignored scratch (portable/soak/audit extract);
+# after root cleanup it holds ~1.2GB of clean-clone extracts (thousands of md/py) -> skip to keep doc_audit fast.
 PATTERNS = [
     ("AP=2-仅特权", re.compile(r"AP\s*=\s*2\s*[（(]?\s*仅特权")),
     ("AP=2-仅特权-变体", re.compile(r"AP=2[^\n]{0,10}仅特权")),

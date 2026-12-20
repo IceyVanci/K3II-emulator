@@ -258,6 +258,7 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 - `python tools/ci_local.py --layer docs|fast|full|release`（release 为 v36 新增的候选）。
 - `python tools/release_check.py --strict --portable-zip _analysis/refs/portable_v35/PENTAX-K3II-v35.0-portable.zip`。
 - `python run_ui.py --realscreen --auto --float-monitor --body-window --controls-window`；`python run_ui.py --ui-info`。
+- 一键启动：双击 `启动-PENTAX-K3II模拟器.bat`（等价上面四窗命令；自动探测 Python 3.13；额外参数透传，例如 `... --ui-info`）。
 
 ### 9.2 证据索引（v35 基线）
 
