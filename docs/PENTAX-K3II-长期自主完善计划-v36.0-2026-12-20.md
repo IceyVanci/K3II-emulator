@@ -1,6 +1,7 @@
-# PENTAX K-3 II 固件模拟器 · 长程自主完善计划 v36.0（2026-12-20 设计稿 · 未执行）
+# PENTAX K-3 II 固件模拟器 · 长程自主完善计划 v36.0（2026-12-20 设计稿 v1.1 · 未执行）
 
-> **状态：仅记录，尚未执行。** 基线：`477f42c`（v35.0 Post-RC 最终收据）、collect **684**、tracked 4128、工作树 clean（2026-12-20 17:32 本机核对）。
+> **状态：仅记录，尚未执行。** 基线：`477f42c`（v35.0 Post-RC 最终收据）、collect **684**、tracked 4128、工作树 clean（2026-12-20 17:32 本机核对）；本设计稿 docs-only 入库后 tracked **4129**。
+> 审校：**v1.1**（2026-12-20 19:05）——按独立评审更正 5 处事实/口径、补时间盒/定量阈值/版号/许可等缺口，详见 §10。
 > 触发：用户 2026-12-20 17:31「当前项目还有哪些不足，设计一份长程自主执行完善的任务目标，但是先不执行」。
 > 相关：[当前入口 v35.0](PENTAX-K3II-当前入口-v35.0-2026-12-20.md)、[收口 v35.0](PENTAX-K3II-收口-v35.0-2026-12-20.md)、[最终验收 v35.0](PENTAX-K3II-最终验收-v35.0-2026-12-20.md)、[发布前清单 v35.0](PENTAX-K3II-发布前清单-v35.0-2026-12-20.md)、[文档索引 v35.0](PENTAX-K3II-文档索引-v35.0-2026-12-20.md)、`_analysis/m117`–`m123`。
 
@@ -10,7 +11,7 @@
 
 | 项 | v35.0 终值（2026-12-20 09:30 前后） |
 |---|---|
-| HEAD / 分支 / tracked | `477f42c` / master / **4128** 文件（clean） |
+| HEAD / 分支 / tracked | `477f42c` / master / **4128** 文件（clean；设计稿入库后 4129） |
 | 测试 | collect **684**；源 `def test_` **670**；22 UI focused **181**；C4 5 + D 6；+session 198 |
 | 全量 gate | 代码/门禁 `7f5f9a2`：**684 passed, 0 skipped, 1 warning in 358.26s**；四项 388.5s；AV 149 行；exit0 @04:56:35 |
 | 无字体 | 204 passed, 5 skipped in 21.63s（`9f40621`） |
@@ -43,8 +44,8 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 
 | ID | 不足 | 现状证据 | 可完善方向 |
 |---|---|---|---|
-| **G6** | **Menu P3 未做：绝大多数菜单行只读** | 5 类 14 页签 91 顶层 + 60 组内行已建；**只有 Image Capture Settings 的 3 个 HostParams（format / jpeg_pixels / jpeg_quality）可编辑**（HostParams 全库 16 项，仅 3 项接入菜单）；其余只读 detail；**Playback 菜单（手册 p.16+）未做**；根页值与 detail 值可不一致（A1 HDR 根 `HDR AUTO` vs detail `Off`）；长句/图标用 ASCII 占位；条件项 `Exposure Mode` 总显示 | Phase G：从 m106 渲染页选 3–5 组纯枚举/开关类（候选：HDR Capture 3、Lens Correction 4、LCD Display 3、D-Range Settings 2、File No. 2、Electronic Level 2）接入 HostParams；统一口径；Playback 有依据才做；≥3 组 ≥10 行可编辑 |
-| **G7** | **键盘可达性为零** | 全 UI 无 `<Tab>` / `takefocus` / `focus_set` / 方向键焦点遍历（grep 无命中）；只有 9 项宿主快捷键 + 按键条（依赖鼠标点）；无 Q/R 映射；无长按重复 / E-Dial 语义；无对比度/无障碍自评 | Phase F：Tab/Shift+Tab 焦点环（可见焦点，默认像素 hash 不变）+ Enter/Space 激活；Tk 层键盘旅程测试；Q/R 只做手册有依据的；5 主题对比度纯计算；如实称「无障碍-lite」 |
+| **G6** | **Menu P3 未做：绝大多数菜单行只读** | 5 类 14 页签 91 顶层 + 60 组内行已建；**只有 Image Capture Settings 的 3 个 HostParams（format / jpeg_pixels / jpeg_quality）可编辑**（HostParams 全库 16 项，仅 3 项接入菜单）；其余只读 detail；**B1 Playback 页签 6 顶层行已在；未做的是手册 p.16+ 的回放操作/子页功能**；根页值与 detail 值可不一致（A1 HDR 根 `HDR AUTO` vs detail `Off`）；长句/图标用 ASCII 占位；条件项 `Exposure Mode` 总显示 | Phase G：从 m106 渲染页选 3–5 组纯枚举/开关类（候选：HDR Capture 3、Lens Correction 4、LCD Display 3、D-Range Settings 2、File No. 2、Electronic Level 2）接入 HostParams；统一口径；Playback 有依据才做；≥3 组 ≥10 行可编辑 |
+| **G7** | **键盘可达性为零** | 全 UI 无 `<Tab>` / `takefocus` / `focus_set` / 方向键焦点遍历（grep 无命中）；只有 12 项宿主快捷键（F5–F11、`[` `]` `,` `.`、Ctrl+R；`keybindings.py` DEFAULT_ROWS）+ 按键条（依赖鼠标点）；无 Q/R 映射；无长按重复 / E-Dial 语义；无对比度/无障碍自评 | Phase F：Tab/Shift+Tab 焦点环（可见焦点，默认像素 hash 不变）+ Enter/Space 激活；Tk 层键盘旅程测试；Q/R 只做手册有依据的；5 主题对比度纯计算；如实称「无障碍-lite」 |
 | **G8** | **界面是宿主近似（性质，不在主攻）** | 宿主 PIL 480×320 画布，图标/长句/默认值是手册示例或 HostParams 演示；**不是固件像素、不是真机菜单树、不是实时设置**；受 Phase A 全负限制 | 不做；继续在 caption/legend/文档醒目标注；不得把宿主演示写成「已实现真机 UI」 |
 
 ### 1.3 P2 · 工程与文档
@@ -54,6 +55,7 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 | **G9** | **文档体量大、可维护性差** | 入口 45,485B / 收口 31,947B / 自主推进 25,339B / 最终验收 19,435B；README 98,338B；多份 v35 并存；`doc_guard` 仅覆盖 12 文件；无链接检查；大量数字靠手工维护 | Phase F：新增 v36 一页现状（短）+ 入口指针；`tools/doc_links.py` 本地 Markdown 相对链接检查；数字用 `collect_receipts` 抽；不改历史快照 |
 | **G10** | **发布资产完整性未做** | 无 `SHA256SUMS`、无 SBOM、unicorn 许可全文缺、zip 不可复现、无签名；发布前清单 NO-GO 未勾选项仍在 | Phase H：见 G3/H1–H5；`release_check --strict` 扩到 SBOM/校验/基线，仍**不发布** |
 | **G11** | **仓库根残留 12 个 `c2probe_*` 目录** | 2026-12-20 05:06 / 08:33 生成（ignored；其中 2 个各 1 文件 23,209B，其余空）；`.pytest_cache/`、`pytest-of-*` 等也在根 | 小清理项：查明来源（C2 探针/测试临时目录）后删除或改用 `tmp_path`；不计分，不占阶段 |
+| **G12** | **项目许可与依赖清单缺口（评审新增）** | 顶层无 `LICENSE`；无 `requirements.txt` / `pyproject.toml`（版本只在解释器 `pip show` 里）；发布前清单只列第三方许可 | Phase H：补最小依赖清单 + 项目 LICENSE（许可选择需用户拍板）；SBOM 复用 |
 
 ### 1.4 已归因 / 已止损，不再当作待修缺陷
 
@@ -63,23 +65,24 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 
 ### 1.5 不足 → 阶段映射（一眼看）
 
-| 不足 | G1 | G2 | G3 | G4 | G5 | G6 | G7 | G8 | G9 | G10 | G11 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 阶段 | E | E/H | H | F/H | F | G | F | — | F | H | 小清理 |
+| 不足 | G1 | G2 | G3 | G4 | G5 | G6 | G7 | G8 | G9 | G10 | G11 | G12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 阶段 | E | E/H | H | F/H | F | G | F | — | F | H | 小清理 | H |
 
 ## 2. 长程任务总目标（v36.0）
 
-> 在 `477f42c` 基线上、**不发布、不改固件/镜像/检查点/引擎/默认像素**，用 4–8 个自主轮次（≤10 小时）完成：**E 真实输入闭环（有结论即可）→ F 键盘可达性 + 质量基线 → G Menu P3 可编辑扩展 → H 发布准备 v2（仍不发布）**。每阶段以可复现证据收口（新测试、focused、无字体、全量 gate、clean-clone、独立 reviewer；数字来自日志），旧默认像素 hash 不变，宿主演示标注不变。做不到的如实写「未验」。
+> 在 `477f42c` 基线上、**不发布、不改固件/镜像/检查点/引擎/默认像素**，在默认 **8 小时**时间窗内（约 4–8 个自主回合；授权时可改 deadline）完成：**E 真实输入闭环（有结论即可）→ F 键盘可达性 + 质量基线 → G Menu P3 可编辑扩展 → H 发布准备 v2（仍不发布）**。每阶段以可复现证据收口（新测试、focused、无字体、全量 gate、clean-clone、独立 reviewer；数字来自日志），旧默认像素 hash 不变，宿主演示标注不变。做不到的如实写「未验」。
 
 ### 2.1 预期终态（v36.0 完成时应同时成立）
 
-1. **G1 有可判定终态**：OS 级真实鼠标/键盘走通至少 `MENU → 4WD → 4WOK → 4WR 改值 → 4WOK → MENU`（截图 + `handle_key` 记录）；或经批准/用户交接仍不能通过时如实记为「未验（原因…）」。**不接受「未验当作通过」，不允许绕过**。
+1. **G1 有可判定终态**：OS 级真实鼠标/键盘走通至少 `MENU → 4WD×2 → 4WOK → 4WD → 4WR（24M→14M）→ 4WOK → MENU`（截图 + 每键 `handle_key` 记录）；或经批准/用户交接仍不能通过时如实记为「未验（原因…）」。**不接受「未验当作通过」，不允许绕过**。
 2. **键盘可达**：Tab/Shift+Tab 可见焦点环，键盘可完成「MENU 开 → 选行 → 进子菜单 → 改 JPEG pixels → 确认 → 退出」；Tk 层旅程测试通过；无焦点时默认像素 hash 与 v35 相同。
 3. **Menu P3**：≥3 组、≥10 行新可编辑（宿主演示），逐条标注手册页码来源；根/detail 值口径有说明；旧 hash 不变；新联系人表截图。
 4. **质量基线**：`tools/perf_probe.py` 的首帧/步间隔/按键延迟 JSON；coverage 子集基线；`doc_links` 0 断链；`ci_local --layer release` 一键可跑（无字体 + clean-clone + release_check strict + 便携 verify + 短 soak）。
-5. **发布准备 v2**：可复现 zip（或如实说明残差）；`SHA256SUMS` 全覆盖；SBOM；unicorn 许可全文；最小干净环境（或写明「非干净机」）；`release_check` 涵盖新项。
-6. **工程纪律**：collect 684 → 约 710–740；gate 0 failed；clean-clone 全过；reviewer-v36 0 Blocker / 0 Major；`doc_guard` 0 命中；文档数字与日志一致。
+5. **发布准备 v2**：可复现 zip（达不到则记未达成 + 残差）；`SHA256SUMS` 全覆盖；SBOM + 依赖锁；全量第三方许可；最小干净环境（或写明「非干净机」）；`release_check` 涵盖新项。
+6. **工程纪律**：collect 684 → **≥696**（约 700–720；F 约 8–15 / G 约 4–8 / H 约 2–4 新增，以实际为准）；gate 0 failed；clean-clone 全过；reviewer-v36 0 Blocker / 0 Major；`doc_guard` 0 命中；文档数字与日志一致。
 7. **边界不变**：未发布 / 未上传 / 未签名 / 无 tag / 无 remote；固件、镜像、检查点、引擎、默认像素未改；不把宿主演示称为真机 UI。
+8. **完成判据**：P0（G1–G5）每项都有判定终态（通过，或写明「未验（原因）＋如何再验」），且 F/G/H 必做项达成，才可写「v36.0 完成」；否则只写「本轮收尾 · 部分达成」并逐条列未达成。**未验 ≠ 通过**，P0 不得默默略过。
 
 ### 2.2 不做 / 延后
 
@@ -90,7 +93,7 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 
 ## 3. 分阶段计划
 
-### Phase E（P0 · 1 轮）真实输入闭环（C3 收尾）
+### Phase E（P0 · 上限 1 小时）真实输入闭环（C3 收尾）
 
 **目的**：把「真实系统输入未验」从悬而未决变成有判定结论的收口（通过，或如实未验）；确认「虚拟按键条 → Tk → HostParams → 画面重绘」在真实 OS 输入下成立，或指出断点。
 
@@ -100,85 +103,91 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 
 **E2 三级阶梯（每级失败即记录并停，不绕过）**
 - **E2a 窗口定向键盘（未试过）**：对探针 Tk 窗用 `pwin.pressKey` / `sendKeyEvent`（窗口定向，非 OS 级）。记录 dispatched 与是否收到 `handle_key` / 画面变化；**不得**标成 OS 级证据。
-- **E2b OS 级系统输入**：`useSystemInput:true` 需用户批准（上一轮 30s 审批超时未执行）。批准后：点击前 `GetForegroundWindow` 读回 + 截图 → MENU → 4WD → 4WOK → 4WR → 4WOK → MENU，每步日志。若再超时 → 写清「等待审批超时，未执行」并停。
-- **E2c 用户手动**：请用户跑 `tools/real_input_probe.py --seconds 120`（或直接手动点）并回传日志；用户没做就维持未验。
+- **E2b OS 级系统输入**：`useSystemInput:true` 需**用户聊天同意** + **当次 CUA `useSystemInput` 审批通过**（上一轮 30s 审批超时未执行；聊天说「批准」≠ 审批成功）。通过后：点击前 `GetForegroundWindow` 读回 + 截图 → `MENU → 4WD×2 → 4WOK → 4WD → 4WR（24M→14M）→ 4WOK → MENU`（A1 行 2 = Image Capture Settings，子菜单行 1 = JPEG Recorded Pixels）→ 每步日志。若再超时/被拒 → 写清「未执行」并停，不重试同一调用。
+- **E2c 用户手动**：请用户跑 `tools/real_input_probe.py --seconds 120`（或直接手动点）并回传 `_analysis/real_input_probe.log`；用户没做就维持未验。
 
 **E3 若 E2b/E2c 有真实输入**：核对 HostParams 值变化（例如 jpeg_pixels 24M→14M）、画面重绘、退出后状态；截图证据（`docs/images/` 或 ignored + 索引）并标注本机/该路径。
 **E4 文档**：新 m125+ 报告；入口/收口/验收/README/CHANGELOG 若改口径须全节一致；旧 m112/m121 保留原状（时点快照）。
 
-**DoD**：报告有明确「OS 级通过 / 未验（原因）」结论与逐项证据；无伪造、无残留窗口；若通过，可重复一次。
+**DoD / 通过定义**：OS 级通过 = E2b 或 E2c 至少 1 次完整走完上述序列，**每键都有 `handle_key` 记录**、page/layer/`jpeg_pixels` 变化符合期望（24M→14M、退出回原页）、有开始/结束截图，且可重复一次；E2a 另记（窗口定向，非 OS 级）。未达成则写「未验（原因）」。结论必须二选一；无伪造、无残留窗口。
 **边界**：仅改 `tools/real_input_probe.py` + 文档；不改产品行为；不脚本 SendInput；不重放已拒绝的同一调用（须新观察）。
+**阻塞处理**：E2b 若本轮拿不到用户批准或审批超时，E 以 E2a 结果 + 「未验」收尾，**不等**，继续 F；批准后随时可补 E2b。
 
-### Phase F（P1 · 1–2 轮）键盘可达性 + 质量/文档基线
+### Phase F（P1 · 上限 2 小时）键盘可达性 + 质量/文档基线
 
 **F1 焦点遍历（核心）**：`realscreen` 虚拟键条/菜单行建立 Tab 顺序（`<Tab>` / `<Shift-Tab>`）；`<Return>` / `<space>` 激活；可见焦点环（canvas 2px 外框或高亮）+ 焦点提示；**无焦点时与 v35 默认像素逐字节一致**；compact 滚动宿主也支持。当前 grep 显示 `takefocus` / `focus_set` / `<Tab>` 无命中，需新增绑定（`app.py` 等处）。
-**F2 键盘旅程测试（Tk 层）**：`event_generate('<KeyPress>')` 走通 MENU → 4WD → 4WOK → 4WR 改值 → 4WOK 确认 → MENU 退出；断言焦点顺序、改值、页面；明确「Tk 层，不是 OS 级」。
+**F2 键盘旅程测试（Tk 层）**：`event_generate('<KeyPress>')` 走通同 §2.1-1 的序列 `MENU → 4WD×2 → 4WOK → 4WD → 4WR（24M→14M）→ 4WOK → MENU`；断言焦点顺序、改值、页面；明确「Tk 层，不是 OS 级」。
 **F3 键位语义**：Q/R 只在手册有依据时才映射（读 p.19–20 / 按键表）；长按重复可选；`--help` 与帮助文本列出新增键。
-**F4 无障碍-lite**：对 5 个内置主题做前景/背景对比度计算（WCAG 相对亮度公式），出表；不达标的标注；不称 WCAG 认证。
-**F5 性能基线**：新 `tools/perf_probe.py`：启动到首帧、`--auto` 步间隔 100 次、按键→重绘延迟；3 次取中位；JSON 入库（`_analysis/` 或 docs 数据）。
-**F6 质量门**：`ci_local` 加 `--layer release`（或扩 full）：nofont → clean-clone → release_check --strict → 便携 verify → 120s soak；`tools/doc_links.py` 本地相对链接检查 0 断链；coverage 子集基线（如 `k3ii/ui/hostmenu.py` + `hostparams.py` + `realscreen.py`；pytest-cov 已安装）。
-**F7 文档**：如起 v36 版入口，保持一页现状（短）+ 索引指向；数字用 `collect_receipts` 抽取。
+**F4 无障碍-lite**：对 5 个内置主题做前景/背景对比度计算（WCAG 相对亮度公式），出表；目标 WCAG 2.1 AA：正文 ≥4.5:1、大字（≥18pt 或 14pt 粗）≥3:1；不达标列例外表；不称 WCAG 认证。
+**F5 性能基线**：新 `tools/perf_probe.py`：启动到首帧、`--auto` 步间隔 100 次、按键→重绘延迟；3 次取中位；JSON 入库（`_analysis/` 或 docs 数据）；初版硬上限（三次中位）：启动→首帧 ≤3s、auto 步间隔 ≤100ms、按键→重绘 ≤100ms；超限记「待调查」；复测偏差 >20% 要重测或说明噪声。
+**F6 质量门**：`ci_local` 加 `--layer release`（或扩 full）：nofont → clean-clone → release_check --strict → 便携 verify → 120s soak；`tools/doc_links.py` 本地相对链接检查（范围 `docs/*.md` + README + CHANGELOG，排除 `_analysis/`/历史归档；先测当前断链基线，之后 0 新增）；coverage 子集基线（`k3ii/ui/hostmenu.py` + `hostparams.py` + `realscreen.py`；pytest-cov 7.1.0 / coverage 7.13.5 已装；记 statement 覆盖率，后续不得低于基线 −2pp；不要求 100%）；**`doc_guard` 的 v35 glob 扩到 v36 文档**；测试数变化后同步 `release_check` 的 `test_count_docs`（现读 v35 入口 684）与 v36 文档数字。
+**F7 文档**：起 v36 版入口/索引（沿用 v35 命名惯例；v35 历史不改），保持一页现状（短）；数字用 `collect_receipts` 抽取。
 
 **DoD**：Tab 旅程测试通过；旧默认像素 hash 不变（列 hash 清单 + 单测）；perf/coverage JSON；doc_links 0；`ci_local --layer release` 实跑 PASS。
 **风险**：焦点改动可能触碰 pixel hash → 无焦点默认不变 + 显式 hash 单测兜底。
+**范围分级**：F1–F2 必做；F3–F5 尽量；F6/F7 若时间不够可顺延（只记未达成），避免 2 小时过载。
 
-### Phase G（P1 · 1–2 轮）Menu P3 可编辑扩展
+### Phase G（P1 · 上限 2 小时）Menu P3 可编辑扩展
 
-**G1 选组**（从 m106 渲染页 / 手册 PDF p.22–28 取，纯枚举/开关类优先）：候选 HDR Capture（3）、Lens Correction（4）、LCD Display（3）、D-Range Settings（2）、File No.（2）、Electronic Level（2）、Digital Preview（4）、Slideshow（4）。**先做 3 组即可**：HDR Capture、Lens Correction、LCD Display。
-**G2 HostParams 扩展**：按 `hostparams.py` 的 `PARAM_GROUPS` / `PARAM_SPECS` 增加新字段（保留旧 16 项不动）；菜单 root 显示当前值；子菜单 4WL/4WR 步进、4WOK 确认、MENU 取消；caption/legend 标 `host demo menu P3 · editable host value`。
-**G3 口径统一**：detail 只读页与 root 显示一致，或在页内标 `manual default` 与宿主值区分；A1 条件项 `Exposure Mode` 注明手册 *1。
-**G4 Playback 菜单（可选）**：仅在手册 p.16+ 有足够依据时做一处；否则不做并记录。
-**G5 回归**：旧菜单其余页 hash 不变（除新可编辑页）；新测试 ≥4；新联系人表截图 `docs/images/k3ii-v36-menu-*.png`。
+**G-a 选组**（从 m106 渲染页 / 手册 PDF p.22–28 取，纯枚举/开关类优先）：候选 HDR Capture（3）、Lens Correction（4）、LCD Display（3）、D-Range Settings（2）、File No.（2）、Electronic Level（2）、Digital Preview（4）、Slideshow（4）。**先做 3 组即可**：HDR Capture、Lens Correction、LCD Display（3+4+3=10 = 最低线；任一组依据不足就换候补组，不硬做）。
+**G-b HostParams 扩展**：按 `hostparams.py` 的 `PARAM_GROUPS` / `PARAM_SPECS` 增加新字段（保留旧 16 项不动）；菜单 root 显示当前值；子菜单 4WL/4WR 步进、4WOK 确认、MENU 取消；caption/legend 标 `host demo menu P3 · editable host value`。
+**G-c 口径说明（不改旧默认像素）**：保持双口径（如 A1 HDR 根 `HDR AUTO` vs detail `Off`）并加文字说明 `manual default`；**不**为了「统一」改旧默认值。若改说明文案会动页面像素 → 列白名单并记前后 hash，白名单外 hash 必须不变；A1 `Exposure Mode` 注明手册 *1 同理。
+**G-d Playback 菜单（可选）**：仅在手册 p.16+ 有足够依据时做一处；否则不做并记录。
+**G-e 回归**：白名单（新可编辑组所在页 + 说明文案页）之外旧菜单页 hash 不变；新测试 ≥4；新联系人表截图 `docs/images/k3ii-v36-menu-*.png`。
 
 **DoD**：≥3 组、≥10 行可编辑；新测试通过；旧 hash 不变；逐条手册来源；独立复核。
 **边界**：全部宿主演示，不是固件状态、不是实时相机设置。
 
-### Phase H（P2 · 1–2 轮）发布准备 v2（仍不发布）
+### Phase H（P2 · 上限 2 小时）发布准备 v2（仍不发布）
 
-**H1 可复现 zip**：`build_portable.py --deterministic`（固定时间戳/排序；`SOURCE_DATE_EPOCH` 或重打包）；连跑两次比 SHA-256；做不到就记录差异来源并写「不可复现（原因）」，不硬凑。
-**H2 资产完整性**：`SHA256SUMS` 全文件；SBOM（CPython 3.13.12、Pillow 12.1.1、unicorn 2.1.4、Tcl/Tk、内置 DLL 等）；unicorn 许可证 BSD 全文 + attribution 补进 `NOTICES`；`release_check` 检查存在。
-**H3 最小干净环境**：PATH 仅 System32、清 PYTHONPATH/PYTHONHOME、临时 USERPROFILE/APPDATA、`-sE -B`；`run_portable.bat` 无参数启动 → UI 起 → 关窗；若无法用 Windows Sandbox / VM 验证 → 如实写「非干净机」。
-**H4 真实 DPI 只读探测**：`GetDpiForWindow` / `tk scaling` 读回；如会话支持真实 125% 系统缩放 → 120s smoke；否则记录读数（100%）并留「未验」。
-**H5 `release_check --strict` 扩展**：SBOM / 校验和 / 基线 / 新文档；配合 `--layer release` 跑一次。
-**H6 v36 收据**：新报告（m125+）、四文档、CHANGELOG 增量、索引；`release_check` READY（evidence only, not released）。
+**H1 可复现 zip**：`build_portable.py --deterministic`（固定时间戳/排序；`SOURCE_DATE_EPOCH` 或重打包）；连跑两次比 SHA-256；做不到就记录差异来源，**记为 H1 未达成（不通过）**，不硬凑。
+**H2 资产完整性**：`SHA256SUMS` 全文件；SBOM（CPython 3.13.12、Pillow 12.1.1、unicorn 2.1.4、Tcl/Tk、OpenSSL、sqlite 等）；**全量第三方许可**（逐组件 license 文件 + 来源 + hash；现 NOTICES 多为 metadata 级；unicorn BSD 全文补齐）；加 **G12**：依赖锁（精确版本 + sha256 + Python/平台指纹；SBOM 不是锁）、最小 `requirements.txt`、项目 LICENSE 决策（需用户拍板）；`release_check` 对缺项直接 fail。
+**H3 最小干净环境**：PATH 仅 System32、清 PYTHONPATH/PYTHONHOME、临时 USERPROFILE/APPDATA、`-sE -B`；`run_portable.bat` 无参数启动 → UI 起 → 关窗；若无法用 Windows Sandbox / VM 验证 → 如实写「非干净机」→ **H3 未达成**（部分验证只作参考）。
+**H4 真实 DPI 只读探测**：`GetDpiForWindow` / `tk scaling` 读回；如会话支持真实 125% 系统缩放 → 120s smoke；否则记录读数（100%）并留「未验」（不阻断 H 完成）。
+**H5 `release_check --strict` 扩展**：SBOM / 校验和 / 基线 / 新文档；**同步 v36 硬编码**：version 期望 36.0.0、`REQUIRED_DOCS` 加 v36 文档、`check_doc_counts` 改读 v36 入口/README、`doc_guard` glob 含 v36；配合 `--layer release` 跑一次。
+**H6 v36 收据**：新报告（m125+）、四文档、CHANGELOG 增量、索引；**版本同步 `VERSION`=`36.0.0`、`k3ii.__version__`、`CHANGELOG [36.0.0]`（未发布）**（如不升版须写明保持 35.0.0）；`release_check` READY（evidence only, not released）。
 
-**DoD**：上述产物存在并可复跑；`release_check --strict` 仍 READY（blockers=[]）；**仍不发布、不签名、不打 tag**。
+**DoD**：上述产物存在并可复跑；`release_check --strict` 仍 READY（blockers=[]）；**仍不发布、不签名、不打 tag**。任何未达成项单列；有未达成项时 H 只记「部分达成」，不得称 H 通过。
 
-### Phase I（P3 · 条件触发，≤1 轮）
+### Phase I（P3 · 条件触发，上限 1 小时）
 
 仅在出现**新证据**（新表 / 读者线索 / 用户点名）时，做 E4 的完整静态读者映射；否则**不启动**。不重开 Phase A 全量评估（已止损，m114/m120）。
 
 ## 4. 执行约束
 
-- **基线**：HEAD `477f42c`、collect 684（源 def 670）、tracked 4128、clean（本设计稿入库后如多一个 docs commit，以新 HEAD 为执行基线并记录）。
+- **基线**：`477f42c` + 本计划 docs-only 提交（tracked 4129）、collect 684（源 def 670）、clean（2026-12-20 18:06 实测）；执行时以当时 HEAD/实测为准并记录。
 - **不发布**：不上传、不签名、无 tag、无 remote；不调用发布/网络动作；公开 release 需用户明确批准。
 - **不改**：固件、镜像、检查点、引擎、已结案逆向基线、v35 默认像素 hash；不改历史收据（m112/m121 等时点快照）。
 - **不伪造**：宿主演示必须标 `host demo`；未验就写「未验」；系统输入必须经用户批准，不脚本 `SendInput`、不绕过 CUA 拒绝、不把 window-directed 当 OS 级。
 - **每阶段证据包**：新 `_analysis/m125+_*.md` 报告 → focused → 无字体 → 全量 gate → clean-clone → 独立 reviewer-v36 → findings 闭环 → 四文档（入口/收口/验收/推进）与 README/CHANGELOG/索引同步；数字只填实测，用 `collect_receipts` 抽。
-- **时间盒 / 止损**：每阶段有上限；连续 3 次同一阻塞无进展 → 停止该阶段，写「未达成 + 原因」，转下一阶段；用户随时可打断或改优先级。
-- **环境**：本机 Windows；pytest 需 `PYTHONPATH=..._analysis/sandbox_shim`、`TEMP/TMP` 指向可写临时目录、`PYTHONUTF8=1`；用仓库 `tools/` 现成入口；不安装网络依赖。
+- **时间盒 / 止损**：每阶段有硬上限（§5 表）；同一阻塞连续 3 次尝试（每次有新的观察/证据）无进展 → 停止该阶段，写「未达成 + 原因」，转下一阶段；用户随时可打断或改优先级。
+- **独立复核**：reviewer-v36 = 不参与实现的独立评审（subagent），审本轮 diff / 证据 / 口径；每阶段末 + 收口各一次，复审 ≤2 轮。Blocker = 事实错报 / 越界 / 伪造 / 旧 hash 回归；Major = 关键 DoD 漏洞或未解释回归；0 Blocker / 0 剩余 Major 才收，Minor 记录。
+- **提交**：每阶段独立 commit（主题写清阶段与证据号），可单独 revert；不改写历史收据。
+- **环境**：本机 Windows；pytest 需 `PYTHONPATH=..._analysis/sandbox_shim`、`TEMP/TMP` 指向可写临时目录、`PYTHONUTF8=1`；用仓库 `tools/` 现成入口；不安装网络依赖。裸 `python` 若是 WindowsApps stub → 用 `py -3.13` 或绝对路径 Python 3.13。
 - **测试计数**：新测试加入后 collect 必须上升并可解释（`--collect-only -q`）；若不变要写明理由。
 
 ## 5. 建议顺序与时间盒
 
-| 顺序 | 阶段 | 建议投入 | 依赖 | 价值/理由 |
+| 顺序 | 阶段 | 建议投入（硬上限） | 依赖 | 价值/理由 |
 |---|---|---|---|---|
-| 1 | **E** 真实输入闭环 | 0.5–1 轮 | 用户批准或用户手动（E2b/E2c） | 把最悬的 C3 结掉；无批准也能走 E2a/E1 留档 |
-| 2 | **F** 键盘可达性 + 质量基线 | 1–2 轮 | 无 | 用户可感知、可测，直接回应 G7/G4/G5/G9 |
-| 3 | **G** Menu P3 | 1–2 轮 | 无 | 直接回应「菜单只读」的主要功能缺口 G6 |
-| 4 | **H** 发布准备 v2 | 1–2 轮 | 建议在 F/G 后 | 资产完整性 G3/G10；仍不发布 |
-| 5 | I（可选） | ≤1 轮 | 新证据 | 没证据不启动 |
+| 1 | **E** 真实输入闭环 | 1 小时 | 用户批准或用户手动（E2b/E2c） | 把最悬的 C3 结掉；无批准也能走 E2a/E1 留档 |
+| 2 | **F** 键盘可达性 + 质量基线 | 2 小时 | 无 | 用户可感知、可测，直接回应 G7/G4/G5/G9 |
+| 3 | **G** Menu P3 | 2 小时 | 无 | 直接回应「菜单只读」的主要功能缺口 G6 |
+| 4 | **H** 发布准备 v2 | 2 小时 | F/G 之后（测试数定稿） | 资产完整性 G3/G10；仍不发布 |
+| 5 | I（可选） | ≤1 小时 | 新证据 | 没证据不启动（不计入默认 8 小时） |
 
-**默认时间盒**：用户回复「按 v36.0 自主推进」且未给 deadline 时，按上表顺序，**上限 4–8 轮或 6–10 小时**；到 6 小时若仍在进行，评估是否收尾；到上限或用户 deadline 立即收口（写清已完成/未完成）。
+**默认时间盒（单一墙钟）**：用户回复「按 v36.0 自主推进」且未给 deadline 时，**从授权起 8 小时**，到点立即收口（写清已完成/未完成）；用户给的 deadline 优先。按上表顺序，每阶段硬上限 = 表内小时（含 gate ≈6 分钟/轮、clean-clone ≈1–2 分钟、reviewer 时间）；到上限未达成就写「未达成（原因）」并转下一阶段。**「回合」定义**：一次完整闭环（改码 → 测试 → 门禁 → 文档 → 复核），排期以小时为准、不以轮次计时。
+**阶段出口**：上一阶段 DoD 达成即进下一阶段；未达成就写「未达成（原因）」后进入下一阶段（不占后面时间）；每阶段独立提交，可单独 revert。
+**依赖与顺序**：E 未通过不阻断 F/G（但 G1 状态不得改）；若先 F 后 G，G 新增行的 Tab 顺序要纳入 F1 同一焦点序并补测试；`--layer release` 最终一次要在 F/G 之后（依赖最终测试数）。
 
 ## 6. 验收总则（DoD）
 
 1. 每个 Phase 的 DoD 逐条打勾，有实测数字与日志；未达成的写成「未达成（原因）」，不降级为已实现。
-2. 全量 gate：0 failed；collect 与源 `def test_` 数字一致；新测试点能解释；旧默认像素 hash 回归通过。
+2. 全量 gate：0 failed；文档数字分别与实测 collect、实测源 `def test_` 一致（684 与 670 是两个统计口径，不要求相等）；新测试点能解释；无新增未解释 skipped/warning（v35 基线：全量 1 warning；无字体 5 skipped）；旧默认像素 hash 回归通过（基线 = `tests/test_ui_realscreen.py` 已有整图 golden `sha256[:12]`：`e0759a4e8bcd` / `dcf0486b6de0` / `acf18b8f0e38` + 字段/文字 golden；执行前抄入报告，不靠口头）。
 3. clean-clone（zip 解包到新目录）通过；`doc_guard` 0 命中；`consistency_check` / `doc_audit` 一致；`release_check --strict` READY。
 4. 独立 reviewer-v36：0 Blocker / 0 剩余 Major（Major 必须闭环，Minor 记录）。
 5. 文档与日志数字一致；历史 v35 收据未被改写；边界声明齐全。
-6. 终止条件：全部 DoD 达成，或时间盒/用户 deadline 到 — 无论哪种，写最终收口并停止。
+6. 终止条件：全部 DoD 达成，或时间盒/用户 deadline 到 — 无论哪种，写最终收口并停止；未达成逐条列「未达成」，不得称完成。
 
 ## 7. 风险与应对
 
@@ -187,11 +196,14 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 | E2b 系统输入仍要不到审批/再次超时 | 高 | E 无法升级为 OS 级 | E2c 用户手动；做不到就如实「未验」，不绕过 |
 | Tab 焦点改动触碰默认像素 hash | 中 | 回归 | 无焦点时默认渲染逐字节不变 + 显式 hash 单测 |
 | 手册依据不足 / PDF 文本层错列 | 中 | Menu P3 选组错 | 只用渲染页（m106 已证），逐条页码；优先纯枚举组 |
-| 可复现 zip 做不到完全一致 | 中 | H1 不达标 | 记录差异来源；允许如实写「不可复现（原因）」，不硬凑 |
-| 无法用干净机 / Sandbox | 高 | 干净环境验证不完整 | 最小环境验证 + 如实「非干净机」；不冒称干净机通过 |
+| 可复现 zip 做不到完全一致 | 中 | H1 不达标 | 记录差异来源；记 H1 未达成（不通过），不硬凑 |
+| 无法用干净机 / Sandbox | 高 | 干净环境验证不完整 | 最小环境验证 + 如实「非干净机」；记 H3 未达成，不冒称干净机通过 |
 | 时间盒不够 / 阶段延展 | 中 | 收口不完整 | 每阶段独立收口；上限即停；下轮可续 |
 | 文档数字漂移 / 占位残留 | 中 | doc_guard fail | `collect_receipts` 抽数 + `doc_guard` + 复核 |
-| reviewer 新 Blocker/Major | 中 | 返工 | 修复或记录；0 Major 才收 |
+| reviewer 新 Blocker/Major | 中 | 返工 | 修复并复审；0 剩余 Major 才收 |
+| 测试数变化 → release_check/doc_guard 硬编码连锁失败 | 高 | 门禁假红 | F6 同步 v36 文档 + `release_check`/`doc_guard` 的 v35 硬编码 |
+| F/H 范围过大 → 半成品 | 中 | 收口不完整 | §3 范围分级；每阶段最低可交付；其余顺延并记未达成 |
+| Tk 焦点测试 flaky / 环境噪声 | 中 | 假红 | 不依赖焦点等待；关键断言重测 3 次 |
 | 测试环境权限 / 临时目录残留 | 低 | 偶发失败 | 用 `tmp_path`；清理 `c2probe_*` |
 
 ## 8. 授权方式（尚未执行）
@@ -200,19 +212,19 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 - 用户可回复：
   - 「**按 v36.0 自主推进**」→ 从 Phase E 开始，按 §5 顺序 + 默认时间盒（建议同时给 deadline，如「到 08:30」）。
   - 「**开始 Phase E**」/「先 F」/「只做 G + H」→ 指定范围。
-  - 「**批准系统输入**」→ 仅授权 E2b 的 `useSystemInput:true` 探针。
+  - 「**批准系统输入**」→ 仅授权 E2b 的 `useSystemInput:true` 探针（聊天授权只是前提；还须当次 CUA `useSystemInput` 审批通过；30s 超时/被拒 = 未验，不重试）。
   - 「不做了，只保留计划」→ 到此为止。
 - 可选 goal 文本（参考，用户在回复里用方括号替换）：
 
 ```text
-在 477f42c 基线上按 docs/PENTAX-K3II-长期自主完善计划-v36.0-2026-12-20.md 自主推进 Phase E → F → G → H；不发布、不改固件/引擎/默认像素；系统输入需先取得用户批准，未验不冒充通过；到 [deadline] 或 6–10 小时上限收口，产出收口/验收/复核并停止。
+在 477f42c 基线上按 docs/PENTAX-K3II-长期自主完善计划-v36.0-2026-12-20.md 自主推进 Phase E → F → G → H；不发布、不改固件/引擎/默认像素；系统输入需先取得用户批准，未验不冒充通过；到 [deadline] 或 8 小时上限收口，产出收口/验收/复核并停止。
 ```
 
 ## 9. 附录
 
 ### 9.1 基线复现命令（本机）
 
-- collect：`python -m pytest --collect-only -q -o addopts= -p no:cacheprovider`（在 `pentax/` 下；需 `PYTHONPATH=_analysis/sandbox_shim`、可写 TEMP、`PYTHONUTF8=1`）→ 本次核对 **684** / 0.32s。
+- collect：`python -m pytest --collect-only -q -o addopts= -p no:cacheprovider`（在 `pentax/` 下；需 `PYTHONPATH=_analysis/sandbox_shim`、可写 TEMP、`PYTHONUTF8=1`）→ 本次核对 **684** / 0.32s。裸 `python` 可能是 WindowsApps stub → 用 `py -3.13` 或绝对路径。
 - `python tools/doc_guard.py` → 12 文件 0 命中（本次核对）。
 - `python tools/ci_local.py --layer docs|fast|full|release`（release 为 v36 新增的候选）。
 - `python tools/release_check.py --strict --portable-zip _analysis/refs/portable_v35/PENTAX-K3II-v35.0-portable.zip`。
@@ -235,4 +247,48 @@ v35.0 已交付（摘要）：Phase B 宿主演示 Menu P2（5 类 14 页签、9
 
 - 本文件写于 2026-12-20 18:07 前后（再次核对 HEAD `477f42c`、collect 684、doc_guard 0 命中）；入库（docs-only，+238 行计划 + 索引 1 行）后 tracked **4129**、collect 仍 684、工作树 clean、`release_check --strict` READY。**执行时以当时 HEAD 为准**（基线 477f42c + 本 docs-only 提交）。
 - 执行前若 HEAD / collect 改变，以执行时实测为准并在报告中写明；本文件的基线数字是设计时点快照。
+
+## 10. 评审与修订（v1.1 · 2026-12-20 19:05）
+
+> 用户 18:23「检查这份计划是否完善」。先自查（18:35），再请独立 reviewer 复核 v1 原稿；结论：**v1 不能直接执行**。已按评审修订为 v1.1（本节汇总，正文已同步）。仍是设计稿，未执行。
+
+### 10.1 结论
+
+- v1 有 **5 处事实/口径错误** + 十余处缺口（可判定性、时间盒、版号/门禁连锁、依赖与许可、授权 vs CUA 审批混同）。
+- v1.1 已修（10.2 / 10.3）；**修订后可作执行依据**（仍需用户授权）。
+- 留待执行期：实测数字、用户决定（deadline、LICENSE 选择、是否批准系统输入）。
+
+### 10.2 事实更正（正文已改）
+
+| 项 | v1 原稿 | 核实后（证据） |
+|---|---|---|
+| 宿主快捷键 | 9 项 | **12 项**：`k3ii/ui/keybindings.py` `DEFAULT_ROWS`（F5–F11、`[` `]` `,` `.`、Ctrl+R） |
+| 期望输入序列 | `MENU → 4WD → 4WOK → 4WR → 4WOK → MENU`（到不了 jpeg_pixels） | **`MENU → 4WD×2 → 4WOK → 4WD → 4WR（24M→14M）→ 4WOK → MENU`**。A1 行 0/1/2 = Exposure Mode / Memory Card Options / Image Capture Settings；子菜单 0=File Format、1=JPEG Recorded Pixels（realscreen.py:2232、hostmenu.py:47–59、24–29） |
+| Playback 菜单 | 「p.16+ 未做」 | **B1 Playback 页签 6 顶层行已在**（hostmenu.py:149–161）；缺的是 p.16+ 回放操作/子页 |
+| 测试数「一致」 | collect 与源 `def test_` 一致 | 两个口径：collect **684** ≠ 源 `def test_` **670**；改为「各自与实测一致」 |
+| `doc_guard` 0 命中 | 以为覆盖 v36 | 只 glob v35 文档 → 纳入 F6/H5 扩到 v36，否则是空真 |
+
+复核无误：684（0.32s）、16 个 HostParams（3 个接菜单）、5 主题（`UI_THEMES`）、22 UI focused 181（FOCUSED 24 文件 203 = 181 + C4 5 + session 17）、8 个候选组及子项数、无 `<Tab>`/`takefocus`/`focus_set`、`real_input_probe.py` 现有 `--seconds`/`--log`/`--ui-theme`、`ci_local` 只有 docs/fast/full、pytest-cov 7.1.0 / coverage 7.13.5、zip 43,053,315B / `491efc72…382ac1b` / 1,887 entries、release_check strict READY。
+
+更正后的序列已用 `HostMenuModel` 纯逻辑实跑验证：`4WD×2` → root_index 2（Image Capture Settings）→ `4WOK` → sub_index 0（File Format）→ `4WD` → JPEG Recorded Pixels 24M → `4WR` → 14M → `4WOK` → confirm（回 root）→ `MENU` → exit。
+
+### 10.3 已补的缺口（v1.1 正文落点）
+
+1. **时间盒统一**：单一墙钟 **8 小时**（授权起）+ 每阶段硬上限 E 1h / F 2h / G 2h / H 2h；定义「回合」；预算含 gate ≈6 min/轮、clean-clone、reviewer。
+2. **定量判据**：F4 WCAG 2.1 AA 4.5:1 / 大字 3:1；F5 三次中位 首帧 ≤3s / auto 步间隔 ≤100ms / 按键→重绘 ≤100ms；F6 coverage 不低于基线 −2pp；doc_links 先测基线后 0 新增（范围 + 排除）。
+3. **诚实「未达成」**：H1/H3 做不到 = 未达成（不通过）；H 有未达成只记「部分达成」；新增 §2.1-8 完成判据（P0 有判定终态 + F/G/H 必做项）。
+4. **G-c 与旧 hash 冲突**：**不改旧默认值**（A1 root HDR 仍 `HDR AUTO`，detail 仍 `Off`），只加 `manual default` 说明；G-e 白名单。
+5. **版号/门禁连锁**：默认升 **36.0.0**；H5 同步 `release_check` 的 `version==35.0.0`、`REQUIRED_DOCS`（19 个 v35）、`check_doc_counts`（读 v35 入口/README 的 684）；F6 提示：测试数一变 `test_count_docs` 就红 → 同步 v36 文档/工具，**不得回退测试数**。
+6. **依赖/许可**：新增 **G12**（无 `LICENSE`、无 `requirements.txt`/`pyproject.toml`/lock）；H2 补 lock（精确版本 + sha256 + 平台指纹）、全量第三方许可（CPython/Pillow/unicorn/Tcl-Tk/OpenSSL/sqlite 等逐组件文件+来源+hash）、SBOM 不是锁。
+7. **授权 vs CUA 审批**：聊天「批准系统输入」只是前提；还须当次 CUA `useSystemInput` 审批真正通过；30s 超时/被拒 = 未验。E2b 仅本会话单次探针。
+8. **reviewer 机制**：独立 subagent（不参与实现）审 diff/证据；每阶段末 + 收口；复审 ≤2 轮；Blocker/Major 定义；0 Blocker / 0 剩余 Major 才收。
+9. **风险表修正**：0 剩余 Major 才收（不再「记录也可」）；新增「测试数变化 → 门禁连锁」「F/H 过载」「Tk 焦点 flaky」；「连续 3 次阻塞」定义尝试单位。
+10. **其它**：F 范围分级（F1–F2 必做、F3–F5 尽量、F6/F7 可顺延）；阶段出口与依赖顺序（F/G 的 Tab 顺序、release 层最后跑）；`doc_links` 范围；裸 `python` stub → `py -3.13`/绝对路径；E DoD 通过定义；E2c 回传 `_analysis/real_input_probe.log`。
+
+### 10.4 仍需执行期决定 / 用户
+
+- 实测：新增测试数（估 ≥696）、coverage/perf 数值、zip 可复现性、E 的 OS 级结果。
+- 用户：deadline（默认授权起 8h）、LICENSE 选择、是否批准系统输入。
+- 默认假设：升 36.0.0；新增 `--layer release`、`tools/perf_probe.py`、`tools/doc_links.py`。
+- **本文件仍是设计稿：未创建 goal、未执行。**
 
